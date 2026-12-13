@@ -313,6 +313,49 @@ td,th{padding:12px 11px}
   .nav button span{font-size:20px}
 }
 
+
+/* ===== Dashboard redesign: clear actions and campus identity ===== */
+.dashboard-hero{
+ position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;
+ gap:14px;padding:23px 21px;margin:0 0 15px;border-radius:24px;
+ color:#fff;background:linear-gradient(118deg,#0c5032 0%,#167447 58%,#2a9560 100%);
+ box-shadow:0 13px 28px rgba(15,86,52,.16);min-height:150px
+}
+.dashboard-hero:before,.dashboard-hero:after{
+ content:"";position:absolute;border:1px solid rgba(255,255,255,.13);border-radius:50%;pointer-events:none
+}
+.dashboard-hero:before{width:220px;height:220px;left:-85px;top:-125px}
+.dashboard-hero:after{width:150px;height:150px;left:-48px;top:-88px}
+.dashboard-hero-copy{position:relative;z-index:1;max-width:75%}
+.dashboard-kicker{display:inline-block;padding:5px 10px;border-radius:30px;background:#ffffff20;border:1px solid #ffffff25;font-size:11px;font-weight:800}
+.dashboard-hero h2{margin:11px 0 6px!important;color:#fff!important;font-size:21px!important;line-height:1.5}
+.dashboard-hero h2:before{display:none!important}
+.dashboard-hero p{margin:0;color:#e4f3e9;font-size:12px;line-height:1.9}
+.dashboard-hero-mark{position:relative;z-index:1;flex:0 0 64px;width:64px;height:64px;display:grid;place-items:center;border-radius:22px;background:#ffffff20;border:1px solid #ffffff35;font-size:36px;font-weight:900;box-shadow:inset 0 1px 0 #ffffff30}
+.dashboard-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 15px}
+.shortcut-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:right;min-width:0;min-height:145px;padding:15px;border:1px solid #e1ebe4;border-radius:19px;background:#fff;color:#1c3d2c;box-shadow:0 7px 20px rgba(20,66,42,.05);font-family:inherit;transition:transform .15s,border-color .15s}
+.shortcut-card:active{transform:scale(.985)}
+.shortcut-card.shortcut-primary{background:linear-gradient(145deg,#f0f9f2,#fff);border-color:#cfe6d5}
+.shortcut-icon{width:39px;height:39px;display:grid;place-items:center;margin-bottom:12px;border-radius:13px;background:#e9f5ed;color:#176d43;font-size:24px;font-weight:800}
+.shortcut-title{font-size:14px;font-weight:900;color:#19432e}
+.shortcut-note{margin-top:4px;color:#7b8a80;font-size:11px;line-height:1.6}
+.shortcut-arrow{position:absolute;left:14px;bottom:14px;color:#218653;font-size:18px;font-weight:900}
+.dashboard-recent{margin-top:0}
+.dashboard-recent .section-title{margin-bottom:10px}
+@media(min-width:700px){
+ .dashboard-hero{min-height:175px;padding:29px 30px}
+ .dashboard-hero h2{font-size:25px!important}
+ .dashboard-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+ .shortcut-card{min-height:155px;padding:17px}
+}
+@media(max-width:360px){
+ .dashboard-hero{padding:18px 15px;min-height:135px}
+ .dashboard-hero-mark{flex-basis:49px;width:49px;height:49px;font-size:28px;border-radius:16px}
+ .dashboard-hero h2{font-size:18px!important}
+ .shortcut-card{min-height:138px;padding:12px}
+ .shortcut-title{font-size:12px}
+}
+
 </style>
 </head>
 <body>
@@ -430,19 +473,36 @@ td,th{padding:12px 11px}
 </nav>
 
 <section class="page" id="page-dashboard">
-<div class="card">
-<h2>لوحة الإدارة</h2>
-<div id="headRequestsCard" class="hidden">
-<h3>طلبات تعيين رؤساء التخصصات</h3>
+<div class="dashboard-hero">
+<div class="dashboard-hero-copy">
+<span class="dashboard-kicker">لوحة المتابعة</span>
+<h2>كل حضورك… في مكان واحد</h2>
+<p id="dashboardMessage">تابع الطلاب والمحاضرات وسجّل الحضور من القائمة.</p>
+</div>
+<div class="dashboard-hero-mark" aria-hidden="true">✓</div>
+</div>
+<div class="dashboard-shortcuts">
+<button class="shortcut-card shortcut-primary" data-action="show-page" data-page="attendance">
+<span class="shortcut-icon">▦</span><span class="shortcut-title">تسجيل الحضور</span><span class="shortcut-note">امسح رمز QR للطلاب</span><span class="shortcut-arrow">←</span>
+</button>
+<button class="shortcut-card" data-action="show-page" data-page="reports">
+<span class="shortcut-icon">▤</span><span class="shortcut-title">تقارير الحضور</span><span class="shortcut-note">اعرض الغياب واحفظ PDF</span><span class="shortcut-arrow">←</span>
+</button>
+<button class="shortcut-card" data-action="show-page" data-page="students">
+<span class="shortcut-icon">♙</span><span class="shortcut-title">إدارة الطلاب</span><span class="shortcut-note">قائمة الطلاب ورموزهم</span><span class="shortcut-arrow">←</span>
+</button>
+<button class="shortcut-card" data-action="show-page" data-page="lectures">
+<span class="shortcut-icon">▣</span><span class="shortcut-title">المحاضرات</span><span class="shortcut-note">إنشاء ومتابعة المحاضرات</span><span class="shortcut-arrow">←</span>
+</button>
+</div>
+<div id="headRequestsCard" class="card hidden">
+<h2>طلبات تعيين رؤساء التخصصات</h2>
 <div id="headRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
 </div>
-<p class="hint" id="dashboardMessage">تابع الطلاب والمحاضرات وسجّل الحضور من القائمة.</p>
-<div class="actions">
-<button class="btn" data-action="show-page" data-page="attendance">📷 بدء تسجيل الحضور</button>
-<button class="btn secondary" data-action="show-page" data-page="reports">📄 فتح التقارير</button>
+<div class="card dashboard-recent">
+<div class="section-title"><h2>آخر المحاضرات</h2><button class="btn light small" data-action="show-page" data-page="lectures">عرض الكل</button></div>
+<div id="recentLectures" class="empty">لا توجد بيانات بعد.</div>
 </div>
-</div>
-<div class="card"><h2>آخر المحاضرات</h2><div id="recentLectures" class="empty">لا توجد بيانات بعد.</div></div>
 </section>
 
 <section class="page hidden" id="page-students">
