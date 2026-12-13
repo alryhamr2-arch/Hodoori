@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#167447">
+<title>حضوري | جامعة بحري</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+:root{--green:#167447;--deep:#105b38;--mint:#eaf6ef;--pale:#f5faf7;--ink:#193329;--muted:#718078;--line:#e1ebe5;--red:#b42318;--gold:#9a6700}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f8f5;color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.top{background:linear-gradient(125deg,#105b38,#218653);color:white;padding:20px 17px 24px;border-radius:0 0 25px 25px;box-shadow:0 5px 18px #123d2820}
+.topline{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:45px;height:45px;border-radius:14px;background:#ffffff20;display:grid;place-items:center;font-size:25px}
+.brand h1{font-size:21px;margin:0}
+.brand small{opacity:.8}
+.top p{margin:18px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:850px;margin:auto;padding:15px}
+.notice{padding:12px 14px;border-radius:13px;background:#fff;border:1px solid var(--line);font-size:13px;margin-bottom:13px}
+.notice.error{color:var(--red);background:#fff5f4}
+.notice.good{color:var(--green);background:#f0faf3}
+.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0;box-shadow:0 4px 15px #173e2810}
+.card h2{font-size:17px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field{margin:10px 0}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+.field input,.field select{width:100%;border:1px solid #d8e5dc;border-radius:11px;padding:12px;background:#fff;color:var(--ink);outline:none}
+.field input:focus,.field select:focus{border-color:var(--green);box-shadow:0 0 0 3px #16744715}
+.btn{border:0;border-radius:12px;padding:12px 15px;background:var(--green);color:#fff;font-weight:bold}
+.btn:active{transform:scale(.98)}
+.btn.secondary{background:var(--mint);color:var(--deep)}
+.btn.light{background:#f1f4f2;color:var(--ink)}
+.btn.danger{background:#fff0ef;color:var(--red)}
+.btn.full{width:100%;margin-top:8px}
+.btn.small{padding:8px 11px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.hidden{display:none!important}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:13px 0}
+.nav button{background:white;border:1px solid var(--line);border-radius:14px;padding:12px 6px;color:var(--ink);font-size:12px;font-weight:bold;min-height:75px}
+.nav button span{display:block;font-size:22px;margin-bottom:5px}
+.nav button.active{border-color:var(--green);background:var(--mint);color:var(--deep)}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:var(--pale);border:1px solid var(--line);padding:13px 8px;border-radius:13px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--green)}
+.stat small{color:var(--muted);font-size:11px}
+.item{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item:last-child{border:0}
+.item strong{font-size:13px}
+.item small{display:block;color:var(--muted);margin-top:4px}
+.pill{font-size:11px;border-radius:20px;padding:5px 9px;background:var(--mint);color:var(--deep)}
+.muted{color:var(--muted);font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:20px 5px;font-size:13px}
+.footer{text-align:center;color:#829188;font-size:11px;padding:18px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.section-title h2{margin:0}
+.qrbox{display:flex;flex-direction:column;align-items:center;padding:14px}
+.qrbox #qrCanvas{margin:12px}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);background:#f8fbf9}
+.scanarea{width:100%;max-width:440px;margin:10px auto}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.loginmark{text-align:center;font-size:42px;margin:8px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.nav{grid-template-columns:repeat(3,1fr)}.top{padding-top:16px}}
+@media print{body{background:white}.top,.nav,.no-print,.footer{display:none!important}.wrap{max-width:none;padding:0}.card{box-shadow:none;border:0}.print-only{display:block!important}}
+
+/* ===== Hodoori visual upgrade v1: mobile-first university interface ===== */
+:root{
+  --green:#167447;--deep:#105b38;--mint:#eaf6ef;--pale:#f5faf7;
+  --ink:#193329;--muted:#718078;--line:#e1ebe5;--red:#b42318;--gold:#9a6700;
+  --surface:#fff;--shadow:0 10px 28px rgba(20,65,42,.075);--radius:20px;
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:linear-gradient(180deg,#edf6f0 0,#f7faf8 270px,#f5f8f6 100%);color:var(--ink);font-size:14px;line-height:1.6}
+button,input,select{font-family:inherit}
+button{touch-action:manipulation}
+.top{position:relative;overflow:hidden;padding:22px 18px 29px;border-radius:0 0 30px 30px;background:linear-gradient(128deg,#0d5032 0%,#167447 55%,#26915b 100%);box-shadow:0 12px 28px rgba(16,91,56,.18)}
+.top:before,.top:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.11);border-radius:50%;pointer-events:none}
+.top:before{width:220px;height:220px;left:-75px;top:-125px}
+.top:after{width:150px;height:150px;left:-25px;top:-88px}
+.topline,.top p{position:relative;z-index:1}
+.brand{gap:12px}
+.logo{width:49px;height:49px;border-radius:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);font-size:27px}
+.brand h1{font-size:23px;letter-spacing:.1px}
+.brand small{display:block;margin-top:2px;font-size:11px;opacity:.85}
+.top p{margin:17px 0 0;font-size:13px;max-width:460px;line-height:1.8;color:rgba(255,255,255,.9)}
+.wrap{width:min(100%,900px);margin:0 auto;padding:17px 14px 24px}
+.notice{border-radius:15px;padding:13px 15px;margin:0 0 14px;box-shadow:0 4px 14px rgba(20,65,42,.04);line-height:1.7}
+.notice.error{border-color:#f3d1ce;background:#fff7f6}
+.notice.good{border-color:#cde9d5;background:#f2fbf4}
+.card{background:rgba(255,255,255,.97);border:1px solid #e4ede7;border-radius:var(--radius);padding:18px;margin:13px 0;box-shadow:var(--shadow)}
+.card h2{font-size:17px;font-weight:800;letter-spacing:-.2px;margin:0 0 15px;color:#183d2d}
+.card h3{font-size:15px;margin:17px 0 10px;color:#244b39}
+#loginView{max-width:560px;margin:22px auto;padding:23px 20px}
+.loginmark{width:76px;height:76px;margin:4px auto 13px;display:grid;place-items:center;border-radius:24px;background:linear-gradient(145deg,#e2f4e8,#f2faf4);font-size:39px;box-shadow:inset 0 0 0 1px #d7ecde}
+#loginView>h2{font-size:20px;margin-bottom:6px}
+#loginView>.muted{margin:0 0 18px}
+#loginView .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#loginView .actions .btn{margin:0;min-height:48px}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.field{margin:13px 0}
+.field label{font-size:12px;color:#385646;margin-bottom:7px}
+.field input,.field select{min-height:46px;border:1px solid #dce8df;border-radius:13px;padding:11px 13px;background:#fbfdfb;color:var(--ink);font-size:14px;transition:border-color .18s,box-shadow .18s,background .18s}
+.field input:focus,.field select:focus{background:#fff;border-color:#4a9a6d;box-shadow:0 0 0 4px rgba(22,116,71,.10)}
+.field input::placeholder{color:#a0aca5}
+.btn{min-height:43px;border-radius:13px;padding:11px 16px;background:linear-gradient(135deg,#167447,#1d8652);box-shadow:0 4px 10px rgba(22,116,71,.12);font-size:13px;transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:active{transform:translateY(1px) scale(.985);box-shadow:none}
+.btn.secondary{background:#e8f5ec;color:#145b38;box-shadow:none;border:1px solid #d9eddf}
+.btn.light{background:#f2f6f3;color:#355143;box-shadow:none;border:1px solid #e3ebe5}
+.btn.danger{background:#fff1ef;color:#a52b22;box-shadow:none;border:1px solid #f5d8d4}
+.btn.small{min-height:34px;padding:7px 11px;border-radius:10px;font-size:11px}
+.btn.full{min-height:47px;margin-top:9px}
+.actions{gap:9px}
+.nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0 16px}
+.nav button{min-height:79px;border-radius:16px;padding:10px 5px;background:#fff;border:1px solid #e3ece6;box-shadow:0 4px 12px rgba(20,65,42,.045);font-size:11px;line-height:1.4;transition:background .15s,border-color .15s,transform .15s}
+.nav button span{font-size:23px;margin-bottom:5px}
+.nav button.active{background:linear-gradient(145deg,#e7f5eb,#f4fbf6);border-color:#9ac9a9;color:#105b38;box-shadow:inset 0 0 0 1px rgba(22,116,71,.04)}
+.statgrid{gap:9px}
+.stat{background:linear-gradient(145deg,#f7fbf8,#eef7f1);border:1px solid #e0eee4;border-radius:16px;padding:13px 7px}
+.stat b{font-size:23px;font-weight:800;color:#167447;line-height:1.4}
+.stat small{font-size:11px;color:#718078}
+.section-title{align-items:center}
+.section-title h2{margin:0}
+.pill{display:inline-flex;align-items:center;justify-content:center;border:1px solid #d8eddf;font-weight:700}
+.item{padding:13px 2px;border-bottom:1px solid #edf2ee}
+.item strong{font-size:13px;color:#244333}
+.item small{font-size:11px;line-height:1.6}
+.empty{border:1px dashed #dce9e0;border-radius:14px;background:#fbfdfb;padding:20px 10px}
+.hint{font-size:12px;line-height:1.85;color:#718078}
+#studentPortal .card{margin-top:18px}
+#studentPortalDetails{background:#f7fbf8;border:1px solid #e5efe8;border-radius:15px;padding:12px 14px;margin:14px 0}
+#studentPortalDetails p{margin:7px 0;font-size:13px}
+.qrbox{border:1px dashed #cfe3d5;border-radius:18px;background:#fbfefc;margin-top:12px;padding:17px 12px}
+.qrbox h3{margin:0;color:#1b5839}
+#studentQr{padding:10px;background:#fff;border-radius:13px;box-shadow:0 3px 14px rgba(20,65,42,.08)}
+#studentQr img,#studentQr canvas{display:block;max-width:100%;height:auto}
+.tablewrap{border:1px solid #e6eee8;border-radius:14px;margin-top:12px}
+table{font-size:12px}
+th{background:#f3f8f4;color:#4c6657;font-weight:800}
+td,th{padding:11px 10px}
+.scanarea{border:1px dashed #cbded0;border-radius:16px;overflow:hidden;background:#f8fcf9;padding:8px;min-height:70px}
+#reader video{border-radius:12px}
+.footer{padding:22px 10px;color:#829188;font-size:11px}
+.page{animation:pageIn .22s ease both}
+@keyframes pageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.hidden{display:none!important}
+@media(min-width:650px){.wrap{padding:22px 20px 30px}.top{padding:25px max(22px,calc((100% - 860px)/2)) 31px}.card{padding:21px}.nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{min-height:83px}.grid{gap:14px}}
+@media(max-width:420px){.wrap{padding:12px 11px 20px}.top{padding:17px 15px 24px}.brand h1{font-size:21px}.card{padding:15px;border-radius:17px;margin:11px 0}.grid{grid-template-columns:1fr;gap:0}.nav{gap:7px}.nav button{min-height:73px;font-size:10px}.nav button span{font-size:21px}.stat{padding:11px 5px}.stat b{font-size:20px}#loginView{padding:20px 15px;margin-top:15px}}
+@media(max-width:350px){#loginView .actions{grid-template-columns:1fr}.nav button{font-size:9px;padding:8px 3px}.nav button span{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media print{body{background:white}.top,.nav,.no-print,.footer{display:none!important}.wrap{max-width:none;padding:0}.card{box-shadow:none;border:0}.print-only{display:block!important}}
+
+</style>
+</head>
+<body>
+<header class="top">
+<div class="topline">
+<div class="brand">
+<div class="logo">✓</div>
+<div><h1>حضوري</h1><small>نظام الحضور والغياب | جامعة بحري</small></div>
+</div>
+<button class="btn secondary small hidden" id="logoutTop" data-action="logout">خروج</button>
+</div>
+<p id="welcomeLine">منصة متابعة حضور الطلاب بسهولة ودقة</p>
+</header>
+<main class="wrap">
+<div id="globalNotice" class="notice hidden" role="status"></div>
+
+<section id="loginView" class="card">
+<div class="loginmark">🎓</div>
+<h2 style="text-align:center">مرحباً بك في حضوري</h2>
+<p class="muted" style="text-align:center">اختر البوابة المناسبة لك.</p>
+<div class="actions">
+<button class="btn full" type="button" data-action="login-mode" data-mode="student">دخول الطلاب</button>
+<button class="btn secondary full" type="button" data-action="login-mode" data-mode="admin">دخول الإدارة</button>
+</div>
+
+<div id="loginModeStudent" class="hidden">
+<h2>بوابة الطلاب</h2>
+<form id="loginForm">
+<div class="field"><label>البريد الإلكتروني</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+<div class="field"><label>كلمة المرور</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور"></div>
+<button class="btn full" type="submit">دخول الطالب</button>
+</form>
+<hr>
+<h3>تسجيل طالب جديد</h3>
+<form id="studentSignupForm">
+<div class="field"><label>الاسم الكامل</label><input id="signupStudentName" required></div>
+<div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" required></div>
+<div class="grid">
+<div class="field"><label>التخصص الدراسي</label><input id="signupStudentMajor" required></div>
+<div class="field"><label>القسم</label><select id="signupStudentDepartment" required><option value="">اختر A أو B</option><option value="A">A</option><option value="B">B</option></select></div>
+</div>
+<div class="field"><label>التخصص بالنظام</label><select id="signupStudentSpec" required><option value="">اختر التخصص</option></select></div>
+<div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" required></div>
+<div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
+<button class="btn full" type="submit">إنشاء حساب الطالب</button>
+</form>
+</div>
+
+<div id="loginModeAdmin" class="hidden">
+<h2>بوابة الإدارة</h2>
+<form id="adminLoginForm">
+<div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" required></div>
+<div class="field"><label>كلمة المرور</label><input id="adminPassword" type="password" required></div>
+<button class="btn full" type="submit">دخول الإدارة</button>
+</form>
+<hr>
+<h3>طلب تعيين رئيس تخصص</h3>
+<form id="headRequestForm">
+<div class="field"><label>الاسم الكامل</label><input id="headApplicantName" required></div>
+<div class="field"><label>التخصص المطلوب</label><select id="headApplicantSpec" required><option value="">اختر التخصص</option></select></div>
+<div class="field"><label>البريد الإلكتروني</label><input id="headApplicantEmail" type="email" required></div>
+<div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="headApplicantPassword" type="password" minlength="6" required></div>
+<button class="btn full" type="submit">إرسال طلب رئاسة التخصص</button>
+</form>
+<p class="hint">لن تُمنح صلاحيات رئيس التخصص إلا بعد موافقة المدير العام.</p>
+</div>
+</section>
+
+<section id="studentPortal" class="hidden">
+<div class="card">
+<div class="section-title">
+<div><div class="muted">بوابة الطالب</div><h2 id="studentPortalName">—</h2></div>
+<button class="btn light small" data-action="logout">خروج</button>
+</div>
+<div id="studentPortalDetails"></div>
+<div class="qrbox">
+<h3>رمز الحضور الخاص بك</h3>
+<div id="studentQr"></div>
+<p class="hint">اعرض هذا الرمز للمخول بتسجيل الحضور.</p>
+</div>
+</div>
+</section>
+
+<section id="headApplicantPortal" class="card hidden">
+<h2>طلب رئاسة تخصص</h2>
+<p class="hint">حسابك مسجل. أرسل طلبك للمدير العام، ولن تتفعل الصلاحيات إلا بعد الموافقة.</p>
+<form id="loggedHeadRequestForm">
+<div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" required></div>
+<div class="field"><label>التخصص المطلوب</label><select id="loggedHeadSpec" required><option value="">اختر التخصص</option></select></div>
+<button class="btn full" type="submit">إرسال الطلب</button>
+</form>
+<div id="loggedHeadStatus" class="notice hidden"></div>
+<button class="btn light full" data-action="logout">خروج</button>
+</section>
+
+<section id="appView" class="hidden">
+<div class="card">
+<div class="section-title">
+<div><div class="muted">مرحباً بك</div><h2 id="profileName">—</h2></div>
+<span class="pill" id="profileRole">—</span>
+</div>
+<div class="statgrid">
+<div class="stat"><b id="statStudents">—</b><small>الطلاب</small></div>
+<div class="stat"><b id="statLectures">—</b><small>المحاضرات</small></div>
+<div class="stat"><b id="statSpecs">—</b><small>التخصصات</small></div>
+</div>
+</div>
+<nav class="nav no-print" id="mainNav">
+<button class="active" data-action="show-page" data-page="dashboard"><span>🏠</span>الرئيسية</button>
+<button data-action="show-page" data-page="students"><span>👨‍🎓</span>الطلاب</button>
+<button data-action="show-page" data-page="specializations"><span>🏫</span>التخصصات</button>
+<button data-action="show-page" data-page="lectures"><span>📚</span>المحاضرات</button>
+<button data-action="show-page" data-page="attendance"><span>📷</span>تسجيل الحضور</button>
+<button data-action="show-page" data-page="reports"><span>📊</span>التقارير</button>
+</nav>
+
+<section class="page" id="page-dashboard">
+<div class="card">
+<h2>لوحة الإدارة</h2>
+<div id="headRequestsCard" class="hidden">
+<h3>طلبات تعيين رؤساء التخصصات</h3>
+<div id="headRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
+</div>
+<p class="hint" id="dashboardMessage">تابع الطلاب والمحاضرات وسجّل الحضور من القائمة.</p>
+<div class="actions">
+<button class="btn" data-action="show-page" data-page="attendance">📷 بدء تسجيل الحضور</button>
+<button class="btn secondary" data-action="show-page" data-page="reports">📄 فتح التقارير</button>
+</div>
+</div>
+<div class="card"><h2>آخر المحاضرات</h2><div id="recentLectures" class="empty">لا توجد بيانات بعد.</div></div>
+</section>
+
+<section class="page hidden" id="page-students">
+<div class="card">
+<div class="section-title"><h2>تسجيل طالب جديد</h2><button class="btn secondary small" data-action="toggle-form" data-target="studentFormWrap">إظهار / إخفاء</button></div>
+<div id="studentFormWrap" class="hidden">
+<form id="studentForm">
+<div class="field"><label>الاسم الكامل</label><input id="studentName" required></div>
+<div class="field"><label>الرقم الجامعي</label><input id="studentNumber" required></div>
+<div class="grid">
+<div class="field"><label>التخصص</label><input id="studentMajor" required></div>
+<div class="field"><label>القسم</label><select id="studentDepartment" required><option value="">اختر A أو B</option><option value="A">A</option><option value="B">B</option></select></div>
+</div>
+<div class="field"><label>التخصص المسجل بالنظام</label><select id="studentSpec" required><option value="">اختر التخصص</option></select></div>
+<button class="btn full" type="submit">حفظ بيانات الطالب وإنشاء QR</button>
+</form>
+</div>
+</div>
+<div class="card">
+<div class="section-title"><h2>قائمة الطلاب</h2><button class="btn secondary small" data-action="refresh-students">تحديث</button></div>
+<div id="studentsList" class="empty">جارٍ التحميل…</div>
+</div>
+</section><section class="page hidden" id="page-specializations">
+<div class="card">
+<h2>إضافة تخصص</h2>
+<form id="specForm">
+<div class="field"><label>اسم التخصص</label><input id="specName" required placeholder="مثال: إدارة التسويق"></div>
+<div class="field"><label>اسم الكلية (اختياري)</label><input id="collegeName"></div>
+<button class="btn full" type="submit">إضافة التخصص</button>
+</form>
+</div>
+<div class="card"><h2>التخصصات الحالية</h2><div id="specList" class="empty">جارٍ التحميل…</div></div>
+</section>
+
+<section class="page hidden" id="page-lectures">
+<div class="card">
+<h2>إنشاء محاضرة</h2>
+<form id="lectureForm">
+<div class="field"><label>اسم المحاضرة</label><input id="lectureTitle" required></div>
+<div class="grid">
+<div class="field"><label>التاريخ</label><input id="lectureDate" type="date" required></div>
+<div class="field"><label>التخصص</label><select id="lectureSpec" required><option value="">اختر التخصص</option></select></div>
+</div>
+<button class="btn full" type="submit">إنشاء المحاضرة</button>
+</form>
+</div>
+<div class="card"><h2>المحاضرات</h2><div id="lecturesList" class="empty">جارٍ التحميل…</div></div>
+</section>
+
+<section class="page hidden" id="page-attendance">
+<div class="card">
+<h2>تسجيل الحضور بالـ QR</h2>
+<p class="hint">اختر المحاضرة ثم شغّل الكاميرا لمسح رمز كل طالب. الطالب الذي لم يُمسح رمزه يظهر غائباً في التقرير.</p>
+<div class="field"><label>المحاضرة</label><select id="scanLecture"><option value="">اختر المحاضرة</option></select></div>
+<div class="actions">
+<button class="btn" data-action="start-scan">تشغيل الكاميرا</button>
+<button class="btn danger" data-action="stop-scan">إيقاف الكاميرا</button>
+</div>
+<div id="reader" class="scanarea"></div>
+<div id="scanResult" class="notice hidden"></div>
+<div class="hint">يجب السماح للمتصفح باستخدام الكاميرا، وفتح الصفحة عبر اتصال آمن أو localhost.</div>
+</div>
+</section>
+
+<section class="page hidden" id="page-reports">
+<div class="card">
+<h2>تقارير الحضور والغياب</h2>
+<div class="field"><label>اختر المحاضرة</label><select id="reportLecture"><option value="">اختر المحاضرة</option></select></div>
+<button class="btn full" data-action="generate-report">عرض التقرير</button>
+<div id="reportOutput" class="hidden"></div>
+<div class="actions no-print hidden" id="reportActions">
+<button class="btn" data-action="print-report">طباعة / حفظ PDF</button>
+<button class="btn secondary" data-action="share-report">مشاركة التقرير</button>
+</div>
+</div>
+</section>
+</section>
+<div class="footer">حضوري · جامعة بحري</div>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+const SUPABASE_URL='https://qnzcpptmcqpgepeijyhf.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJxbnpjcHB0bWNxcGdlcGVpamhoeGYiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NjYwMzYzNSwiZXhwIjoyMTEyMTc5NjM1fQ._rToif25tD_akWt3JVotf0mEV8imuzlFYrAXJxBRf-0';
+
+let db=null,profile=null,studentRecord=null,specializations=[],lectures=[],scanner=null,reportText='';
+const $=id=>document.getElementById(id);
+
+function notify(message,type=''){
+const el=$('globalNotice');
+el.textContent=message;
+el.className='notice '+(type||'');
+el.classList.remove('hidden');
+window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function localNotice(message,type=''){
+const el=$('scanResult');
+el.textContent=message;
+el.className='notice '+(type||'');
+el.classList.remove('hidden');
+}
+
+function esc(v){
+return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function requireDb(){
+if(!db){
+notify('الاتصال بقاعدة البيانات غير جاهز. تأكد من الإنترنت ثم أعد تحميل الصفحة.','error');
+return false;
+}
+return true;
+}
+
+function setPage(name){
+document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+const page=$('page-'+name);
+if(page)page.classList.remove('hidden');
+document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+if(name==='students')loadStudents();
+if(name==='specializations')loadSpecializations();
+if(name==='lectures')loadLectures();
+if(name==='reports')fillLectureSelects();
+if(name==='attendance')fillLectureSelects();
+}
+
+function roleIsAdmin(){return profile?.role==='admin';}
+function roleIsHead(){return profile?.role==='head';}
+
+function applyRole(){
+const admin=roleIsAdmin();
+$('profileName').textContent=profile?.full_name||'مستخدم حضوري';
+$('profileRole').textContent=admin?'مدير النظام':roleIsHead()?'رئيس تخصص':'مستخدم';
+$('welcomeLine').textContent='أهلاً '+(profile?.full_name||'بك')+' في نظام حضوري';
+$('logoutTop').classList.remove('hidden');
+$('studentFormWrap').classList.toggle('hidden',!admin);
+$('specForm').parentElement.classList.toggle('hidden',!admin);
+$('lectureForm').parentElement.classList.toggle('hidden',!(admin||roleIsHead()));
+document.querySelector('[data-page="specializations"]').classList.toggle('hidden',!admin);
+document.querySelector('[data-page="students"]').classList.toggle('hidden',!(admin||roleIsHead()));
+}
+
+async function initDb(){
+try{
+if(!window.supabase||typeof window.supabase.createClient!=='function'){
+notify('واجهة التطبيق تعمل، لكن مكتبة الاتصال بقاعدة البيانات لم تُحمّل. افحص الإنترنت ثم أعد فتح المعاينة.','error');
+return;
+}
+db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const {data:{session},error}=await db.auth.getSession();
+if(error)throw error;
+if(session)await afterLogin();
+}catch(e){
+console.error(e);
+notify('تعذر الاتصال: '+(e.message||'خطأ غير معروف'),'error');
+}
+}
+
+async function afterLogin(){
+const {data:{user},error}=await db.auth.getUser();
+if(error||!user)throw (error||new Error('تعذر التحقق من المستخدم'));
+
+const {data:p,error:pe}=await db.from('profiles').select('id,full_name,role,specialization_id').eq('id',user.id).maybeSingle();
+if(pe)throw pe;
+
+if(p){
+profile=p;
+studentRecord=null;
+$('loginView').classList.add('hidden');
+$('studentPortal').classList.add('hidden');
+$('appView').classList.remove('hidden');
+applyRole();
+await Promise.all([loadSpecializations(),loadLectures(),loadStudents(),loadStats()]);
+if(roleIsAdmin())await loadHeadRequests();
+setPage('dashboard');
+return;
+}
+
+const {data:st,error:se}=await db.from('students').select('id,full_name,university_number,major,department,qr_token,specialization_id').eq('user_id',user.id).maybeSingle();
+if(se)throw se;
+
+if(st){
+studentRecord=st;
+profile=null;
+$('loginView').classList.add('hidden');
+$('appView').classList.add('hidden');
+$('studentPortal').classList.remove('hidden');
+$('studentPortalName').textContent=st.full_name;
+$('studentPortalDetails').innerHTML='<p>الرقم الجامعي: <b>'+esc(st.university_number)+'</b></p><p>التخصص: <b>'+esc(st.major)+'</b></p><p>القسم: <b>'+esc(st.department)+'</b></p>';
+if(window.QRCode){
+$('studentQr').innerHTML='';
+new QRCode($('studentQr'),{text:st.qr_token,width:220,height:220});
+}
+return;
+}
+
+$('loginView').classList.add('hidden');
+$('appView').classList.add('hidden');
+$('studentPortal').classList.add('hidden');
+$('headApplicantPortal').classList.remove('hidden');
+$('loggedHeadName').value=user.user_metadata?.full_name||'';
+await loadPublicSpecializations();
+
+const {data:req}=await db.from('head_requests').select('id,status').eq('user_id',user.id).maybeSingle();
+if(req){
+$('loggedHeadRequestForm').classList.add('hidden');
+$('loggedHeadStatus').classList.remove('hidden');
+$('loggedHeadStatus').textContent=req.status==='pending'?'طلبك قيد مراجعة المدير العام.':req.status==='approved'?'تم اعتماد طلبك. أعد تسجيل الدخول لتفعيل لوحة رئيس التخصص.':'تم رفض الطلب. يمكنك التواصل مع المدير العام.';
+}else{
+$('loggedHeadRequestForm').classList.remove('hidden');
+$('loggedHeadStatus').classList.add('hidden');
+}
+}
+
+async function login(e){
+e.preventDefault();
+if(!requireDb())return;
+const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
+try{
+const {error}=await db.auth.signInWithPassword({email,password});
+if(error)throw error;
+await afterLogin();
+}catch(err){
+notify('فشل تسجيل دخول الطالب: '+(err.message||err),'error');
+}
+}
+
+async function adminLogin(e){
+e.preventDefault();
+if(!requireDb())return;
+try{
+const {error}=await db.auth.signInWithPassword({email:$('adminEmail').value.trim(),password:$('adminPassword').value});
+if(error)throw error;
+await afterLogin();
+if(!profile||!['admin','head'].includes(profile.role)){
+await db.auth.signOut();
+profile=null;
+notify('هذا الحساب ليس حساب إدارة أو رئيس تخصص. استخدم بوابة الطلاب.','error');
+}
+}catch(err){
+notify('فشل دخول الإدارة: '+err.message,'error');
+}
+}
+
+async function studentSignup(e){
+e.preventDefault();
+if(!requireDb())return;
+try{
+const email=$('signupStudentEmail').value.trim(),password=$('signupStudentPassword').value;
+const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$('signupStudentName').value.trim(),university_number:$('signupStudentNumber').value.trim()}}});
+if(error)throw error;
+if(!data.session||!data.user){
+notify('تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني، ثم ارجع وسجّل الدخول لإكمال ربط بيانات الطالب.','good');
+return;
+}
+const row={
+user_id:data.user.id,
+full_name:$('signupStudentName').value.trim(),
+university_number:$('signupStudentNumber').value.trim(),
+major:$('signupStudentMajor').value.trim(),
+department:$('signupStudentDepartment').value,
+specialization_id:$('signupStudentSpec').value,
+qr_token:crypto.randomUUID()
+};
+const {error:ie}=await db.from('students').insert(row);
+if(ie)throw ie;
+notify('تم إنشاء حساب الطالب وحفظ بياناته.','good');
+await afterLogin();
+}catch(err){
+notify('تعذر إنشاء حساب الطالب: '+err.message,'error');
+}
+}async function headRequestSignup(e){
+e.preventDefault();
+if(!requireDb())return;
+try{
+const email=$('headApplicantEmail').value.trim();
+const password=$('headApplicantPassword').value;
+const name=$('headApplicantName').value.trim();
+const spec=$('headApplicantSpec').value;
+const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name}}});
+if(error)throw error;
+if(!data.session||!data.user){
+notify('تم إنشاء الحساب. أكّد بريدك الإلكتروني ثم سجّل الدخول واطلب من المدير العام مراجعة طلبك. قدّم الطلب بعد تسجيل الدخول من جديد.','good');
+return;
+}
+const {error:re}=await db.from('head_requests').insert({user_id:data.user.id,full_name:name,specialization_id:spec,status:'pending'});
+if(re)throw re;
+notify('تم إرسال طلب رئاسة التخصص بنجاح. انتظر موافقة المدير العام.','good');
+$('headRequestForm').reset();
+}catch(err){
+notify('تعذر إرسال الطلب: '+err.message,'error');
+}
+}
+
+async function logout(){
+if(scanner)await stopScan();
+if(db)await db.auth.signOut();
+profile=null;
+studentRecord=null;
+$('appView').classList.add('hidden');
+$('studentPortal').classList.add('hidden');
+$('headApplicantPortal').classList.add('hidden');
+$('loginView').classList.remove('hidden');
+$('logoutTop').classList.add('hidden');
+$('loginModeStudent').classList.add('hidden');
+$('loginModeAdmin').classList.add('hidden');
+notify('تم تسجيل الخروج.');
+}
+
+async function loadHeadRequests(){
+if(!db||!roleIsAdmin())return;
+try{
+const {data,error}=await db.from('head_requests').select('id,user_id,full_name,specialization_id,status,created_at').order('created_at',{ascending:false});
+if(error)throw error;
+$('headRequestsCard').classList.remove('hidden');
+$('headRequestsList').innerHTML=(data||[]).length?(data||[]).map(r=>'<div class="item"><div><strong>'+esc(r.full_name)+'</strong><small>'+esc(specializations.find(x=>x.id===r.specialization_id)?.name||'تخصص غير معروف')+' · '+esc(r.status)+'</small></div>'+(r.status==='pending'?'<div class="actions"><button class="btn small" data-action="approve-head" data-id="'+esc(r.id)+'">موافقة</button><button class="btn danger small" data-action="reject-head" data-id="'+esc(r.id)+'">رفض</button></div>':'<span class="pill">'+(r.status==='approved'?'معتمد':'مرفوض')+'</span>')+'</div>').join(''):'<div class="empty">لا توجد طلبات حتى الآن.</div>';
+}catch(e){
+$('headRequestsCard').classList.remove('hidden');
+$('headRequestsList').textContent='تعذر تحميل الطلبات: '+e.message;
+}
+}
+
+async function updateHeadRequest(id,status){
+if(!roleIsAdmin()){
+notify('هذه الصلاحية للمدير العام فقط.','error');
+return;
+}
+try{
+const {error}=await db.from('head_requests').update({status}).eq('id',id);
+if(error)throw error;
+notify(status==='approved'?'تم اعتماد رئيس التخصص وتفعيل صلاحياته.':'تم رفض الطلب.','good');
+await loadHeadRequests();
+}catch(e){
+notify('تعذر تحديث الطلب: '+e.message,'error');
+}
+}
+
+async function submitLoggedHeadRequest(e){
+e.preventDefault();
+if(!requireDb())return;
+try{
+const {data:{user},error:ue}=await db.auth.getUser();
+if(ue||!user)throw (ue||new Error('سجّل الدخول أولاً'));
+const {error}=await db.from('head_requests').insert({
+user_id:user.id,
+full_name:$('loggedHeadName').value.trim(),
+specialization_id:$('loggedHeadSpec').value,
+status:'pending'
+});
+if(error)throw error;
+$('loggedHeadRequestForm').classList.add('hidden');
+$('loggedHeadStatus').classList.remove('hidden');
+$('loggedHeadStatus').textContent='تم إرسال طلبك. انتظر موافقة المدير العام.';
+notify('تم إرسال طلب رئاسة التخصص بنجاح.','good');
+}catch(e){
+notify('تعذر إرسال الطلب: '+e.message,'error');
+}
+}
+
+function showLoginMode(mode){
+$('loginModeStudent').classList.toggle('hidden',mode!=='student');
+$('loginModeAdmin').classList.toggle('hidden',mode!=='admin');
+if(mode==='student')loadPublicSpecializations();
+if(mode==='admin')loadPublicSpecializations();
+}
+
+async function loadPublicSpecializations(){
+if(!db)return;
+try{
+const {data,error}=await db.from('specializations').select('id,name').order('name');
+if(error)throw error;
+const opts='<option value="">اختر التخصص</option>'+(data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+$('signupStudentSpec').innerHTML=opts;
+$('headApplicantSpec').innerHTML=opts;
+}catch(e){
+notify('تعذر تحميل قائمة التخصصات: '+e.message,'error');
+}
+}
+
+async function loadStats(){
+if(!db||!profile)return;
+try{
+let q1=db.from('students').select('id',{count:'exact',head:true});
+let q2=db.from('lectures').select('id',{count:'exact',head:true});
+let q3=db.from('specializations').select('id',{count:'exact',head:true});
+if(roleIsHead()){
+q1=q1.eq('specialization_id',profile.specialization_id);
+q2=q2.eq('specialization_id',profile.specialization_id);
+}
+const [a,b,c]=await Promise.all([q1,q2,q3]);
+$('statStudents').textContent=a.count??'—';
+$('statLectures').textContent=b.count??'—';
+$('statSpecs').textContent=c.count??'—';
+}catch(e){console.warn(e);}
+}
+
+async function loadSpecializations(){
+if(!requireDb())return;
+try{
+let q=db.from('specializations').select('id,name,college_name').order('name');
+const {data,error}=await q;
+if(error)throw error;
+specializations=data||[];
+const opts='<option value="">اختر التخصص</option>'+specializations.filter(s=>roleIsAdmin()||!profile||s.id===profile.specialization_id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+['studentSpec','lectureSpec'].forEach(id=>{if($(id))$(id).innerHTML=opts;});
+$('specList').innerHTML=specializations.length?specializations.map(s=>`<div class="item"><div><strong>${esc(s.name)}</strong><small>${esc(s.college_name||'')}</small></div><span class="pill">تخصص</span></div>`).join(''):'<div class="empty">لا توجد تخصصات مسجلة.</div>';
+}catch(e){
+$('specList').textContent='تعذر تحميل التخصصات: '+e.message;
+}
+}
+
+async function loadStudents(){
+if(!db||!profile)return;
+try{
+let q=db.from('students').select('id,full_name,university_number,major,department,qr_token,specialization_id').order('created_at',{ascending:false}).limit(150);
+if(roleIsHead())q=q.eq('specialization_id',profile.specialization_id);
+const {data,error}=await q;
+if(error)throw error;
+const rows=data||[];
+$('studentsList').innerHTML=rows.length?rows.map(s=>`<div class="item"><div><strong>${esc(s.full_name)}</strong><small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · ${esc(s.department)}</small></div><button class="btn secondary small" data-action="student-qr" data-token="${esc(s.qr_token)}" data-name="${esc(s.full_name)}">عرض QR</button></div>`).join(''):'<div class="empty">لا يوجد طلاب مسجلون حتى الآن.</div>';
+}catch(e){
+$('studentsList').textContent='تعذر تحميل الطلاب: '+e.message;
+}
+}
+
+async function loadLectures(){
+if(!db||!profile)return;
+try{
+let q=db.from('lectures').select('id,title,lecture_date,specialization_id,created_by').order('lecture_date',{ascending:false});
+if(roleIsHead())q=q.eq('specialization_id',profile.specialization_id);
+const {data,error}=await q;
+if(error)throw error;
+lectures=data||[];
+$('lecturesList').innerHTML=lectures.length?lectures.map(l=>`<div class="item"><div><strong>${esc(l.title)}</strong><small>${esc(l.lecture_date)} · ${esc(specializations.find(s=>s.id===l.specialization_id)?.name||'')}</small></div><span class="pill">محاضرة</span></div>`).join(''):'<div class="empty">لا توجد محاضرات.</div>';
+$('recentLectures').innerHTML=lectures.slice(0,4).map(l=>`<div class="item"><div><strong>${esc(l.title)}</strong><small>${esc(l.lecture_date)}</small></div></div>`).join('')||'<div class="empty">لا توجد محاضرات بعد.</div>';
+await fillLectureSelects();
+}catch(e){
+$('lecturesList').textContent='تعذر تحميل المحاضرات: '+e.message;
+}
+}
+
+async function fillLectureSelects(){
+if(!db||!profile)return;
+const opts='<option value="">اختر المحاضرة</option>'+lectures.map(l=>`<option value="${l.id}">${esc(l.title)} — ${esc(l.lecture_date)}</option>`).join('');
+['scanLecture','reportLecture'].forEach(id=>{
+const el=$(id);
+if(el){
+const old=el.value;
+el.innerHTML=opts;
+if(old)el.value=old;
+}
+});
+}
+
+async function addStudent(e){
+e.preventDefault();
+if(!requireDb())return;
+if(!roleIsAdmin()){
+notify('إضافة الطلاب متاحة لمدير النظام فقط.','error');
+return;
+}
+const row={
+full_name:$('studentName').value.trim(),
+university_number:$('studentNumber').value.trim(),
+major:$('studentMajor').value.trim(),
+department:$('studentDepartment').value.trim(),
+specialization_id:$('studentSpec').value,
+qr_token:crypto.randomUUID(),
+user_id:null
+};
+try{
+const {error}=await db.from('students').insert(row);
+if(error)throw error;
+notify('تم حفظ الطالب وإنشاء رمز QR بنجاح.','good');
+$('studentForm').reset();
+await loadStudents();
+await loadStats();
+}catch(err){
+notify('لم يتم حفظ الطالب: '+err.message,'error');
+}
+}
+
+async function addSpec(e){
+e.preventDefault();
+if(!requireDb())return;
+const row={name:$('specName').value.trim(),college_name:$('collegeName').value.trim()||null};
+try{
+const {error}=await db.from('specializations').insert(row);
+if(error)throw error;
+notify('تمت إضافة التخصص.','good');
+$('specForm').reset();
+await loadSpecializations();
+await loadStats();
+}catch(err){
+notify('تعذرت إضافة التخصص: '+err.message,'error');
+}
+}
+
+async function addLecture(e){
+e.preventDefault();
+if(!requireDb())return;
+const spec=roleIsHead()?profile.specialization_id:$('lectureSpec').value;
+if(!spec){
+notify('اختر التخصص أولاً.','error');
+return;
+}
+const row={
+title:$('lectureTitle').value.trim(),
+lecture_date:$('lectureDate').value,
+specialization_id:spec,
+created_by:profile.id
+};
+try{
+const {error}=await db.from('lectures').insert(row);
+if(error)throw error;
+notify('تم إنشاء المحاضرة.','good');
+$('lectureForm').reset();
+await loadLectures();
+await loadStats();
+}catch(err){
+notify('تعذر إنشاء المحاضرة: '+err.message,'error');
+}
+}
+
+function showQr(token,name){
+const w=window.open('','_blank');
+if(!w){
+notify('اسمح بفتح النوافذ المنبثقة لعرض الرمز.','error');
+return;
+}
+w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رمز الطالب</title><body style="font-family:Tahoma;text-align:center;padding:25px"><h2>حضوري</h2><h3>${esc(name)}</h3><div id="qr" style="display:inline-block;margin:20px"></div><p>اعرض هذا الرمز عند تسجيل الحضور</p><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>new QRCode(document.getElementById('qr'),{text:${JSON.stringify(token)},width:230,height:230});<\/script><button onclick="window.print()">طباعة</button></body></html>`);
+w.document.close();
+}
+
+async function startScan(){
+if(!requireDb())return;
+const lectureId=$('scanLecture').value;
+if(!lectureId){
+notify('اختر المحاضرة أولاً.','error');
+return;
+}
+if(typeof Html5Qrcode==='undefined'){
+notify('مكتبة تشغيل الكاميرا لم تُحمّل. تأكد من الإنترنت.','error');
+return;
+}
+try{
+scanner=new Html5Qrcode('reader');
+await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},async decoded=>{
+await recordAttendance(decoded,lectureId);
+},()=>{});
+localNotice('الكاميرا تعمل. وجّهها إلى رمز الطالب.','good');
+}catch(e){
+scanner=null;
+notify('تعذر تشغيل الكاميرا: '+e.message,'error');
+}
+}
+
+async function stopScan(){
+if(scanner){
+try{await scanner.stop();await scanner.clear();}catch(e){console.warn(e);}
+scanner=null;
+}
+localNotice('تم إيقاف الكاميرا.');
+}
+
+let lastScanned='';
+async function recordAttendance(token,lectureId){
+if(token===lastScanned)return;
+lastScanned=token;
+setTimeout(()=>{lastScanned='';},1800);
+try{
+const {data:student,error:se}=await db.from('students').select('id,full_name,university_number,specialization_id').eq('qr_token',token).maybeSingle();
+if(se)throw se;
+if(!student){
+localNotice('هذا الرمز غير مسجل في قاعدة بيانات الطلاب.','error');
+return;
+}
+const {data:existing,error:ee}=await db.from('attendance').select('id').eq('student_id',student.id).eq('lecture_id',lectureId).maybeSingle();
+if(ee)throw ee;
+if(existing){
+localNotice('تم تسجيل حضور '+student.full_name+' مسبقاً.');
+return;
+}
+const {error}=await db.from('attendance').insert({student_id:student.id,lecture_id:lectureId,recorded_by:profile.id,attended_at:new Date().toISOString()});
+if(error)throw error;
+localNotice('✓ تم تسجيل حضور: '+student.full_name,'good');
+}catch(e){
+localNotice('تعذر تسجيل الحضور: '+e.message,'error');
+}
+}
+
+async function generateReport(){
+if(!requireDb())return;
+const lectureId=$('reportLecture').value;
+if(!lectureId){
+notify('اختر المحاضرة أولاً.','error');
+return;
+}
+try{
+const lecture=lectures.find(l=>l.id===lectureId);
+if(!lecture)throw new Error('المحاضرة غير موجودة');
+let sq=db.from('students').select('id,full_name,university_number,major,department').eq('specialization_id',lecture.specialization_id).order('full_name');
+const {data:students,error:se}=await sq;
+if(se)throw se;
+const {data:att,error:ae}=await db.from('attendance').select('student_id,attended_at').eq('lecture_id',lectureId);
+if(ae)throw ae;
+const present=new Set((att||[]).map(a=>a.student_id));
+const rows=(students||[]).map((s,i)=>({...s,n:i+1,status:present.has(s.id)?'حاضر':'غائب'}));
+const count=rows.filter(r=>r.status==='حاضر').length;
+reportText=`تقرير حضور وغياب - حضوري
+المحاضرة: ${lecture.title}
+التاريخ: ${lecture.lecture_date}
+التخصص: ${specializations.find(s=>s.id===lecture.specialization_id)?.name||''}
+عدد الطلاب: ${rows.length}
+الحضور: ${count}
+الغياب: ${rows.length-count}
+
+`+rows.map(r=>`${r.n}. ${r.full_name} | ${r.university_number} | ${r.status}`).join('\n');
+$('reportOutput').innerHTML=`<div class="card"><h3>${esc(lecture.title)}</h3><p>التاريخ: ${esc(lecture.lecture_date)}</p><div class="statgrid"><div class="stat"><b>${rows.length}</b><small>إجمالي الطلاب</small></div><div class="stat"><b>${count}</b><small>حاضر</small></div><div class="stat"><b>${rows.length-count}</b><small>غائب</small></div></div><div class="tablewrap"><table><thead><tr><th>#</th><th>الاسم</th><th>الرقم الجامعي</th><th>الحالة</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.n}</td><td>${esc(r.full_name)}</td><td>${esc(r.university_number)}</td><td>${r.status}</td></tr>`).join('')}</tbody></table></div></div>`;
+$('reportOutput').classList.remove('hidden');
+$('reportActions').classList.remove('hidden');
+}catch(e){
+notify('تعذر إنشاء التقرير: '+e.message,'error');
+}
+}
+
+function printReport(){
+const content=$('reportOutput').innerHTML;
+const w=window.open('','_blank');
+if(!w){
+notify('اسمح بالنوافذ المنبثقة لطباعة التقرير.','error');
+return;
+}
+w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير حضوري</title><style>body{font-family:Tahoma,Arial;padding:22px;color:#193329}h2,h3{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #bbb;padding:9px;text-align:right}.statgrid{display:flex;gap:15px}.stat{padding:10px;border:1px solid #ddd;flex:1;text-align:center}.stat b{display:block;font-size:22px}</style><h2>جامعة بحري</h2><h3>تقرير الحضور والغياب - حضوري</h3>${content}<script>window.onload=()=>window.print()<\/script></html>`);
+w.document.close();
+}
+
+async function shareReport(){
+if(!reportText)return;
+try{
+if(navigator.share)await navigator.share({title:'تقرير حضوري',text:reportText});
+else if(navigator.clipboard){
+await navigator.clipboard.writeText(reportText);
+notify('تم نسخ التقرير. يمكنك لصقه وإرساله.','good');
+}else notify('المشاركة غير مدعومة في هذا المتصفح.','error');
+}catch(e){
+if(e.name!=='AbortError')notify('تعذرت مشاركة التقرير: '+e.message,'error');
+}
+}
+
+document.addEventListener('click',async e=>{
+const b=e.target.closest('[data-action]');
+if(!b)return;
+const a=b.dataset.action;
+try{
+if(a==='login-mode')showLoginMode(b.dataset.mode);
+else if(a==='approve-head')await updateHeadRequest(b.dataset.id,'approved');
+else if(a==='reject-head')await updateHeadRequest(b.dataset.id,'rejected');
+else if(a==='show-page')setPage(b.dataset.page);
+else if(a==='toggle-form')$(b.dataset.target).classList.toggle('hidden');
+else if(a==='refresh-students')await loadStudents();
+else if(a==='student-qr')showQr(b.dataset.token,b.dataset.name);
+else if(a==='start-scan')await startScan();
+else if(a==='stop-scan')await stopScan();
+else if(a==='generate-report')await generateReport();
+else if(a==='print-report')printReport();
+else if(a==='share-report')await shareReport();
+else if(a==='logout')await logout();
+}catch(err){
+console.error(err);
+notify('حدث خطأ: '+err.message,'error');
+}
+});
+
+window.hodooriDoLogin=login;
+$('loginForm').addEventListener('submit',login);
+$('loggedHeadRequestForm').addEventListener('submit',submitLoggedHeadRequest);
+$('studentForm').addEventListener('submit',addStudent);
+$('adminLoginForm').addEventListener('submit',adminLogin);
+$('studentSignupForm').addEventListener('submit',studentSignup);
+$('headRequestForm').addEventListener('submit',headRequestSignup);
+$('specForm').addEventListener('submit',addSpec);
+$('lectureForm').addEventListener('submit',addLecture);
+
+$('lectureDate').value=new Date().toISOString().slice(0,10);
+window.hodooriMainReady=true;
+initDb();
+})();
+</script>
+</body>
+</html>
