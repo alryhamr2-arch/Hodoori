@@ -356,6 +356,66 @@ td,th{padding:12px 11px}
  .shortcut-title{font-size:12px}
 }
 
+
+/* ===== Welcome screen redesign v2 ===== */
+.top{padding:18px 20px 20px}
+.topline{max-width:1080px;margin:0 auto}
+.top p{max-width:1080px;margin:9px auto 0}
+.welcome-view{width:min(100%,980px);margin:28px auto 18px;padding:0;border:0;background:transparent;box-shadow:none}
+.welcome-panel{position:relative;display:grid;grid-template-columns:1.05fr .95fr;overflow:hidden;min-height:430px;border:1px solid #e0ebe4;border-radius:30px;background:#fff;box-shadow:0 22px 60px rgba(17,67,43,.09)}
+.welcome-copy{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:52px 46px;background:radial-gradient(circle at 18% 18%,rgba(45,151,94,.13),transparent 33%),linear-gradient(145deg,#f4fbf6,#eaf6ee)}
+.welcome-copy:after{content:"";position:absolute;width:280px;height:280px;border:1px solid rgba(22,116,71,.1);border-radius:50%;left:-130px;bottom:-160px;box-shadow:0 0 0 28px rgba(22,116,71,.025),0 0 0 58px rgba(22,116,71,.02)}
+.welcome-eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #d7eadc;border-radius:30px;background:#fff;color:#286a49;font-size:12px;font-weight:bold}
+.welcome-dot{width:8px;height:8px;border-radius:50%;background:#26915b;box-shadow:0 0 0 4px #26915b18}
+.welcome-emblem{display:grid;place-items:center;width:88px;height:88px;margin:27px 0 17px;border-radius:27px;background:linear-gradient(145deg,#167447,#26915b);color:#fff;box-shadow:0 14px 25px rgba(22,116,71,.22);transform:rotate(-4deg)}
+.welcome-emblem svg{width:53px;height:53px}
+.welcome-copy h2{margin:0;color:#183d2c;font-size:34px;line-height:1.4}
+.welcome-copy h2 span{color:#168052}
+.welcome-description{max-width:390px;margin:10px 0 0;color:#718078;font-size:15px;line-height:1.9}
+.welcome-features{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:25px;color:#4e7660;font-size:11px;font-weight:bold}
+.welcome-features i{width:4px;height:4px;border-radius:50%;background:#9bb9a5}
+.welcome-choice{display:flex;flex-direction:column;justify-content:center;padding:42px 38px}
+.welcome-choice-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}
+.welcome-choice-heading strong{font-size:19px;color:#203e30}
+.welcome-choice-heading span{font-size:11px;color:#849188}
+.welcome-actions{display:grid;gap:13px}
+.welcome-role{display:flex;align-items:center;gap:15px;width:100%;min-height:100px;padding:17px 18px;border:1px solid #e1ebe5;border-radius:19px;background:#fff;color:#193329;text-align:right;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.welcome-role:active{transform:scale(.985)}
+.welcome-role:hover{transform:translateY(-2px);border-color:#b8d9c4;box-shadow:0 12px 25px rgba(20,65,42,.08)}
+.role-symbol{display:grid;place-items:center;flex:0 0 53px;width:53px;height:53px;border-radius:16px;background:#eaf6ef;color:#167447;font-size:27px}
+.admin-role .role-symbol{background:#edf2ef;color:#345e49}
+.role-copy{display:flex;flex:1;flex-direction:column;gap:5px}
+.role-copy strong{font-size:16px}
+.role-copy small{color:#7c8981;font-size:11px;line-height:1.6}
+.role-arrow{color:#198052;font-size:22px}
+.welcome-security{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;color:#8a988f;font-size:11px}
+.welcome-security:first-letter{color:#218653}
+#loginView #loginModeStudent,#loginView #loginModeAdmin{grid-column:1/-1;margin:0;padding:28px 32px;border-top:1px solid #e5eee8;background:#fff}
+#loginView #loginModeStudent h2,#loginView #loginModeAdmin h2{color:#174c32}
+#loginView hr{border:0;border-top:1px solid #e7eee9;margin:22px 0}
+@media(max-width:700px){
+ .welcome-view{margin:17px auto 12px}
+ .welcome-panel{grid-template-columns:1fr;border-radius:24px;min-height:0}
+ .welcome-copy{align-items:center;text-align:center;padding:30px 22px 25px}
+ .welcome-copy h2{font-size:28px}
+ .welcome-description{font-size:13px}
+ .welcome-emblem{width:75px;height:75px;margin:20px 0 13px;border-radius:23px}
+ .welcome-emblem svg{width:46px;height:46px}
+ .welcome-features{justify-content:center;margin-top:17px}
+ .welcome-choice{padding:24px 19px 25px}
+ .welcome-choice-heading{margin-bottom:14px}
+ .welcome-role{min-height:86px;padding:14px}
+ .role-symbol{width:47px;height:47px;flex-basis:47px;border-radius:14px}
+ #loginView #loginModeStudent,#loginView #loginModeAdmin{padding:22px 17px}
+}
+@media(max-width:360px){
+ .welcome-copy{padding:25px 16px 21px}
+ .welcome-copy h2{font-size:24px}
+ .welcome-choice{padding:20px 14px}
+ .role-copy strong{font-size:14px}
+ .role-copy small{font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -372,13 +432,29 @@ td,th{padding:12px 11px}
 <main class="wrap">
 <div id="globalNotice" class="notice hidden" role="status"></div>
 
-<section id="loginView" class="card">
-<div class="loginmark">🎓</div>
-<h2 style="text-align:center">مرحباً بك في حضوري</h2>
-<p class="muted" style="text-align:center">اختر البوابة المناسبة لك.</p>
-<div class="actions">
-<button class="btn full" type="button" data-action="login-mode" data-mode="student">دخول الطلاب</button>
-<button class="btn secondary full" type="button" data-action="login-mode" data-mode="admin">دخول الإدارة</button>
+<section id="loginView" class="welcome-view">
+<div class="welcome-panel">
+<div class="welcome-copy">
+<span class="welcome-eyebrow"><span class="welcome-dot"></span> المنصة الجامعية للحضور الذكي</span>
+<div class="welcome-emblem" aria-hidden="true">
+<svg viewBox="0 0 64 64" role="img"><path d="M8 23 32 11l24 12-24 12L8 23Z" fill="currentColor"/><path d="M18 29v12c8 7 20 7 28 0V29L32 40 18 29Z" fill="currentColor" opacity=".78"/><path d="M55 25v17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="46" r="3" fill="currentColor"/></svg>
+</div>
+<h2>مرحباً بك في <span>حضوري</span></h2>
+<p class="welcome-description">بوابتك الجامعية لمتابعة الحضور والغياب بسهولة ودقة.</p>
+<div class="welcome-features"><span>متابعة الحضور</span><i></i><span>رموز QR</span><i></i><span>تقارير منظمة</span></div>
+</div>
+<div class="welcome-choice">
+<div class="welcome-choice-heading"><strong>ابدأ من هنا</strong><span>اختر نوع الدخول</span></div>
+<div class="welcome-actions">
+<button class="welcome-role student-role" type="button" data-action="login-mode" data-mode="student">
+<span class="role-symbol">♙</span><span class="role-copy"><strong>بوابة الطلاب</strong><small>تسجيل الدخول أو إنشاء حساب طالب</small></span><span class="role-arrow">←</span>
+</button>
+<button class="welcome-role admin-role" type="button" data-action="login-mode" data-mode="admin">
+<span class="role-symbol">▣</span><span class="role-copy"><strong>بوابة الإدارة</strong><small>إدارة الطلاب والمحاضرات والحضور</small></span><span class="role-arrow">←</span>
+</button>
+</div>
+<div class="welcome-security">✦ <span>دخول آمن ومخصص لكل مستخدم</span></div>
+</div>
 </div>
 
 <div id="loginModeStudent" class="hidden">
