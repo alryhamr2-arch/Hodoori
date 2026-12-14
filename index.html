@@ -1099,18 +1099,40 @@ th{background:#eaf3ee;color:#214e3e}
       </div>
 
       <div class="grid-3">
-        <div class="card" style="text-align:center"><div style="font-size:27px">🏢</div><strong>الكليات</strong><p class="muted">إدارة كليات الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
-        <div class="card" style="text-align:center"><div style="font-size:27px">🎓</div><strong>التخصصات</strong><p class="muted">البرامج الأكاديمية</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
-        <div class="card" style="text-align:center"><div style="font-size:27px">👥</div><strong>رؤساء التخصصات</strong><p class="muted">إدارة مسؤولي التخصص</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
-        <div class="card" style="text-align:center"><div style="font-size:27px">🧑‍🎓</div><strong>الطلاب</strong><p class="muted">سجلات طلاب الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
-        <div class="card" style="text-align:center"><div style="font-size:27px">📊</div><strong>التقارير</strong><p class="muted">إحصاءات الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
-        <div class="card" style="text-align:center"><div style="font-size:27px">🛡️</div><strong>نطاق الصلاحيات</strong><p class="muted">عزل بيانات الجامعات</p><span class="pill shield">حماية قبل التفعيل</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>الطلاب</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatHeads">—</strong><span>رؤساء التخصصات</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatLectures">—</strong><span>المحاضرات</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatAttendance">—</strong><span>سجلات الحضور</span></div>
       </div>
 
       <div class="card">
-        <div class="section-title"><h2>حالة تفعيل بوابة الجامعة</h2><span class="pill warn">مرحلة الحماية</span></div>
-        <p class="notice warn">تم التحقق من تعيينك مديراً لهذه الجامعة، وفتحت لك هذه المساحة المستقلة. لم نفعّل بعد قراءة أو تعديل بيانات الكليات والطلاب أو غيرها؛ لأن قواعد Firestore الحالية لا تمنح مدير الجامعة صلاحيات محصورة بجامعته حتى الآن. سيظل المحتوى محجوباً إلى أن يكتمل العزل الأمني على مستوى قاعدة البيانات، وليس الواجهة فقط.</p>
-        <p class="hint">لا يمكنك من هذه البوابة اعتماد جامعات أو تغيير صلاحيات مدير المنصة أو الاطلاع على بيانات جامعة أخرى.</p>
+        <div class="section-title"><h2>إدارة الكليات</h2><span class="pill">جامعتك فقط</span></div>
+        <form id="uniAdminCollegeForm" class="form-grid">
+          <div class="field"><label for="uniAdminCollegeName">اسم الكلية</label><input id="uniAdminCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية يدوياً"></div>
+          <div class="field"><label for="uniAdminCollegeCode">رمز الكلية (اختياري)</label><input id="uniAdminCollegeCode" maxlength="30" placeholder="رمز مختصر"></div>
+          <div class="field full"><label for="uniAdminCollegeDescription">وصف مختصر (اختياري)</label><input id="uniAdminCollegeDescription" maxlength="300" placeholder="نبذة عن الكلية"></div>
+          <button class="btn" type="submit">إضافة الكلية</button>
+        </form>
+        <div id="uniAdminCollegeList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل الكليات...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><h2>إدارة التخصصات والبرامج</h2><span class="pill">مرتبطة بكلية</span></div>
+        <form id="uniAdminSpecForm" class="form-grid">
+          <div class="field"><label for="uniAdminSpecCollege">اسم الكلية المسجلة</label><input id="uniAdminSpecCollege" maxlength="140" required placeholder="اكتب اسم كلية موجودة بالجامعة"></div>
+          <div class="field"><label for="uniAdminSpecName">اسم التخصص</label><input id="uniAdminSpecName" maxlength="120" required placeholder="اكتب اسم التخصص يدوياً"></div>
+          <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
+          <button class="btn" type="submit">إضافة التخصص</button>
+        </form>
+        <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><h2>الطلاب والمحاضرات والحضور</h2><span class="pill">عرض جامعتك فقط</span></div>
+        <p class="hint">تظهر الإحصاءات بعد تحميل السجلات المرتبطة بمعرّف جامعتك. إدارة حسابات رؤساء التخصصات والتقارير التفصيلية ستكون في المرحلة التالية.</p>
+        <div id="uniAdminDataNotice" class="notice">جارٍ التحقق من نطاق بيانات الجامعة...</div>
       </div>
     </section>
   </template>
@@ -2521,9 +2543,110 @@ function applyUniversityAdminPortal() {
   const universityName = String(profile?.university_name || 'الجامعة المسندة');
   $('uniAdminProfileName').textContent = name;
   $('uniAdminUniversityBadge').textContent = universityName;
-  $('uniAdminWelcomeText').textContent = 'مرحباً ' + name + '، هذه المساحة مخصصة لإدارة ' + universityName + ' فقط. ستظهر أدوات الإدارة بعد اكتمال عزل البيانات والصلاحيات.';
+  $('uniAdminWelcomeText').textContent = 'مرحباً ' + name + '، هذه المساحة مخصصة لإدارة ' + universityName + ' فقط.';
   $('welcomeLine').textContent = 'أهلاً ' + name + ' في بوابة إدارة الجامعة';
   $('logoutTop')?.classList.remove('hidden');
+  loadUniversityAdminData();
+}
+
+async function loadUniversityAdminData() {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const universityId = String(profile.university_id);
+  try {
+    const [uniSnap, collegeSnap, specSnap, studentSnap, lectureSnap, attendanceSnap] = await Promise.all([
+      getDoc(doc(db, 'universities', universityId)),
+      getDocs(query(collection(db, 'colleges'), where('university_id', '==', universityId), limit(300))),
+      getDocs(query(collection(db, 'specializations'), where('university_id', '==', universityId), limit(300))),
+      getDocs(query(collection(db, 'students'), where('university_id', '==', universityId), limit(500))),
+      getDocs(query(collection(db, 'lectures'), where('university_id', '==', universityId), limit(300))),
+      getDocs(query(collection(db, 'attendance'), where('university_id', '==', universityId), limit(500)))
+    ]);
+    if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
+      throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
+    }
+    universityAdminCache = {
+      university: { id: uniSnap.id, ...uniSnap.data() },
+      colleges: collegeSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      specializations: specSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      students: studentSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      lectures: lectureSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      attendance: attendanceSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+    };
+    $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
+    $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
+    $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
+    $('uniAdminStatStudents').textContent = String(universityAdminCache.students.filter(isActiveRecord).length);
+    $('uniAdminStatHeads').textContent = '—';
+    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectures.filter(isActiveRecord).length);
+    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendance.filter(a => !isArchived(a)).length);
+    renderUniversityAdminCatalogs();
+    $('uniAdminDataNotice').textContent = 'تم تحميل السجلات التي تحمل معرّف جامعتك فقط. سجلات قديمة لا تحمل university_id لن تظهر حتى تتم مراجعتها وترحيلها بأمان.';
+    $('uniAdminDataNotice').className = 'notice good';
+  } catch (error) {
+    console.error('University admin scoped load failed:', error);
+    $('uniAdminDataNotice').textContent = 'تعذر تحميل بيانات الجامعة: ' + friendlyError(error) + '. تأكد من نشر قواعد Firestore المحدّثة ومن اتصال الإنترنت.';
+    $('uniAdminDataNotice').className = 'notice error';
+  }
+}
+
+let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], attendance: [] };
+
+function renderUniversityAdminCatalogs() {
+  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const collegesEl = $('uniAdminCollegeList');
+  const specsEl = $('uniAdminSpecList');
+  if (collegesEl) collegesEl.innerHTML = universityAdminCache.colleges.length
+    ? universityAdminCache.colleges.map(c => '<div class="item"><div class="item-main"><strong>' + esc(c.name) + '</strong><small>' + (c.code ? 'الرمز: ' + esc(c.code) + ' · ' : '') + (isArchived(c) ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة') + '</small></div></div>').join('')
+    : '<div class="empty">لا توجد كليات مسجلة بعد.</div>';
+  if (specsEl) specsEl.innerHTML = universityAdminCache.specializations.length
+    ? universityAdminCache.specializations.map(sp => '<div class="item"><div class="item-main"><strong>' + esc(sp.name) + '</strong><small>' + esc(sp.college_name || 'كلية غير محددة') + ' · ' + (isArchived(sp) ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط') + '</small></div></div>').join('')
+    : '<div class="empty">لا توجد تخصصات مسجلة بعد.</div>';
+}
+
+async function addUniversityAdminCollege(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const uni = universityAdminCache.university;
+  const name = $('uniAdminCollegeName').value.trim().slice(0, 140);
+  const code = $('uniAdminCollegeCode').value.trim().slice(0, 30);
+  const description = $('uniAdminCollegeDescription').value.trim().slice(0, 300);
+  if (!uni || !name) { notify('أدخل اسم الكلية.', 'error'); return; }
+  try {
+    await addDoc(collection(db, 'colleges'), {
+      university_id: uni.id, university_name: uni.name, name, code, description,
+      is_active: true, is_archived: false, created_by: profile.id,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    $('uniAdminCollegeForm').reset();
+    notify('تمت إضافة الكلية إلى جامعتك.', 'good');
+    await loadUniversityAdminData();
+  } catch (error) {
+    notify('تعذر إضافة الكلية: ' + friendlyError(error), 'error');
+  }
+}
+
+async function addUniversityAdminSpecialization(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const uni = universityAdminCache.university;
+  const collegeName = $('uniAdminSpecCollege').value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+  const name = $('uniAdminSpecName').value.trim().slice(0, 120);
+  const code = $('uniAdminSpecCode').value.trim().slice(0, 30);
+  const college = universityAdminCache.colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName && isActiveRecord(c));
+  if (!uni || !college || !name) { notify('اكتب اسم كلية مسجلة ونشطة في جامعتك، ثم اسم التخصص.', 'error'); return; }
+  try {
+    await addDoc(collection(db, 'specializations'), {
+      name, code, college_id: college.id, college_name: college.name,
+      university_id: uni.id, university_name: uni.name,
+      is_active: true, is_archived: false, created_by: profile.id,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    $('uniAdminSpecForm').reset();
+    notify('تمت إضافة التخصص وربطه بالكلية.', 'good');
+    await loadUniversityAdminData();
+  } catch (error) {
+    notify('تعذر إضافة التخصص: ' + friendlyError(error), 'error');
+  }
 }
 
 function applyHeadPortal() {
@@ -6791,6 +6914,9 @@ document.addEventListener('click', async e => {
     else if (a === 'reset-user-device') await resetUserDeviceBinding(b.dataset.id);
     else if (a === 'toggle-block-device') await toggleBlockUserDevice(b.dataset.id);
 
+    // University Admin Portal actions
+    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
+
     // Major Head Portal actions
     else if (a === 'show-head-page') setHeadPage(b.dataset.page);
     else if (a === 'head-refresh-all') await loadHeadPortalData();
@@ -6959,6 +7085,8 @@ document.addEventListener('change', e => {
 });
 
 const FORM_SUBMIT_HANDLERS = {
+  uniAdminCollegeForm: addUniversityAdminCollege,
+  uniAdminSpecForm: addUniversityAdminSpecialization,
   loginForm: login,
   headLoginForm: headLogin,
   adminLoginForm: adminLogin,
