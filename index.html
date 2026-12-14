@@ -1711,7 +1711,7 @@ th{background:#eaf3ee;color:#214e3e}
               <input type="hidden" id="editStaffId">
               <div class="grid">
                 <div class="field"><label>الاسم الكامل</label><input id="editStaffName" maxlength="120" required></div>
-                <div class="field"><label>الدور</label><select id="editStaffRole" required><option value="head">رئيس تخصص</option><option value="admin">مدير نظام</option></select></div>
+                <div class="field"><label>الدور</label><select id="editStaffRole" required><option value="head">رئيس تخصص</option><option value="university_admin">مدير جامعة</option><option value="admin">مدير نظام</option></select></div>
               </div>
               <div class="grid">
                 <div class="field"><label>الجامعة</label><select id="editStaffUniId"><option value="">جميع / غير محدد</option></select></div>
@@ -2275,6 +2275,13 @@ function roleIsAdmin() {
 
 function roleIsHead() {
   return Boolean(auth?.currentUser?.emailVerified) && profile?.role === 'head' && isActiveRecord(profile) && Boolean(String(profile?.major || '').trim());
+}
+
+function roleIsUniversityAdmin() {
+  return Boolean(auth?.currentUser?.emailVerified) &&
+    profile?.role === 'university_admin' &&
+    isActiveRecord(profile) &&
+    Boolean(String(profile?.university_id || '').trim());
 }
 
 async function writeAuditLog(action, targetCollection, targetId = '', targetLabel = '', details = '', universityId = '') {
@@ -3142,6 +3149,22 @@ async function afterLogin(passedUser = null) {
     }
 
     // 2. Verified & Approved Major Head -> Standalone Major Head Portal ONLY
+    if (staffProfile?.role === 'university_admin' && userEmail !== 'omerskills0@gmail.com') {
+      if (!isActiveRecord(staffProfile) || !String(staffProfile.university_id || '').trim()) {
+        notify('تم تعطيل صلاحية مدير الجامعة أو لم تُسند له جامعة. تواصل مع مدير المنصة.', 'error');
+        await signOut(auth);
+        return;
+      }
+      profile = staffProfile;
+      studentRecord = null;
+      headRequestRecord = null;
+      authorizedPortal = 'university_admin_pending';
+      setSavedIntent('auto');
+      setRouteHash('university');
+      showUnauthorizedAccess('تم تعيين حسابك مديراً لهذه الجامعة بنجاح. بوابة إدارة الجامعة قيد استكمال الحماية وربط بيانات الجامعة، لذلك لم يتم فتح أي بيانات أو صلاحيات إدارية بعد.', false);
+      return;
+    }
+
     if (staffProfile?.role === 'head' && userEmail !== 'omerskills0@gmail.com') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.major || '').trim()) {
         notify('تم تعطيل أو أرشفة صلاحيات رئيس التخصص أو لم يُسند التخصص بعد. تواصل مع مدير النظام.', 'error');
@@ -4989,6 +5012,8 @@ function renderStaffProfiles() {
           ? '<span class="pill shield">مدير رئيسي محمي</span>'
           : p.role === 'admin'
           ? '<span class="pill">مدير نظام</span>'
+          : p.role === 'university_admin'
+          ? '<span class="pill">مدير جامعة</span>'
           : '<span class="pill neutral">رئيس تخصص</span>';
         const stateBadge = arch
           ? '<span class="pill danger">مؤرشف</span>'
@@ -5013,6 +5038,17 @@ function renderStaffProfiles() {
     : '<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
 
+function setStaffRoleFields() {
+  const role = $('editStaffRole')?.value || 'head';
+  const majorField = $('editStaffMajor')?.closest('.field');
+  if (majorField) majorField.classList.toggle('hidden', role !== 'head');
+  const uniField = $('editStaffUniId')?.closest('.field');
+  if (uniField) {
+    const label = uniField.querySelector('label');
+    if (label) label.textContent = role === 'university_admin' ? 'الجامعة المسندة (إلزامي)' : 'الجامعة';
+  }
+}
+
 function openEditStaff(id) {
   const p = staffProfiles.find(x => x.id === id);
   if (!p) return;
@@ -5025,6 +5061,7 @@ function openEditStaff(id) {
   $('editStaffRole').value = p.role || 'head';
   $('editStaffUniId').value = p.university_id || '';
   $('editStaffMajor').value = p.major || '';
+  setStaffRoleFields();
   $('staffEditModal').classList.remove('hidden');
   $('staffEditModal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -5040,12 +5077,17 @@ async function saveEditStaff(e) {
     return;
   }
   const fullName = $('editStaffName').value.trim().slice(0, 120);
-  const role = $('editStaffRole').value === 'admin' ? 'admin' : 'head';
+  const roleValue = $('editStaffRole').value;
+  const role = ['head', 'university_admin', 'admin'].includes(roleValue) ? roleValue : 'head';
   const major = role === 'head' ? $('editStaffMajor').value.trim().slice(0, 120) : '';
   const uni = findUniversityById($('editStaffUniId').value);
-  const matchedSpec = specializations.find(s => s.name === major);
+  const matchedSpec = specializations.find(s => s.name === major && (!uni?.id || s.university_id === uni.id));
   if (role === 'head' && !major) {
     notify('يجب تحديد التخصص عند تعيين دور رئيس تخصص.', 'error');
+    return;
+  }
+  if (role === 'university_admin' && (!uni || !isActiveRecord(uni))) {
+    notify('يجب اختيار جامعة نشطة ومعتمدة لتعيين مدير الجامعة.', 'error');
     return;
   }
   try {
@@ -6826,7 +6868,8 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const id = e.target?.id;
-  if (id === 'scanLecture' || id === 'attArchiveFilter') loadLectureAttendance();
+  if (id === 'editStaffRole') setStaffRoleFields();
+  else if (id === 'scanLecture' || id === 'attArchiveFilter') loadLectureAttendance();
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
   else if (id === 'signupStudentUniversityId') populateStudentCollegeSelect('signupStudent', e.target.value);
   else if (id === 'signupStudentCollegeId') populateStudentSpecializationSelect('signupStudent', e.target.value);
