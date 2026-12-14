@@ -5084,7 +5084,7 @@ async function loadStudents() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'students'), where('major', '==', profile.major), limit(300))
+      ? query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(300))
       : query(collection(db, 'students'), limit(400));
     const snap = await getDocs(q);
     studentsCache = snap.docs
@@ -5274,7 +5274,7 @@ async function viewStudentDetailHistory(id) {
   $('studentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(300))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(300))
       : query(collection(db, 'attendance'), where('student_id', '==', s.id), limit(150));
     const snap = await getDocs(q);
     const items = snap.docs
@@ -5700,7 +5700,7 @@ async function loadLectures() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'lectures'), where('major', '==', profile.major), limit(250))
+      ? query(collection(db, 'lectures'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(250))
       : query(collection(db, 'lectures'), limit(300));
     const snap = await getDocs(q);
     lectures = snap.docs
@@ -5899,7 +5899,7 @@ async function loadAttendanceSummary() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(500))
       : query(collection(db, 'attendance'), limit(600));
     const snap = await getDocs(q);
     attendanceCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -5932,7 +5932,7 @@ async function loadLectureAttendance() {
 
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(400))
       : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(400));
     const snap = await getDocs(q);
     const mode = roleIsAdmin() ? ($('attArchiveFilter')?.value || 'active') : 'active';
@@ -6117,7 +6117,7 @@ async function recordAttendance(token, lectureId) {
 
   try {
     const sq = roleIsHead()
-      ? query(collection(db, 'students'), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
+      ? query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('qr_token', '==', token), limit(1))
       : query(collection(db, 'students'), where('qr_token', '==', token), limit(1));
 
     let studentSnap;
@@ -6125,7 +6125,7 @@ async function recordAttendance(token, lectureId) {
       studentSnap = await getDocs(sq);
     } catch (err) {
       if (roleIsHead()) {
-        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(250)));
+        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(250)));
         const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
         studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
       } else {
@@ -6180,6 +6180,7 @@ async function recordAttendance(token, lectureId) {
       student_name: String(student.full_name).slice(0, 120),
       university_number: String(student.university_number).slice(0, 40),
       major: String(lecture.major).slice(0, 120),
+      specialization_id: lecture.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
       lecture_id: lecture.id,
@@ -6219,7 +6220,7 @@ async function generateReport() {
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
     const attQuery = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(500))
       : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(500));
     const attSnap = await getDocs(attQuery);
     const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
@@ -6704,7 +6705,7 @@ async function viewHeadStudentHistory(id) {
   $('headStudentDetailModal').classList.remove('hidden');
   $('headStudentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400));
+    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(400));
     const snap = await getDocs(q);
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -6915,7 +6916,7 @@ async function loadHeadLectureAttendance() {
   const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
   if (!lecture) return;
   try {
-    const q = query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400));
+    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(400));
     const snap = await getDocs(q);
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -6993,10 +6994,10 @@ async function recordHeadAttendance(token, lectureId) {
     let studentSnap;
     try {
       studentSnap = await getDocs(
-        query(collection(db, 'students'), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
+        query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('qr_token', '==', token), limit(1))
       );
     } catch {
-      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(300)));
+      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(300)));
       const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
       studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
     }
@@ -7068,13 +7069,13 @@ async function generateHeadReport() {
     return;
   }
   try {
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(500)));
+    const studentsSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(500)));
     const students = studentsSnap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500)));
+    const attSnap = await getDocs(query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(500)));
     const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({ ...s, n: i + 1, status: present.has(s.id) ? 'حاضر' : 'غائب' }));
