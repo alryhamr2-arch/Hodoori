@@ -322,7 +322,7 @@ service cloud.firestore {
     function isValidAttendance(data) {
       return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
         data.keys().hasOnly([
-          'student_id', 'student_uid', 'student_name', 'university_number', 'major',
+          'student_id', 'student_uid', 'student_name', 'university_number', 'major', 'specialization_id',
           'university_id', 'university_name', 'lecture_id', 'lecture_title', 'lecture_date',
           'source', 'note', 'is_archived', 'recorded_by', 'attended_at',
           'updated_at', 'archived_at', 'archived_by'
@@ -332,6 +332,7 @@ service cloud.firestore {
         data.student_name is string && data.student_name.size() >= 1 && data.student_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         isValidId(data.lecture_id) &&
