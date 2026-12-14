@@ -77,6 +77,9 @@ service cloud.firestore {
         myProfile().major.size() >= 1 &&
         myProfile().university_id is string &&
         myProfile().specialization_id is string &&
+        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false &&
         exists(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)) &&
         get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.university_id == myProfile().university_id &&
         get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.name == myProfile().major &&
@@ -247,6 +250,7 @@ service cloud.firestore {
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
