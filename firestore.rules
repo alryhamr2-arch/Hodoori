@@ -496,7 +496,7 @@ service cloud.firestore {
       allow get: if isValidId(uid) && (
         (isVerifiedUser() && request.auth.uid == uid) ||
         isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_id == myProfile().university_id)
+        (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id))
       );
       allow list: if isAdmin() || universityTenantMatches(resource.data);
       allow create: if isValidId(uid) &&
