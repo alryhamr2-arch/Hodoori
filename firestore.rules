@@ -771,13 +771,12 @@ service cloud.firestore {
         isNotArchived(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
         isNotArchived(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) && (
           isAdmin() ||
-          (isHead() &&
-            isHeadScoped(incoming()) &&
+          (isHeadScoped(incoming()) &&
             isNotArchived(incoming()) &&
-            get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data.university_id == myProfile().university_id &&
-            get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data.specialization_id == myProfile().specialization_id &&
-            get(/databases/$(database)/documents/students/$(incoming().student_id)).data.university_id == myProfile().university_id &&
-            get(/databases/$(database)/documents/students/$(incoming().student_id)).data.specialization_id == myProfile().specialization_id)
+            get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data.university_id == incoming().university_id &&
+            get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data.specialization_id == incoming().specialization_id &&
+            get(/databases/$(database)/documents/students/$(incoming().student_id)).data.university_id == incoming().university_id &&
+            get(/databases/$(database)/documents/students/$(incoming().student_id)).data.specialization_id == incoming().specialization_id)
         );
       allow update: if isValidId(attendanceId) &&
         isAdmin() &&
