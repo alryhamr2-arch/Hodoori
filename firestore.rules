@@ -183,6 +183,7 @@ service cloud.firestore {
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
@@ -328,7 +329,7 @@ service cloud.firestore {
       return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
         data.keys().hasOnly([
           'student_id', 'student_uid', 'student_name', 'university_number', 'major',
-          'university_id', 'university_name', 'lecture_id', 'lecture_title', 'lecture_date',
+          'university_id', 'university_name', 'specialization_id', 'lecture_id', 'lecture_title', 'lecture_date',
           'source', 'note', 'is_archived', 'recorded_by', 'attended_at',
           'updated_at', 'archived_at', 'archived_by'
         ]) &&
