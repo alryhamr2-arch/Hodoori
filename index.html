@@ -810,12 +810,12 @@ th{background:#eaf3ee;color:#214e3e}
       <div class="logo">✓</div>
       <div>
         <h1 id="headerPlatformName">حضوري</h1>
-        <small id="headerSubtitle">نظام الحضور والغياب | وزارة التربية والتعليم العالي</small>
+        <small id="headerSubtitle">منصة رقمية لتنظيم الحضور الجامعي</small>
       </div>
     </div>
     <button class="btn secondary small hidden" id="logoutTop" data-action="logout">خروج</button>
   </div>
-  <p id="welcomeLine">منصة متابعة حضور الطلاب بسهولة ودقة</p>
+  <p id="welcomeLine">منصة جامعية رقمية لتنظيم الحضور والمتابعة الأكاديمية</p>
 </header>
 
 <main class="wrap">
@@ -826,16 +826,16 @@ th{background:#eaf3ee;color:#214e3e}
     <div id="welcomeHome">
       <div class="welcome-panel">
         <div class="welcome-copy">
-          <span class="welcome-eyebrow"><span class="welcome-dot"></span> وزارة التربية والتعليم العالي</span>
+          <span class="welcome-eyebrow"><span class="welcome-dot"></span> منظومة جامعية رقمية متكاملة</span>
           <div class="welcome-emblem" aria-hidden="true">
             <svg viewBox="0 0 64 64" role="img"><path d="M8 23 32 11l24 12-24 12L8 23Z" fill="currentColor"/><path d="M18 29v12c8 7 20 7 28 0V29L32 40 18 29Z" fill="currentColor" opacity=".78"/><path d="M55 25v17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="46" r="3" fill="currentColor"/></svg>
           </div>
           <h2>مرحباً بك في <span>حضوري</span></h2>
-          <p class="welcome-description">بوابتك الرقمية لمتابعة الحضور والغياب الجامعي بسهولة ودقة وأمان.</p>
-          <div class="welcome-features"><span>متابعة الحضور</span><i></i><span>رموز QR</span><i></i><span>جهاز واحد معتمد</span></div>
+          <p class="welcome-description">منصة تجمع الطالب ورئيس التخصص ومدير الجامعة في تجربة واحدة؛ لتنظيم الحضور، وحفظ السجلات، وتعزيز التواصل الأكاديمي بسهولة وموثوقية.</p>
+          <div class="welcome-features"><span>هوية رقمية</span><i></i><span>حضور موثق</span><i></i><span>تقارير واضحة</span></div>
         </div>
         <div class="welcome-choice">
-          <div class="welcome-choice-heading"><strong>بوابات النظام</strong><span>اختر بوابتك للدخول</span></div>
+          <div class="welcome-choice-heading"><strong>ابدأ من بوابتك</strong><span>اختر نوع حسابك للمتابعة</span></div>
           <div class="welcome-actions">
             <button class="welcome-role student-role" type="button" data-action="login-mode" data-mode="student">
               <span class="role-symbol">🎓</span><span class="role-copy"><strong>بوابة الطالب</strong><small>تسجيل طالب جديد، عرض رمز QR، وسجل الحضور</small></span><span class="role-arrow">←</span>
@@ -853,6 +853,25 @@ th{background:#eaf3ee;color:#214e3e}
           <div class="welcome-security">✦ <span>بوابات مستقلة وربط آمن بجهاز واحد معتمد</span></div>
         </div>
       </div>
+
+      <section class="home-benefits" aria-label="مميزات منصة حضوري">
+        <div class="home-benefit">
+          <span class="home-benefit-icon" aria-hidden="true">▦</span>
+          <div><strong>هوية جامعية رقمية</strong><small>بطاقة طالب ورمز QR خاص لكل طالب.</small></div>
+        </div>
+        <div class="home-benefit">
+          <span class="home-benefit-icon" aria-hidden="true">✓</span>
+          <div><strong>حضور أكثر دقة</strong><small>تسجيل سريع وتقليل التكرار والأخطاء.</small></div>
+        </div>
+        <div class="home-benefit">
+          <span class="home-benefit-icon" aria-hidden="true">▤</span>
+          <div><strong>تقارير وسجلات</strong><small>متابعة الحضور والغياب بصورة منظمة.</small></div>
+        </div>
+        <div class="home-benefit">
+          <span class="home-benefit-icon" aria-hidden="true">◇</span>
+          <div><strong>مساحات مستقلة</strong><small>لكل جامعة وطاقمها وطلابها صلاحيات محددة.</small></div>
+        </div>
+      </section>
 
       <div class="welcome-bottom-bar">
         <button type="button" class="welcome-message-button" id="welcomeMessageTrigger" data-action="open-welcome-modal" aria-haspopup="dialog" aria-controls="welcomeMessageModal">
@@ -7522,3 +7541,69 @@ if ('serviceWorker' in navigator) {
 .welcome-message-arrow{font-size:18px}
 .welcome-letter p{line-height:1.95}
 @media(max-width:520px){.welcome-message-button{width:100%;font-size:12.5px}}
+
+/* Hodoori refreshed public landing page */
+body{background:linear-gradient(180deg,#f4f8f5 0%,#f8faf8 42%,#f1f6f2 100%)}
+.top{padding:22px 20px 30px;border-radius:0 0 38px 38px;background:linear-gradient(118deg,#073c2a 0%,#0b5b3b 48%,#168253 100%);box-shadow:0 18px 42px rgba(7,60,42,.2)}
+.top p{font-size:13px;letter-spacing:.1px}
+.brand h1{font-size:25px;letter-spacing:.2px}
+.logo{border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.welcome-view{width:min(100%,1040px);margin:30px auto 18px}
+.welcome-panel{grid-template-columns:1fr 1fr;min-height:unset;border:1px solid rgba(197,220,204,.8);border-radius:30px;background:#fff;box-shadow:0 24px 65px rgba(12,65,42,.11)}
+.welcome-copy{min-height:430px;padding:48px 42px;background:radial-gradient(circle at 12% 12%,rgba(255,255,255,.16),transparent 30%),radial-gradient(circle at 90% 90%,rgba(60,177,119,.22),transparent 34%),linear-gradient(145deg,#083f2c 0%,#0d6341 58%,#167b50 100%);color:#fff}
+.welcome-eyebrow{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#effff4}
+.welcome-dot{background:#a7e6bd;box-shadow:0 0 0 4px rgba(167,230,189,.18)}
+.welcome-emblem{width:88px;height:88px;border:1px solid rgba(255,255,255,.24);background:linear-gradient(145deg,#e2f6e9,#a9dfbd);color:#0c5b3a;box-shadow:0 15px 30px rgba(0,0,0,.16)}
+.welcome-copy h2{color:#fff;font-size:36px}
+.welcome-copy h2 span{color:#b9f0ca}
+.welcome-description{color:rgba(255,255,255,.86);font-size:14px;line-height:2}
+.welcome-features{color:#e0f6e7}
+.welcome-features i{background:#a6dabb}
+.welcome-choice{padding:34px 30px}
+.welcome-choice-heading{align-items:flex-end;margin-bottom:18px}
+.welcome-choice-heading strong{font-size:21px;color:#123e2b}
+.welcome-choice-heading span{color:#82958a}
+.welcome-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.welcome-role{position:relative;min-height:124px;align-items:flex-start;gap:10px;padding:15px 13px;border-radius:18px;background:linear-gradient(155deg,#fff 0%,#f7fbf8 100%);box-shadow:0 5px 16px rgba(14,69,43,.035)}
+.welcome-role:hover{transform:translateY(-3px);border-color:#9ccfb0;box-shadow:0 13px 25px rgba(14,69,43,.1)}
+.role-symbol{flex:0 0 42px;width:42px;height:42px;border-radius:13px;font-size:22px}
+.role-copy{gap:5px}
+.role-copy strong{font-size:13px;line-height:1.5}
+.role-copy small{font-size:10px;line-height:1.65}
+.role-arrow{position:absolute;left:12px;bottom:11px;font-size:16px}
+.welcome-security{padding-top:4px;color:#72877a;font-size:10.5px}
+.home-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:17px 0 4px}
+.home-benefit{display:flex;align-items:center;gap:11px;min-height:88px;padding:14px 13px;border:1px solid #deebe2;border-radius:18px;background:rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(18,67,42,.045)}
+.home-benefit-icon{display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:12px;background:#e7f5eb;color:#126b42;font-size:21px;font-weight:900}
+.home-benefit strong{display:block;color:#16432e;font-size:12px;line-height:1.5}
+.home-benefit small{display:block;margin-top:3px;color:#788a7f;font-size:10px;line-height:1.55}
+.welcome-bottom-bar{display:flex;justify-content:center;margin:17px 0 4px}
+.welcome-message-button{min-width:min(100%,330px);justify-content:center;border-radius:999px}
+.portal-gateway-card{border-radius:26px;box-shadow:0 18px 48px rgba(12,65,42,.09)}
+@media(max-width:760px){
+ .welcome-view{margin:20px auto 14px}
+ .welcome-panel{grid-template-columns:1fr}
+ .welcome-copy{min-height:unset;padding:34px 25px 30px}
+ .welcome-copy h2{font-size:30px}
+ .welcome-emblem{width:72px;height:72px;margin:17px 0 12px}
+ .welcome-emblem svg{width:43px;height:43px}
+ .welcome-choice{padding:25px 20px}
+ .home-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .home-benefit{min-height:78px;padding:11px 10px}
+}
+@media(max-width:420px){
+ .top{padding:18px 14px 24px}
+ .brand h1{font-size:22px}
+ .brand small{font-size:10px}
+ .welcome-copy{padding:29px 20px 25px}
+ .welcome-copy h2{font-size:27px}
+ .welcome-choice{padding:22px 15px}
+ .welcome-actions{grid-template-columns:1fr;gap:9px}
+ .welcome-role{min-height:83px;align-items:center;padding:12px}
+ .role-arrow{position:static;margin-right:auto}
+ .home-benefits{grid-template-columns:1fr 1fr}
+ .home-benefit{gap:8px}
+ .home-benefit-icon{flex-basis:34px;width:34px;height:34px}
+ .home-benefit strong{font-size:11px}
+ .home-benefit small{font-size:9.5px}
+}
