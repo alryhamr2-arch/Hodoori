@@ -417,6 +417,11 @@ td,th{padding:12px 11px}
 }
 
 </style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حضوري">
 </head>
 <body>
 <header class="top">
@@ -1112,7 +1117,16 @@ if(!w){
 notify('اسمح بفتح النوافذ المنبثقة لعرض الرمز.','error');
 return;
 }
-w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رمز الطالب</title><body style="font-family:Tahoma;text-align:center;padding:25px"><h2>حضوري</h2><h3>${esc(name)}</h3><div id="qr" style="display:inline-block;margin:20px"></div><p>اعرض هذا الرمز عند تسجيل الحضور</p><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>new QRCode(document.getElementById('qr'),{text:${JSON.stringify(token)},width:230,height:230});<\/script><button onclick="window.print()">طباعة</button></body></html>`);
+w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رمز الطالب</title><body style="font-family:Tahoma;text-align:center;padding:25px"><h2>حضوري</h2><h3>${esc(name)}</h3><div id="qr" style="display:inline-block;margin:20px"></div><p>اعرض هذا الرمز عند تسجيل الحضور</p><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><script>new QRCode(document.getElementById('qr'),{text:${JSON.stringify(token)},width:230,height:230});<\/script><button onclick="window.print()">طباعة</button><script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+      console.warn('تعذر تجهيز وضع التطبيق:', error);
+    });
+  });
+}
+</script>
+</body></html>`);
 w.document.close();
 }
 
