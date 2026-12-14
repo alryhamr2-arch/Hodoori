@@ -3738,6 +3738,7 @@ async function loadUniversities() {
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateUniversitySelects();
+    populateCollegeUniversitySelects();
     renderUniversities();
     updateDashboardStats();
   } catch (error) {
