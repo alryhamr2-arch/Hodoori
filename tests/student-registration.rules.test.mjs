@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
 
 const projectId = 'demo-hodoori';
 const uid = 'student_new';
+const headUid = 'head_a';
 let env;
 
 before(async () => {
@@ -17,6 +18,32 @@ before(async () => {
 
 beforeEach(async () => {
   await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'universities/uni_a'), { is_active: true, is_archived: false });
+    await setDoc(doc(db, 'universities/uni_b'), { is_active: true, is_archived: false });
+    await setDoc(doc(db, 'specializations/spec_a'), { university_id: 'uni_a', name: 'علوم الحاسوب', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'specializations/spec_b'), { university_id: 'uni_b', name: 'علوم الحاسوب', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'profiles/' + headUid), {
+      role: 'head', major: 'علوم الحاسوب', university_id: 'uni_a',
+      specialization_id: 'spec_a', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/assigned_a'), {
+      user_id: 'student_a', full_name: 'Student A', university_number: '1001',
+      university_name: 'جامعة أ', college_name: 'كلية أ', major: 'علوم الحاسوب',
+      university_id: 'uni_a', specialization_id: 'spec_a', is_archived: false
+    });
+    await setDoc(doc(db, 'students/assigned_b'), {
+      user_id: 'student_b', full_name: 'Student B', university_number: '2001',
+      university_name: 'جامعة ب', college_name: 'كلية ب', major: 'علوم الحاسوب',
+      university_id: 'uni_b', specialization_id: 'spec_b', is_archived: false
+    });
+    await setDoc(doc(db, 'students/unassigned'), {
+      user_id: 'student_c', full_name: 'Student C', university_number: '3001',
+      university_name: 'جامعة غير مصنفة', college_name: 'كلية غير مصنفة',
+      major: 'علوم الحاسوب', is_archived: false
+    });
+  });
 });
 
 after(async () => {
@@ -80,4 +107,20 @@ test('student cannot assign themselves a university or specialization tenant ID 
     created_at: stamp, updated_at: stamp
   });
   await assertFails(batch.commit());
+});
+
+test('head can read only students assigned to their own university and specialization', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'students/assigned_a')));
+  await assertFails(getDoc(doc(db, 'students/assigned_b')));
+  await assertFails(getDoc(doc(db, 'students/unassigned')));
+  const scoped = query(
+    collection(db, 'students'),
+    where('university_id', '==', 'uni_a'),
+    where('specialization_id', '==', 'spec_a')
+  );
+  const result = await assertSucceeds(getDocs(scoped));
+  assert.deepEqual(result.docs.map(d => d.id), ['assigned_a']);
 });
