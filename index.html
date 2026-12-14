@@ -2403,7 +2403,12 @@ function roleIsAdmin() {
 }
 
 function roleIsHead() {
-  return Boolean(auth?.currentUser?.emailVerified) && profile?.role === 'head' && isActiveRecord(profile) && Boolean(String(profile?.major || '').trim());
+  return Boolean(auth?.currentUser?.emailVerified) &&
+    profile?.role === 'head' &&
+    isActiveRecord(profile) &&
+    Boolean(String(profile?.major || '').trim()) &&
+    Boolean(String(profile?.university_id || '').trim()) &&
+    Boolean(String(profile?.specialization_id || '').trim());
 }
 
 function roleIsUniversityAdmin() {
