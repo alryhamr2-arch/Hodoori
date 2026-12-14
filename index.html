@@ -899,15 +899,16 @@ th{background:#eaf3ee;color:#214e3e}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>تنبيه مهم قبل التسجيل:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
+              <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك كما تعرفهما. سيجمع حضوري التسجيلات المتشابهة لحصر الطلاب، ثم تُراجع البيانات وتُعتمد إدارياً لاحقاً.
             </div>
             <form id="studentSignupForm">
-              <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" required></div>
+              <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
               <div class="grid">
-                <div class="field"><label>الجامعة</label><select id="signupStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
-                <div class="field"><label>الكلية</label><select id="signupStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-                <div class="field"><label>التخصص / البرنامج</label><select id="signupStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+                <div class="field"><label>اسم الجامعة</label><input id="signupStudentUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة"></div>
+                <div class="field"><label>اسم الكلية</label><input id="signupStudentCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
+                <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" required placeholder="اكتب التخصص"></div>
+                <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
@@ -1027,15 +1028,16 @@ th{background:#eaf3ee;color:#214e3e}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>تنبيه مهم قبل الحفظ:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
+          <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك بنفسك. ستُجمع التسجيلات المتشابهة للمراجعة والاعتماد لاحقاً.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم الكامل</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="completeStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
-            <div class="field"><label>الكلية</label><select id="completeStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-            <div class="field"><label>التخصص / البرنامج</label><select id="completeStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+            <div class="field"><label>اسم الجامعة</label><input id="completeStudentUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الكلية</label><input id="completeStudentCollegeName" maxlength="140" required></div>
+            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" required></div>
+            <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ وتثبيت البيانات وإنشاء رمز QR</button>
         </form>
@@ -3299,11 +3301,9 @@ async function flushPendingRegistrations(user) {
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: universityNumber,
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          university_id: String(pendingStudent.university_id || ''),
-          university_name: String(pendingStudent.university_name || ''),
-          college_id: String(pendingStudent.college_id || ''),
-          college_name: String(pendingStudent.college_name || ''),
-          specialization_id: String(pendingStudent.specialization_id || ''),
+          university_name: String(pendingStudent.university_name || '').trim().slice(0, 140),
+          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
+          batch: String(pendingStudent.batch || '').trim().slice(0, 40),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -4016,14 +4016,15 @@ async function studentSignup(e) {
   setSavedIntent('student');
   const fullName = $('signupStudentName').value.trim().slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const uni = universities.find(x => x.id === $('signupStudentUniversityId').value && x.is_active === true && !isArchived(x));
-  const college = colleges.find(x => x.id === $('signupStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
-  const spec = specializations.find(x => x.id === $('signupStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const universityName = $('signupStudentUniversityName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
+  const collegeName = $('signupStudentCollegeName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
+  const major = $('signupStudentMajor').value.trim().replace(/\\s+/g, ' ').slice(0, 120);
+  const batchName = $('signupStudentBatch').value.trim().replace(/\\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
 
-  if (!fullName || !universityNumber || !uni || !college || !spec) {
-    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
+  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
     return;
   }
 
@@ -4034,12 +4035,10 @@ async function studentSignup(e) {
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName,
       university_number: universityNumber,
-      university_id: uni.id,
-      university_name: uni.name,
-      college_id: college.id,
-      college_name: college.name,
-      specialization_id: spec.id,
-      major: spec.name
+      university_name: universityName,
+      college_name: collegeName,
+      major,
+      batch: batchName
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم اضغط "تحقق من التفعيل الآن" لتثبيت بياناتك نهائياً.', 'good');
@@ -4058,12 +4057,13 @@ async function completeStudentProfile(e) {
   if (!user) return;
   const fullName = $('completeStudentName').value.trim().slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
-  const uni = universities.find(x => x.id === $('completeStudentUniversityId').value && x.is_active === true && !isArchived(x));
-  const college = colleges.find(x => x.id === $('completeStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
-  const spec = specializations.find(x => x.id === $('completeStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const universityName = $('completeStudentUniversityName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
+  const collegeName = $('completeStudentCollegeName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
+  const major = $('completeStudentMajor').value.trim().replace(/\\s+/g, ' ').slice(0, 120);
+  const batchName = $('completeStudentBatch').value.trim().replace(/\\s+/g, ' ').slice(0, 40);
 
-  if (!fullName || !universityNumber || !uni || !college || !spec) {
-    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
+  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
     return;
   }
 
@@ -4087,12 +4087,10 @@ async function completeStudentProfile(e) {
       user_id: user.uid,
       full_name: fullName,
       university_number: universityNumber,
-      university_id: uni.id,
-      university_name: uni.name,
-      college_id: college.id,
-      college_name: college.name,
-      specialization_id: spec.id,
-      major: spec.name,
+      university_name: universityName,
+      college_name: collegeName,
+      major,
+      batch: batchName,
       qr_token: crypto.randomUUID(),
       lock_id: lockId,
       is_active: true,
