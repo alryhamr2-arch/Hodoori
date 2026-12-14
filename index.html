@@ -1193,6 +1193,7 @@ td{color:#334b3d}
     <nav class="nav admin-nav no-print" id="mainNav">
       <button class="active" data-action="show-page" data-page="dashboard"><span>🏠</span>الرئيسية</button>
       <button data-action="show-page" data-page="universities" data-admin-only="1"><span>🏛️</span>الجامعات</button>
+      <button data-action="show-page" data-page="colleges" data-admin-only="1"><span>🏢</span>الكليات</button>
       <button data-action="show-page" data-page="specializations" data-admin-only="1"><span>🏫</span>التخصصات</button>
       <button data-action="show-page" data-page="departments" data-admin-only="1"><span>🗂️</span>الأقسام</button>
       <button data-action="show-page" data-page="students"><span>👨‍🎓</span>الطلاب</button>
@@ -1320,6 +1321,53 @@ td{color:#334b3d}
           </select>
         </div>
         <div id="uniList" class="empty">جارٍ التحميل…</div>
+      </div>
+    </section>
+
+    <!-- Colleges: centralized academic structure -->
+    <section class="page hidden" id="page-colleges">
+      <div class="card">
+        <div class="section-title">
+          <h2>إضافة كلية</h2>
+          <button class="btn secondary small" data-action="toggle-form" data-target="collegeFormWrap">إظهار / إخفاء</button>
+        </div>
+        <div id="collegeFormWrap">
+          <form id="collegeForm">
+            <div class="grid">
+              <div class="field"><label>الجامعة</label><select id="collegeUniId" required><option value="">اختر الجامعة</option></select></div>
+              <div class="field"><label>اسم الكلية</label><input id="collegeNameNew" maxlength="140" required placeholder="مثال: كلية الهندسة"></div>
+            </div>
+            <div class="grid">
+              <div class="field"><label>رمز الكلية (اختياري)</label><input id="collegeCodeNew" maxlength="30" placeholder="مثال: ENG"></div>
+              <div class="field"><label>وصف مختصر (اختياري)</label><input id="collegeDescriptionNew" maxlength="300" placeholder="نبذة عن الكلية"></div>
+            </div>
+            <button class="btn full" type="submit">حفظ الكلية</button>
+          </form>
+        </div>
+      </div>
+      <div id="collegeEditPanel" class="edit-panel hidden">
+        <div class="section-title"><h3>تعديل بيانات الكلية</h3><button class="btn light small" type="button" data-action="close-edit" data-target="collegeEditPanel">إلغاء</button></div>
+        <form id="collegeEditForm">
+          <input type="hidden" id="editCollegeId">
+          <div class="grid">
+            <div class="field"><label>الجامعة</label><select id="editCollegeUniId" required></select></div>
+            <div class="field"><label>اسم الكلية</label><input id="editCollegeName" maxlength="140" required></div>
+          </div>
+          <div class="grid">
+            <div class="field"><label>رمز الكلية</label><input id="editCollegeCode" maxlength="30"></div>
+            <div class="field"><label>الوصف</label><input id="editCollegeDescription" maxlength="300"></div>
+          </div>
+          <button class="btn full" type="submit">حفظ التعديلات</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>الكليات المسجلة</h2><button class="btn secondary small" data-action="refresh-colleges">تحديث</button></div>
+        <div class="filter-bar">
+          <input id="collegeSearch" type="search" placeholder="ابحث باسم الكلية أو الرمز أو الجامعة">
+          <select id="collegeUniFilter"><option value="">كل الجامعات</option></select>
+          <select id="collegeArchiveFilter"><option value="active">النشطة فقط</option><option value="archived">المؤرشفة فقط</option><option value="all">الكل</option></select>
+        </div>
+        <div id="collegeList" class="empty">جارٍ التحميل…</div>
       </div>
     </section>
 
@@ -1851,6 +1899,7 @@ let profile = null;
 let studentRecord = null;
 let headRequestRecord = null;
 let universities = [];
+let colleges = [];
 let specializations = [];
 let departments = [];
 let studentsCache = [];
@@ -3099,6 +3148,7 @@ async function loadAllWorkspaceData() {
   if (!db || !roleIsAdmin()) return;
   await Promise.all([
     loadUniversities(),
+    loadColleges(),
     loadSpecializations(),
     loadDepartments(),
     loadStudents(),
@@ -3829,6 +3879,156 @@ async function setUniStatus(id, { toggleActive = false, archive = null }) {
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `universities/${id}`); }
     catch (err) { notify('تعذر تنفيذ العملية: ' + friendlyError(err), 'error'); }
+  }
+}
+
+
+// ==================== COLLEGES ====================
+function populateCollegeUniversitySelects() {
+  const opts = '<option value="">اختر الجامعة</option>' + universities
+    .filter(u => isActiveRecord(u))
+    .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.code || '')})</option>`).join('');
+  ['collegeUniId', 'editCollegeUniId'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = opts;
+    if (prev) el.value = prev;
+  });
+  const filter = $('collegeUniFilter');
+  if (filter) {
+    const prev = filter.value;
+    filter.innerHTML = '<option value="">كل الجامعات</option>' + universities
+      .filter(u => !isArchived(u))
+      .map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+    if (prev) filter.value = prev;
+  }
+}
+
+async function loadColleges() {
+  if (!db || !roleIsAdmin()) return;
+  try {
+    const snap = await getDocs(query(collection(db, 'colleges'), limit(300)));
+    colleges = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    populateCollegeUniversitySelects();
+    renderColleges();
+  } catch (error) {
+    if ($('collegeList')) $('collegeList').textContent = 'تعذر تحميل الكليات: ' + friendlyError(error);
+    console.warn('College list unavailable until the colleges Firestore rule is published.', error);
+  }
+}
+
+function renderColleges() {
+  const search = ($('collegeSearch')?.value || '').trim().toLowerCase();
+  const uniId = $('collegeUniFilter')?.value || '';
+  const mode = $('collegeArchiveFilter')?.value || 'active';
+  const rows = colleges.filter(c => {
+    if (mode === 'active' && isArchived(c)) return false;
+    if (mode === 'archived' && !isArchived(c)) return false;
+    if (uniId && c.university_id !== uniId) return false;
+    const uni = findUniversityById(c.university_id);
+    return !search || `${c.name || ''} ${c.code || ''} ${uni?.name || c.university_name || ''}`.toLowerCase().includes(search);
+  });
+  const el = $('collegeList');
+  if (!el) return;
+  el.innerHTML = rows.length ? rows.map(c => {
+    const archived = isArchived(c), active = c.is_active !== false;
+    const uni = findUniversityById(c.university_id);
+    const badge = archived ? '<span class="pill danger">مؤرشفة</span>' : active ? '<span class="pill">نشطة</span>' : '<span class="pill warn">معطلة</span>';
+    return `<div class="item"><div class="item-main">
+      <div class="item-title-row"><strong>${esc(c.name)}</strong>${c.code ? `<span class="pill neutral">${esc(c.code)}</span>` : ''}${badge}</div>
+      <small>${esc(uni?.name || c.university_name || 'جامعة غير محددة')}${c.description ? ' · ' + esc(c.description) : ''}</small>
+    </div><div class="item-actions">
+      <button class="btn secondary small" data-action="edit-college" data-id="${esc(c.id)}">تعديل</button>
+      ${!archived ? `<button class="btn light small" data-action="toggle-college" data-id="${esc(c.id)}">${active ? 'تعطيل' : 'تفعيل'}</button>` : ''}
+      <button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-college' : 'archive-college'}" data-id="${esc(c.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button>
+    </div></div>`;
+  }).join('') : '<div class="empty">لا توجد كليات مسجلة لهذه التصفية.</div>';
+}
+
+async function addCollege(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsAdmin()) return;
+  const uni = findUniversityById($('collegeUniId').value);
+  const name = $('collegeNameNew').value.trim().slice(0, 140);
+  const code = $('collegeCodeNew').value.trim().slice(0, 30);
+  const description = $('collegeDescriptionNew').value.trim().slice(0, 300);
+  if (!uni || !isActiveRecord(uni) || !name) {
+    notify('اختر جامعة نشطة وأدخل اسم الكلية.', 'error');
+    return;
+  }
+  try {
+    const ref = await addDoc(collection(db, 'colleges'), {
+      university_id: uni.id, university_name: uni.name, name, code, description,
+      is_active: true, is_archived: false,
+      created_by: profile.id, created_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    await writeAuditLog('create_college', 'colleges', ref.id, name, `إضافة كلية إلى ${uni.name}`, uni.id);
+    $('collegeForm').reset();
+    notify('تمت إضافة الكلية.', 'good');
+    await loadColleges();
+    await loadAuditLogs();
+  } catch (error) {
+    notify('تعذر إضافة الكلية: ' + friendlyError(error), 'error');
+  }
+}
+
+function openEditCollege(id) {
+  const c = colleges.find(x => x.id === id);
+  if (!c) return;
+  $('editCollegeId').value = c.id;
+  $('editCollegeUniId').value = c.university_id || '';
+  $('editCollegeName').value = c.name || '';
+  $('editCollegeCode').value = c.code || '';
+  $('editCollegeDescription').value = c.description || '';
+  $('collegeEditPanel').classList.remove('hidden');
+  $('collegeEditPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function saveEditCollege(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsAdmin()) return;
+  const id = $('editCollegeId').value;
+  const uni = findUniversityById($('editCollegeUniId').value);
+  const name = $('editCollegeName').value.trim().slice(0, 140);
+  const code = $('editCollegeCode').value.trim().slice(0, 30);
+  const description = $('editCollegeDescription').value.trim().slice(0, 300);
+  if (!id || !uni || !name) return;
+  try {
+    await updateDoc(doc(db, 'colleges', id), {
+      university_id: uni.id, university_name: uni.name, name, code, description, updated_at: serverTimestamp()
+    });
+    await writeAuditLog('update_college', 'colleges', id, name, 'تحديث بيانات الكلية', uni.id);
+    $('collegeEditPanel').classList.add('hidden');
+    notify('تم تحديث الكلية.', 'good');
+    await loadColleges();
+    await loadAuditLogs();
+  } catch (error) {
+    notify('تعذر تحديث الكلية: ' + friendlyError(error), 'error');
+  }
+}
+
+async function setCollegeStatus(id, { toggleActive = false, archive = null } = {}) {
+  if (!requireDb() || !roleIsAdmin()) return;
+  const c = colleges.find(x => x.id === id);
+  if (!c) return;
+  const patch = { updated_at: serverTimestamp() };
+  let action = 'update_college_status';
+  if (toggleActive) patch.is_active = c.is_active === false;
+  if (archive === true) {
+    patch.is_archived = true; patch.archived_at = serverTimestamp(); patch.archived_by = profile.id; action = 'archive_college';
+  } else if (archive === false) {
+    patch.is_archived = false; patch.archived_at = null; patch.archived_by = null; action = 'restore_college';
+  }
+  try {
+    await updateDoc(doc(db, 'colleges', id), patch);
+    await writeAuditLog(action, 'colleges', id, c.name, 'تحديث حالة الكلية', c.university_id || '');
+    await loadColleges();
+    await loadAuditLogs();
+    notify('تم تحديث حالة الكلية.', 'good');
+  } catch (error) {
+    notify('تعذر تحديث حالة الكلية: ' + friendlyError(error), 'error');
   }
 }
 
@@ -6274,6 +6474,11 @@ document.addEventListener('click', async e => {
 
     // Universities
     else if (a === 'refresh-universities') await loadUniversities();
+    else if (a === 'refresh-colleges') await loadColleges();
+    else if (a === 'edit-college') openEditCollege(b.dataset.id);
+    else if (a === 'toggle-college') await setCollegeStatus(b.dataset.id, { toggleActive: true });
+    else if (a === 'archive-college') await setCollegeStatus(b.dataset.id, { archive: true });
+    else if (a === 'restore-college') await setCollegeStatus(b.dataset.id, { archive: false });
     else if (a === 'edit-uni') openEditUni(b.dataset.id);
     else if (a === 'toggle-uni') await setUniStatus(b.dataset.id, { toggleActive: true });
     else if (a === 'archive-uni') await setUniStatus(b.dataset.id, { archive: true });
@@ -6359,6 +6564,9 @@ document.addEventListener('keydown', e => {
 const INPUT_FILTER_HANDLERS = {
   uniSearch: renderUniversities,
   uniArchiveFilter: renderUniversities,
+  collegeSearch: renderColleges,
+  collegeUniFilter: renderColleges,
+  collegeArchiveFilter: renderColleges,
   specSearch: renderSpecializations,
   specUniFilter: renderSpecializations,
   specArchiveFilter: renderSpecializations,
@@ -6414,6 +6622,8 @@ const FORM_SUBMIT_HANDLERS = {
   headRequestForm: headRequestSignup,
   loggedHeadRequestForm: submitLoggedHeadRequest,
   uniForm: addUniversity,
+  collegeForm: addCollege,
+  collegeEditForm: saveEditCollege,
   uniEditForm: saveEditUni,
   specForm: addSpec,
   specEditForm: saveEditSpec,
