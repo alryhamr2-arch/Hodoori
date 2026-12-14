@@ -1717,7 +1717,8 @@ function isPrimaryAdminEmail(email) {
 }
 
 function isProtectedAdmin(prof) {
-  return isPrimaryAdminEmail(prof?.email) || prof?.is_primary_admin === true;
+  const email = String(prof?.email || '').trim().toLowerCase();
+  return isPrimaryAdminEmail(email) || (prof?.is_primary_admin === true && email !== 'omerskills0@gmail.com');
 }
 
 function selectedUniFilter() {
