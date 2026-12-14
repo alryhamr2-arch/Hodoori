@@ -678,6 +678,124 @@ td{color:#334b3d}
   .nav button{flex-basis:80px;font-size:10px}
 }
 
+
+/* HODOORI PREMIUM IDENTITY — structural visual refresh */
+:root{
+ --green:#087653;--deep:#063f35;--mint:#e6f4ef;--pale:#f4f8f6;
+ --ink:#102f2a;--muted:#71827d;--line:#dce8e3;--gold:#b89452;
+ --surface:#fff;--shadow:0 18px 48px rgba(5,48,39,.09);--radius:24px;
+}
+body{
+ background:
+ radial-gradient(ellipse at 8% 4%,rgba(190,220,207,.34),transparent 34rem),
+ radial-gradient(ellipse at 95% 38%,rgba(218,198,151,.12),transparent 28rem),
+ #f3f7f5;
+ color:var(--ink);
+}
+.top{
+ background:linear-gradient(112deg,#052f2b 0%,#075344 48%,#0b7958 100%);
+ border-bottom:3px solid rgba(184,148,82,.72);border-radius:0 0 38px 38px;
+ box-shadow:0 18px 42px rgba(4,47,39,.22);padding:24px 22px 29px;
+}
+.logo,.staff-avatar,.welcome-emblem{
+ background:linear-gradient(145deg,#073c34,#0b7958);
+ border:1px solid rgba(184,148,82,.45);box-shadow:0 14px 30px rgba(5,61,48,.22);
+}
+.wrap{width:min(100%,1280px);padding:24px 20px 48px}
+.card,.portal-gateway-card{
+ border:1px solid rgba(198,218,208,.9);border-radius:24px;
+ background:linear-gradient(155deg,#fff 0%,#fcfefd 100%);
+ box-shadow:0 15px 38px rgba(12,55,43,.065);padding:23px;
+}
+.card h2{font-size:18px;color:#103e34;letter-spacing:-.2px}
+.page .card h2:before,.head-page .card h2:before{
+ width:4px;height:25px;border-radius:8px;background:linear-gradient(#c3a36b,#087653);
+}
+.field label{color:#345d50;font-size:12.5px}
+.field input,.field select,.field textarea{
+ border:1px solid #d4e3dc;border-radius:14px;background:#f9fcfa;min-height:49px;
+ padding:12px 14px;color:#143b30;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+ border-color:#0a805c;box-shadow:0 0 0 4px rgba(8,118,83,.11);
+}
+.btn{
+ background:linear-gradient(120deg,#064a3c,#0b805b);border:1px solid rgba(184,148,82,.25);
+ border-radius:14px;min-height:47px;box-shadow:0 8px 18px rgba(5,83,61,.16);
+}
+.btn.secondary{background:linear-gradient(135deg,#e5f2ec,#f5faf7);color:#075440;border:1px solid #c8dfd3}
+.btn.light{background:#f5f8f6;color:#34574b;border:1px solid #dce8e2}
+.nav{
+ background:rgba(255,255,255,.92);border:1px solid #d9e7e0;border-radius:22px;
+ padding:12px;box-shadow:0 12px 28px rgba(8,58,44,.07);backdrop-filter:blur(12px);
+}
+.nav button{
+ background:linear-gradient(145deg,#f7faf8,#edf4f0);border:1px solid #e0ebe5;
+ border-radius:16px;min-height:76px;color:#355d4f;font-size:12px;
+}
+.nav button.active{
+ background:linear-gradient(145deg,#073f35,#0b7958);color:#fff;
+ border-color:rgba(184,148,82,.75);box-shadow:0 9px 20px rgba(5,72,53,.2);
+}
+.nav button.active span{filter:brightness(1.4)}
+.dashboard-hero{
+ background:radial-gradient(circle at 12% 10%,rgba(184,148,82,.2),transparent 15rem),
+ linear-gradient(112deg,#052f2b,#075344 60%,#0b7958);
+ border:1px solid rgba(184,148,82,.38);border-radius:28px;padding:29px 27px;
+ box-shadow:0 18px 38px rgba(5,56,44,.2);
+}
+.dashboard-hero-mark{border:1px solid rgba(207,178,122,.6);background:rgba(255,255,255,.12)}
+.stat{
+ background:linear-gradient(145deg,#fff,#edf6f1);border:1px solid #d6e7de;
+ border-radius:19px;min-height:94px;box-shadow:inset 0 1px #fff;
+}
+.stat b{color:#087653;font-size:27px}
+.shortcut-card{
+ border:1px solid #dce8e1;border-radius:21px;min-height:142px;padding:17px;
+ box-shadow:0 9px 24px rgba(8,58,44,.055);background:linear-gradient(150deg,#fff,#f8fbf9);
+}
+.shortcut-primary{border-color:#b8d7c6!important;background:linear-gradient(145deg,#eaf5ef,#fff)!important}
+.shortcut-icon{background:linear-gradient(145deg,#e0f0e7,#f5faf7);color:#087653;border:1px solid #d5e7dc}
+.welcome-panel{
+ border-radius:34px;border:1px solid #d6e6de;
+ box-shadow:0 28px 72px rgba(4,48,38,.14);min-height:490px;
+}
+.welcome-copy{
+ background:radial-gradient(circle at 15% 15%,rgba(184,148,82,.18),transparent 18rem),
+ linear-gradient(145deg,#e7f2ec,#f8fbf9 75%);
+}
+.welcome-eyebrow{border-color:#d7c49c;color:#765b2c;background:rgba(255,255,255,.8)}
+.welcome-emblem{width:92px;height:92px;border-radius:28px}
+.welcome-copy h2{font-size:36px;color:#073f35}
+.welcome-copy h2 span{color:#0b805b}
+.welcome-role{
+ border-radius:20px;min-height:105px;border-color:#d9e7df;
+ box-shadow:0 7px 18px rgba(8,58,44,.035);
+}
+.welcome-role:hover{border-color:#b99b64;box-shadow:0 15px 30px rgba(8,58,44,.1)}
+.role-symbol{background:linear-gradient(145deg,#e2f1e8,#f6faf7);color:#087653;border:1px solid #d9e9df}
+.modal-card{border-radius:28px;border:1px solid #d8c59e;box-shadow:0 28px 75px rgba(3,36,29,.3)}
+.item{padding:16px 8px;border-bottom-color:#e6eee9}
+.item strong{color:#143f33;font-size:14px}
+.edit-panel{border:1px solid #c5ad7b;border-radius:22px;background:linear-gradient(145deg,#fffdf8,#f7fbf8)}
+.filter-bar{border-radius:18px;background:#f4f8f6;border-color:#dfeae4;padding:14px}
+.tablewrap{border-radius:18px;border-color:#d9e7df}
+th{background:#eaf3ee;color:#214e3e}
+@media(max-width:700px){
+ .wrap{padding:16px 12px 34px}
+ .card,.portal-gateway-card{padding:18px;border-radius:20px}
+ .welcome-panel{border-radius:26px}
+ .welcome-copy h2{font-size:29px}
+ .welcome-copy{padding:31px 20px 25px}
+ .dashboard-hero{padding:23px 18px}
+ .nav{border-radius:18px}
+}
+@media(max-width:420px){
+ .wrap{padding:12px 9px 28px}
+ .card,.portal-gateway-card{padding:15px;border-radius:18px}
+ .welcome-copy h2{font-size:25px}
+ .stat b{font-size:24px}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -1336,7 +1454,7 @@ td{color:#334b3d}
         <div id="collegeFormWrap">
           <form id="collegeForm">
             <div class="grid">
-              <div class="field"><label>الجامعة</label><select id="collegeUniId" required><option value="">اختر الجامعة</option></select></div>
+              <div class="field"><label>اسم الجامعة</label><input id="collegeUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة كما سُجل"></div>
               <div class="field"><label>اسم الكلية</label><input id="collegeNameNew" maxlength="140" required placeholder="مثال: كلية الهندسة"></div>
             </div>
             <div class="grid">
@@ -1352,7 +1470,7 @@ td{color:#334b3d}
         <form id="collegeEditForm">
           <input type="hidden" id="editCollegeId">
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="editCollegeUniId" required></select></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" required></div>
             <div class="field"><label>اسم الكلية</label><input id="editCollegeName" maxlength="140" required></div>
           </div>
           <div class="grid">
@@ -1387,8 +1505,8 @@ td{color:#334b3d}
               <div class="field"><label>رمز التخصص (اختياري)</label><input id="specCode" maxlength="30" placeholder="مثال: CS"></div>
             </div>
             <div class="grid">
-              <div class="field"><label>الجامعة</label><select id="specUniId" required><option value="">اختر الجامعة أولاً</option></select></div>
-              <div class="field"><label>الكلية</label><select id="specCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+              <div class="field"><label>اسم الجامعة</label><input id="specUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة"></div>
+              <div class="field"><label>اسم الكلية</label><input id="specCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية كما سُجلت"></div>
             </div>
             <button class="btn full" type="submit">إضافة التخصص</button>
           </form>
@@ -1404,8 +1522,8 @@ td{color:#334b3d}
             <div class="field"><label>رمز التخصص</label><input id="editSpecCode" maxlength="30"></div>
           </div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="editSpecUniId" required><option value="">اختر الجامعة</option></select></div>
-            <div class="field"><label>الكلية</label><select id="editSpecCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editSpecUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الكلية</label><input id="editSpecCollegeName" maxlength="140" required></div>
           </div>
           <button class="btn full" type="submit">حفظ التعديلات</button>
         </form>
@@ -3904,6 +4022,13 @@ async function setUniStatus(id, { toggleActive = false, archive = null }) {
 }
 
 
+function findAcademicRecordByName(rows, name) {
+  const normalize = value => String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+  const wanted = normalize(name);
+  if (!wanted) return null;
+  return rows.find(row => normalize(row.name) === wanted && isActiveRecord(row)) || null;
+}
+
 // ==================== COLLEGES ====================
 function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = '') {
   const el = $(prefix + 'CollegeId');
@@ -3970,21 +4095,14 @@ function populateSpecializationCollegeSelect(selectId, universityId, selectedCol
 }
 
 function syncSpecializationCollegeSelect(isEdit = false, selectedCollegeId = '') {
-  const uniId = $(isEdit ? 'editSpecUniId' : 'specUniId')?.value || '';
-  populateSpecializationCollegeSelect(isEdit ? 'editSpecCollegeId' : 'specCollegeId', uniId, selectedCollegeId);
+
 }
 
 function populateCollegeUniversitySelects() {
   const opts = '<option value="">اختر الجامعة</option>' + universities
     .filter(u => isActiveRecord(u))
     .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.code || '')})</option>`).join('');
-  ['collegeUniId', 'editCollegeUniId'].forEach(id => {
-    const el = $(id);
-    if (!el) return;
-    const prev = el.value;
-    el.innerHTML = opts;
-    if (prev) el.value = prev;
-  });
+
   const filter = $('collegeUniFilter');
   if (filter) {
     const prev = filter.value;
@@ -4043,12 +4161,13 @@ function renderColleges() {
 async function addCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
-  const uni = findUniversityById($('collegeUniId').value);
+  const universityName = $('collegeUniversityName').value.trim().slice(0, 140);
+  const uni = findAcademicRecordByName(universities, universityName);
   const name = $('collegeNameNew').value.trim().slice(0, 140);
   const code = $('collegeCodeNew').value.trim().slice(0, 30);
   const description = $('collegeDescriptionNew').value.trim().slice(0, 300);
-  if (!uni || !isActiveRecord(uni) || !name) {
-    notify('اختر جامعة نشطة وأدخل اسم الكلية.', 'error');
+  if (!uni || !name) {
+    notify('اكتب اسم جامعة مسجلة ونشطة بنفس الاسم، ثم أدخل اسم الكلية.', 'error');
     return;
   }
   try {
@@ -4071,7 +4190,7 @@ function openEditCollege(id) {
   const c = colleges.find(x => x.id === id);
   if (!c) return;
   $('editCollegeId').value = c.id;
-  $('editCollegeUniId').value = c.university_id || '';
+  $('editCollegeUniversityName').value = c.university_name || findUniversityById(c.university_id)?.name || '';
   $('editCollegeName').value = c.name || '';
   $('editCollegeCode').value = c.code || '';
   $('editCollegeDescription').value = c.description || '';
@@ -4083,11 +4202,12 @@ async function saveEditCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
   const id = $('editCollegeId').value;
-  const uni = findUniversityById($('editCollegeUniId').value);
+  const universityName = $('editCollegeUniversityName').value.trim().slice(0, 140);
+  const uni = findAcademicRecordByName(universities, universityName);
   const name = $('editCollegeName').value.trim().slice(0, 140);
   const code = $('editCollegeCode').value.trim().slice(0, 30);
   const description = $('editCollegeDescription').value.trim().slice(0, 300);
-  if (!id || !uni || !name) return;
+  if (!id || !uni || !name) { notify('اكتب اسم جامعة مسجلة ونشطة واسم الكلية.', 'error'); return; }
   try {
     await updateDoc(doc(db, 'colleges', id), {
       university_id: uni.id, university_name: uni.name, name, code, description, updated_at: serverTimestamp()
@@ -4191,10 +4311,12 @@ async function addSpec(e) {
   if (!requireDb() || !roleIsAdmin()) return;
   const name = $('specName').value.trim().slice(0, 120);
   const code = $('specCode').value.trim().slice(0, 30);
-  const uni = findUniversityById($('specUniId').value);
-  const college = colleges.find(c => c.id === $('specCollegeId').value);
-  if (!name || !uni || !isActiveRecord(uni) || !college || college.university_id !== uni.id || !isActiveRecord(college)) {
-    notify('اختر جامعة نشطة وكلية نشطة تابعة لها.', 'error');
+  const universityName = $('specUniversityName').value.trim().slice(0, 140);
+  const collegeName = $('specCollegeName').value.trim().slice(0, 140);
+  const uni = findAcademicRecordByName(universities, universityName);
+  const college = findAcademicRecordByName(colleges, collegeName);
+  if (!name || !uni || !college || college.university_id !== uni.id) {
+    notify('اكتب اسم جامعة مسجلة واسم كلية مسجلة تابعة لها، بنفس طريقة كتابتهما في السجل.', 'error');
     return;
   }
 
@@ -4222,9 +4344,8 @@ function openEditSpec(id) {
   $('editSpecId').value = s.id;
   $('editSpecName').value = s.name || '';
   $('editSpecCode').value = s.code || '';
-  $('editSpecUniId').value = s.university_id || '';
-  $('editSpecCollegeId').value = '';
-  syncSpecializationCollegeSelect(true, s.college_id || '');
+  $('editSpecUniversityName').value = s.university_name || findUniversityById(s.university_id)?.name || '';
+  $('editSpecCollegeName').value = s.college_name || colleges.find(c => c.id === s.college_id)?.name || '';
   $('specEditModal').classList.remove('hidden');
   $('specEditModal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -4235,10 +4356,12 @@ async function saveEditSpec(e) {
   const id = $('editSpecId').value;
   const name = $('editSpecName').value.trim().slice(0, 120);
   const code = $('editSpecCode').value.trim().slice(0, 30);
-  const uni = findUniversityById($('editSpecUniId').value);
-  const college = colleges.find(c => c.id === $('editSpecCollegeId').value);
-  if (!id || !name || !uni || !isActiveRecord(uni) || !college || college.university_id !== uni.id || !isActiveRecord(college)) {
-    notify('اختر جامعة نشطة وكلية نشطة تابعة لها.', 'error');
+  const universityName = $('editSpecUniversityName').value.trim().slice(0, 140);
+  const collegeName = $('editSpecCollegeName').value.trim().slice(0, 140);
+  const uni = findAcademicRecordByName(universities, universityName);
+  const college = findAcademicRecordByName(colleges, collegeName);
+  if (!id || !name || !uni || !college || college.university_id !== uni.id) {
+    notify('اكتب اسم جامعة مسجلة واسم كلية مسجلة تابعة لها.', 'error');
     return;
   }
   try {
@@ -6705,8 +6828,6 @@ document.addEventListener('change', e => {
   const id = e.target?.id;
   if (id === 'scanLecture' || id === 'attArchiveFilter') loadLectureAttendance();
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
-  else if (id === 'specUniId') syncSpecializationCollegeSelect(false);
-  else if (id === 'editSpecUniId') syncSpecializationCollegeSelect(true);
   else if (id === 'signupStudentUniversityId') populateStudentCollegeSelect('signupStudent', e.target.value);
   else if (id === 'signupStudentCollegeId') populateStudentSpecializationSelect('signupStudent', e.target.value);
   else if (id === 'completeStudentUniversityId') populateStudentCollegeSelect('completeStudent', e.target.value);
