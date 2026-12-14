@@ -1809,6 +1809,7 @@ th{background:#eaf3ee;color:#214e3e}
             <option value="all">الكل</option>
           </select>
         </div>
+        <div id="studentInstitutionSummary" class="grid" style="margin-bottom:14px"></div>
         <div id="studentsList" class="empty">جارٍ التحميل…</div>
       </div>
     </section>
@@ -2324,7 +2325,9 @@ function selectedUniFilter() {
 function matchesGlobalUni(item) {
   const uniId = selectedUniFilter();
   if (!uniId) return true;
-  return item?.university_id === uniId;
+  // Keep student-entered records visible for census until an admin assigns a tenant ID.
+  if (!item?.university_id) return true;
+  return item.university_id === uniId;
 }
 
 function findUniversityById(id) {
@@ -5116,7 +5119,31 @@ async function loadStudents() {
   }
 }
 
+function renderStudentInstitutionSummary() {
+  const target = $('studentInstitutionSummary');
+  if (!target || !roleIsAdmin()) return;
+  const groups = new Map();
+  studentsCache.filter(s => !isArchived(s)).forEach(s => {
+    const university = String(s.university_name || 'لم يكتب اسم الجامعة').trim() || 'لم يكتب اسم الجامعة';
+    const college = String(s.college_name || 'كلية غير محددة').trim() || 'كلية غير محددة';
+    if (!groups.has(university)) groups.set(university, { count: 0, colleges: new Map() });
+    const group = groups.get(university);
+    group.count += 1;
+    group.colleges.set(college, (group.colleges.get(college) || 0) + 1);
+  });
+  const ordered = [...groups.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
+  target.innerHTML = ordered.length ? ordered.map(([name, data]) => {
+    const collegesText = [...data.colleges.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([college, count]) => esc(college) + ' (' + count + ')')
+      .join(' · ');
+    return '<div class="card"><strong>' + esc(name) + '</strong><div class="muted" style="margin-top:6px">' +
+      data.count + ' طالب</div><small>' + collegesText + '</small></div>';
+  }).join('') : '<div class="muted">ستظهر هنا أعداد الطلاب بعد التسجيل.</div>';
+}
+
 function renderStudents() {
+  renderStudentInstitutionSummary();
   const search = ($('studentSearch')?.value || '').trim().toLowerCase();
   const majorFilter = $('studentMajorFilter')?.value || '';
   const deptFilter = $('studentDeptFilter')?.value || '';
@@ -5130,7 +5157,7 @@ function renderStudents() {
     if (admin && !matchesGlobalUni(s)) return false;
     if (majorFilter && s.major !== majorFilter) return false;
     if (deptFilter && s.department !== deptFilter) return false;
-    if (search && !`${s.full_name} ${s.university_number} ${s.major}`.toLowerCase().includes(search)) return false;
+    if (search && !`${s.full_name} ${s.university_number} ${s.university_name || ''} ${s.college_name || ''} ${s.major} ${s.batch || ''}`.toLowerCase().includes(search)) return false;
     return true;
   });
 
@@ -5143,7 +5170,7 @@ function renderStudents() {
         return `<div class="item">
           <div class="item-main">
             <div class="item-title-row"><strong>${esc(s.full_name)}</strong>${badge}</div>
-            <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}${s.university_name ? ' · ' + esc(s.university_name) : ''}</small>
+            <small>الرقم: ${esc(s.university_number)} · الجامعة: ${esc(s.university_name || 'غير محددة')} · الكلية: ${esc(s.college_name || 'غير محددة')} · التخصص: ${esc(s.major)} · الدفعة: ${esc(s.batch || 'غير محددة')}${s.university_id ? '' : ' · بانتظار التصنيف الإداري'}</small>
           </div>
           <div class="item-actions">
             <button class="btn secondary small" data-action="student-qr" data-token="${esc(s.qr_token)}" data-name="${esc(s.full_name)}" data-number="${esc(s.university_number)}">عرض QR</button>
