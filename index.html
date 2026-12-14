@@ -1400,7 +1400,7 @@ th{background:#eaf3ee;color:#214e3e}
           <form id="uniForm">
             <div class="grid">
               <div class="field"><label>اسم الجامعة</label><input id="uniName" maxlength="140" required placeholder="أدخل اسم الجامعة"></div>
-              <div class="field"><label>رمز الجامعة</label><input id="uniCode" maxlength="30" required placeholder="مثال: UOB"></div>
+              <div class="field"><label>رمز الجامعة</label><input id="uniCode" maxlength="30" placeholder="اختياري — يُنشأ رمز تلقائي إذا تركته فارغاً"></div>
             </div>
             <div class="grid">
               <div class="field"><label>المدينة / الموقع</label><input id="uniCity" maxlength="100" placeholder="مثال: الخرطوم"></div>
@@ -3925,7 +3925,7 @@ async function addUniversity(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
   const name = $('uniName').value.trim().slice(0, 140);
-  const code = $('uniCode').value.trim().slice(0, 30);
+  const code = $('uniCode').value.trim().slice(0, 30) || ('UNI-' + Date.now().toString().slice(-10));
   const city = $('uniCity').value.trim().slice(0, 100);
   const notes = $('uniNotes').value.trim().slice(0, 300);
   if (!name || !code) return;
@@ -4314,8 +4314,8 @@ async function addSpec(e) {
   const universityName = $('specUniversityName').value.trim().slice(0, 140);
   const collegeName = $('specCollegeName').value.trim().slice(0, 140);
   const uni = findAcademicRecordByName(universities, universityName);
-  const college = findAcademicRecordByName(colleges, collegeName);
-  if (!name || !uni || !college || college.university_id !== uni.id) {
+  const college = colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName.replace(/\s+/g, ' ').toLocaleLowerCase('ar') && c.university_id === uni?.id && isActiveRecord(c));
+  if (!name || !uni || !college) {
     notify('اكتب اسم جامعة مسجلة واسم كلية مسجلة تابعة لها، بنفس طريقة كتابتهما في السجل.', 'error');
     return;
   }
@@ -4359,8 +4359,8 @@ async function saveEditSpec(e) {
   const universityName = $('editSpecUniversityName').value.trim().slice(0, 140);
   const collegeName = $('editSpecCollegeName').value.trim().slice(0, 140);
   const uni = findAcademicRecordByName(universities, universityName);
-  const college = findAcademicRecordByName(colleges, collegeName);
-  if (!id || !name || !uni || !college || college.university_id !== uni.id) {
+  const college = colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName.replace(/\s+/g, ' ').toLocaleLowerCase('ar') && c.university_id === uni?.id && isActiveRecord(c));
+  if (!id || !name || !uni || !college) {
     notify('اكتب اسم جامعة مسجلة واسم كلية مسجلة تابعة لها.', 'error');
     return;
   }
