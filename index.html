@@ -899,15 +899,16 @@ th{background:#eaf3ee;color:#214e3e}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>تنبيه مهم قبل التسجيل:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
+              <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك كما تعرفهما. سيجمع حضوري التسجيلات المتشابهة لحصر الطلاب، ثم تُراجع البيانات وتُعتمد إدارياً لاحقاً.
             </div>
             <form id="studentSignupForm">
-              <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" required></div>
+              <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
               <div class="grid">
-                <div class="field"><label>الجامعة</label><select id="signupStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
-                <div class="field"><label>الكلية</label><select id="signupStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-                <div class="field"><label>التخصص / البرنامج</label><select id="signupStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+                <div class="field"><label>اسم الجامعة</label><input id="signupStudentUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة"></div>
+                <div class="field"><label>اسم الكلية</label><input id="signupStudentCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
+                <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" required placeholder="اكتب التخصص"></div>
+                <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
@@ -1027,15 +1028,16 @@ th{background:#eaf3ee;color:#214e3e}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>تنبيه مهم قبل الحفظ:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
+          <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك بنفسك. ستُجمع التسجيلات المتشابهة للمراجعة والاعتماد لاحقاً.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم الكامل</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="completeStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
-            <div class="field"><label>الكلية</label><select id="completeStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-            <div class="field"><label>التخصص / البرنامج</label><select id="completeStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+            <div class="field"><label>اسم الجامعة</label><input id="completeStudentUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الكلية</label><input id="completeStudentCollegeName" maxlength="140" required></div>
+            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" required></div>
+            <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ وتثبيت البيانات وإنشاء رمز QR</button>
         </form>
@@ -1807,6 +1809,7 @@ th{background:#eaf3ee;color:#214e3e}
             <option value="all">الكل</option>
           </select>
         </div>
+        <div id="studentInstitutionSummary" class="grid" style="margin-bottom:14px"></div>
         <div id="studentsList" class="empty">جارٍ التحميل…</div>
       </div>
     </section>
@@ -2322,7 +2325,9 @@ function selectedUniFilter() {
 function matchesGlobalUni(item) {
   const uniId = selectedUniFilter();
   if (!uniId) return true;
-  return item?.university_id === uniId;
+  // Keep student-entered records visible for census until an admin assigns a tenant ID.
+  if (!item?.university_id) return true;
+  return item.university_id === uniId;
 }
 
 function findUniversityById(id) {
@@ -3299,11 +3304,9 @@ async function flushPendingRegistrations(user) {
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: universityNumber,
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          university_id: String(pendingStudent.university_id || ''),
-          university_name: String(pendingStudent.university_name || ''),
-          college_id: String(pendingStudent.college_id || ''),
-          college_name: String(pendingStudent.college_name || ''),
-          specialization_id: String(pendingStudent.specialization_id || ''),
+          university_name: String(pendingStudent.university_name || '').trim().slice(0, 140),
+          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
+          batch: String(pendingStudent.batch || '').trim().slice(0, 40),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -4016,14 +4019,15 @@ async function studentSignup(e) {
   setSavedIntent('student');
   const fullName = $('signupStudentName').value.trim().slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const uni = universities.find(x => x.id === $('signupStudentUniversityId').value && x.is_active === true && !isArchived(x));
-  const college = colleges.find(x => x.id === $('signupStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
-  const spec = specializations.find(x => x.id === $('signupStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const universityName = $('signupStudentUniversityName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const collegeName = $('signupStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
 
-  if (!fullName || !universityNumber || !uni || !college || !spec) {
-    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
+  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
     return;
   }
 
@@ -4034,12 +4038,10 @@ async function studentSignup(e) {
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName,
       university_number: universityNumber,
-      university_id: uni.id,
-      university_name: uni.name,
-      college_id: college.id,
-      college_name: college.name,
-      specialization_id: spec.id,
-      major: spec.name
+      university_name: universityName,
+      college_name: collegeName,
+      major,
+      batch: batchName
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم اضغط "تحقق من التفعيل الآن" لتثبيت بياناتك نهائياً.', 'good');
@@ -4058,12 +4060,13 @@ async function completeStudentProfile(e) {
   if (!user) return;
   const fullName = $('completeStudentName').value.trim().slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
-  const uni = universities.find(x => x.id === $('completeStudentUniversityId').value && x.is_active === true && !isArchived(x));
-  const college = colleges.find(x => x.id === $('completeStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
-  const spec = specializations.find(x => x.id === $('completeStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const universityName = $('completeStudentUniversityName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const collegeName = $('completeStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
 
-  if (!fullName || !universityNumber || !uni || !college || !spec) {
-    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
+  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
     return;
   }
 
@@ -4087,12 +4090,10 @@ async function completeStudentProfile(e) {
       user_id: user.uid,
       full_name: fullName,
       university_number: universityNumber,
-      university_id: uni.id,
-      university_name: uni.name,
-      college_id: college.id,
-      college_name: college.name,
-      specialization_id: spec.id,
-      major: spec.name,
+      university_name: universityName,
+      college_name: collegeName,
+      major,
+      batch: batchName,
       qr_token: crypto.randomUUID(),
       lock_id: lockId,
       is_active: true,
@@ -5097,8 +5098,13 @@ async function loadStudents() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'students'), where('major', '==', profile.major), limit(300))
-      : query(collection(db, 'students'), limit(400));
+      ? query(
+          collection(db, 'students'),
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          limit(300)
+        )
+      : query(collection(db, 'students')); // Admin census must include every registered student.
     const snap = await getDocs(q);
     studentsCache = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -5118,7 +5124,31 @@ async function loadStudents() {
   }
 }
 
+function renderStudentInstitutionSummary() {
+  const target = $('studentInstitutionSummary');
+  if (!target || !roleIsAdmin()) return;
+  const groups = new Map();
+  studentsCache.filter(s => !isArchived(s)).forEach(s => {
+    const university = String(s.university_name || 'لم يكتب اسم الجامعة').trim() || 'لم يكتب اسم الجامعة';
+    const college = String(s.college_name || 'كلية غير محددة').trim() || 'كلية غير محددة';
+    if (!groups.has(university)) groups.set(university, { count: 0, colleges: new Map() });
+    const group = groups.get(university);
+    group.count += 1;
+    group.colleges.set(college, (group.colleges.get(college) || 0) + 1);
+  });
+  const ordered = [...groups.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
+  target.innerHTML = ordered.length ? ordered.map(([name, data]) => {
+    const collegesText = [...data.colleges.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([college, count]) => esc(college) + ' (' + count + ')')
+      .join(' · ');
+    return '<div class="card"><strong>' + esc(name) + '</strong><div class="muted" style="margin-top:6px">' +
+      data.count + ' طالب</div><small>' + collegesText + '</small></div>';
+  }).join('') : '<div class="muted">ستظهر هنا أعداد الطلاب بعد التسجيل.</div>';
+}
+
 function renderStudents() {
+  renderStudentInstitutionSummary();
   const search = ($('studentSearch')?.value || '').trim().toLowerCase();
   const majorFilter = $('studentMajorFilter')?.value || '';
   const deptFilter = $('studentDeptFilter')?.value || '';
@@ -5132,7 +5162,7 @@ function renderStudents() {
     if (admin && !matchesGlobalUni(s)) return false;
     if (majorFilter && s.major !== majorFilter) return false;
     if (deptFilter && s.department !== deptFilter) return false;
-    if (search && !`${s.full_name} ${s.university_number} ${s.major}`.toLowerCase().includes(search)) return false;
+    if (search && !`${s.full_name} ${s.university_number} ${s.university_name || ''} ${s.college_name || ''} ${s.major} ${s.batch || ''}`.toLowerCase().includes(search)) return false;
     return true;
   });
 
@@ -5145,7 +5175,7 @@ function renderStudents() {
         return `<div class="item">
           <div class="item-main">
             <div class="item-title-row"><strong>${esc(s.full_name)}</strong>${badge}</div>
-            <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}${s.university_name ? ' · ' + esc(s.university_name) : ''}</small>
+            <small>الرقم: ${esc(s.university_number)} · الجامعة: ${esc(s.university_name || 'غير محددة')} · الكلية: ${esc(s.college_name || 'غير محددة')} · التخصص: ${esc(s.major)} · الدفعة: ${esc(s.batch || 'غير محددة')}${s.university_id ? '' : ' · بانتظار التصنيف الإداري'}</small>
           </div>
           <div class="item-actions">
             <button class="btn secondary small" data-action="student-qr" data-token="${esc(s.qr_token)}" data-name="${esc(s.full_name)}" data-number="${esc(s.university_number)}">عرض QR</button>
@@ -5287,7 +5317,7 @@ async function viewStudentDetailHistory(id) {
   $('studentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(300))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300))
       : query(collection(db, 'attendance'), where('student_id', '==', s.id), limit(150));
     const snap = await getDocs(q);
     const items = snap.docs
@@ -5713,7 +5743,7 @@ async function loadLectures() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'lectures'), where('major', '==', profile.major), limit(250))
+      ? query(collection(db, 'lectures'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250))
       : query(collection(db, 'lectures'), limit(300));
     const snap = await getDocs(q);
     lectures = snap.docs
@@ -5912,7 +5942,7 @@ async function loadAttendanceSummary() {
   if (!db || !profile) return;
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
       : query(collection(db, 'attendance'), limit(600));
     const snap = await getDocs(q);
     attendanceCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -5945,7 +5975,7 @@ async function loadLectureAttendance() {
 
   try {
     const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400))
       : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(400));
     const snap = await getDocs(q);
     const mode = roleIsAdmin() ? ($('attArchiveFilter')?.value || 'active') : 'active';
@@ -6015,6 +6045,7 @@ async function recordManualAttendance() {
         student_name: String(student.full_name).slice(0, 120),
         university_number: String(student.university_number).slice(0, 40),
         major: String(lecture.major).slice(0, 120),
+        specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
         university_id: lecture.university_id || student.university_id || '',
         university_name: lecture.university_name || student.university_name || '',
         lecture_id: lecture.id,
@@ -6130,7 +6161,7 @@ async function recordAttendance(token, lectureId) {
 
   try {
     const sq = roleIsHead()
-      ? query(collection(db, 'students'), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
+      ? query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
       : query(collection(db, 'students'), where('qr_token', '==', token), limit(1));
 
     let studentSnap;
@@ -6138,7 +6169,7 @@ async function recordAttendance(token, lectureId) {
       studentSnap = await getDocs(sq);
     } catch (err) {
       if (roleIsHead()) {
-        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(250)));
+        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250)));
         const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
         studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
       } else {
@@ -6193,6 +6224,7 @@ async function recordAttendance(token, lectureId) {
       student_name: String(student.full_name).slice(0, 120),
       university_number: String(student.university_number).slice(0, 40),
       major: String(lecture.major).slice(0, 120),
+        specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
       lecture_id: lecture.id,
@@ -6232,7 +6264,7 @@ async function generateReport() {
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
     const attQuery = roleIsHead()
-      ? query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500))
+      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
       : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(500));
     const attSnap = await getDocs(attQuery);
     const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
@@ -6717,7 +6749,7 @@ async function viewHeadStudentHistory(id) {
   $('headStudentDetailModal').classList.remove('hidden');
   $('headStudentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400));
+    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
     const snap = await getDocs(q);
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -6928,7 +6960,7 @@ async function loadHeadLectureAttendance() {
   const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
   if (!lecture) return;
   try {
-    const q = query(collection(db, 'attendance'), where('major', '==', profile.major), limit(400));
+    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
     const snap = await getDocs(q);
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -7006,10 +7038,10 @@ async function recordHeadAttendance(token, lectureId) {
     let studentSnap;
     try {
       studentSnap = await getDocs(
-        query(collection(db, 'students'), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
+        query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
       );
     } catch {
-      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(300)));
+      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300)));
       const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
       studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
     }
@@ -7048,6 +7080,7 @@ async function recordHeadAttendance(token, lectureId) {
       student_name: String(student.full_name).slice(0, 120),
       university_number: String(student.university_number).slice(0, 40),
       major: String(profile.major).slice(0, 120),
+      specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
       lecture_id: lecture.id,
@@ -7081,13 +7114,13 @@ async function generateHeadReport() {
     return;
   }
   try {
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('major', '==', profile.major), limit(500)));
+    const studentsSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
     const students = studentsSnap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('major', '==', profile.major), limit(500)));
+    const attSnap = await getDocs(query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
     const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({ ...s, n: i + 1, status: present.has(s.id) ? 'حاضر' : 'غائب' }));
