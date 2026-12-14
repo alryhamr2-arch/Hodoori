@@ -332,6 +332,20 @@ service cloud.firestore {
         (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
     }
 
+    function isValidUniversityManagerRequest(data) {
+      return data.keys().hasAll(['user_id', 'full_name', 'email', 'phone', 'university_name', 'status', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['user_id', 'full_name', 'email', 'phone', 'university_name', 'status', 'is_archived', 'reviewed_by', 'created_at', 'updated_at']) &&
+        isValidId(data.user_id) &&
+        data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+        data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        (!('is_archived' in data) || data.is_archived is bool) &&
+        (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
+        data.created_at is timestamp && data.updated_at is timestamp;
+    }
+
     function isValidHeadRequest(data) {
       return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
@@ -751,6 +765,36 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'is_archived', 'archived_at', 'archived_by', 'updated_at', 'note'
         ]);
+      allow delete: if false;
+    }
+
+    // University manager applications: applicant can access only their own request; central admin reviews.
+    match /university_manager_requests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) &&
+        isVerifiedUser() &&
+        requestId == request.auth.uid &&
+        isValidUniversityManagerRequest(incoming()) &&
+        incoming().user_id == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        (!('is_archived' in incoming()) || incoming().is_archived == false) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(requestId) &&
+        isAdmin() &&
+        isValidUniversityManagerRequest(incoming()) &&
+        incoming().user_id == existing().user_id &&
+        incoming().email == existing().email &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at']) &&
+        incoming().status in ['approved', 'rejected'] &&
+        incoming().reviewed_by == request.auth.uid;
       allow delete: if false;
     }
 
