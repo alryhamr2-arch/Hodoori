@@ -1,0 +1,47 @@
+name: Deploy Hodoori Firestore Rules
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Set true only when you are ready to publish the Firestore rules"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop unless deployment is explicitly confirmed
+        if: ${{ inputs.confirm_deploy != true }}
+        run: |
+          echo "Deployment was not confirmed. No Firebase changes were made."
+          exit 0
+
+      - name: Check out repository
+        if: ${{ inputs.confirm_deploy == true }}
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        if: ${{ inputs.confirm_deploy == true }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HODOORI }}
+
+      - name: Set up Node.js
+        if: ${{ inputs.confirm_deploy == true }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        if: ${{ inputs.confirm_deploy == true }}
+        run: npm install --global firebase-tools
+
+      - name: Deploy only Firestore security rules
+        if: ${{ inputs.confirm_deploy == true }}
+        run: firebase deploy --only firestore:rules --project hodoori-4f344 --non-interactive
