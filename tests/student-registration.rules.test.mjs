@@ -146,7 +146,8 @@ test('head can read only students assigned to their own university and specializ
   const scoped = query(
     collection(db, 'students'),
     where('university_id', '==', 'uni_a'),
-    where('specialization_id', '==', 'spec_a')
+    where('specialization_id', '==', 'spec_a'),
+    where('major', '==', 'علوم الحاسوب')
   );
   const result = await assertSucceeds(getDocs(scoped));
   assert.deepEqual(result.docs.map(d => d.id), ['assigned_a']);
@@ -163,7 +164,8 @@ test('head cannot read lectures or attendance from another university with the s
   const scopedAttendance = query(
     collection(db, 'attendance'),
     where('university_id', '==', 'uni_a'),
-    where('specialization_id', '==', 'spec_a')
+    where('specialization_id', '==', 'spec_a'),
+    where('major', '==', 'علوم الحاسوب')
   );
   const result = await assertSucceeds(getDocs(scopedAttendance));
   assert.deepEqual(result.docs.map(d => d.id), ['att_a']);
