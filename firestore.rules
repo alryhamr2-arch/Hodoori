@@ -74,7 +74,16 @@ service cloud.firestore {
         isEnabled(myProfile()) &&
         isNotArchived(myProfile()) &&
         myProfile().major is string &&
-        myProfile().major.size() >= 1;
+        myProfile().major.size() >= 1 &&
+        myProfile().university_id is string &&
+        myProfile().university_id.size() >= 1 &&
+        myProfile().specialization_id is string &&
+        myProfile().specialization_id.size() >= 1 &&
+        exists(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.name == myProfile().major &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.is_archived == false;
     }
 
     function isUniversityAdmin() {
@@ -125,6 +134,15 @@ service cloud.firestore {
 
     function headMajor() {
       return myProfile().major;
+    }
+
+    function headTenantMatches(data) {
+      return isHead() &&
+        data.university_id is string &&
+        data.university_id == myProfile().university_id &&
+        data.specialization_id is string &&
+        data.specialization_id == myProfile().specialization_id &&
+        data.major == headMajor();
     }
 
     // Entity validation helpers
@@ -698,14 +716,14 @@ service cloud.firestore {
       allow get: if isValidId(lectureId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().major == headMajor() && isNotArchived(existing())) ||
+        (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && isNotArchived(existing()) &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == existing().major)
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().major == headMajor()) ||
+        headTenantMatches(existing()) ||
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           isNotArchived(get(/databases/$(database)/documents/students/$(request.auth.uid)).data) &&
@@ -716,7 +734,7 @@ service cloud.firestore {
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time && (
           isAdmin() ||
-          (isHead() && incoming().major == headMajor() && isNotArchived(incoming()))
+          (headTenantMatches(incoming()) && isNotArchived(incoming()))
         );
       allow update: if isValidId(lectureId) &&
         isVerifiedUser() &&
@@ -730,7 +748,7 @@ service cloud.firestore {
           'updated_at', 'archived_at', 'archived_by'
         ]) && (
           isAdmin() ||
-          (isHead() && existing().major == headMajor() && incoming().major == headMajor())
+          (headTenantMatches(existing()) && headTenantMatches(incoming()))
         );
       allow delete: if false;
     }
@@ -740,12 +758,12 @@ service cloud.firestore {
       allow get: if isValidId(attendanceId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && (resource == null || (existing().major == headMajor() && isNotArchived(existing())))) ||
+        (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && resource != null && existing().student_uid == request.auth.uid && isNotArchived(existing()))
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().major == headMajor()) ||
+        headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().student_uid == request.auth.uid);
       allow create: if isValidId(attendanceId) &&
         isVerifiedUser() &&
@@ -760,9 +778,11 @@ service cloud.firestore {
           isAdmin() ||
           (isHead() &&
             isNotArchived(incoming()) &&
-            incoming().major == headMajor() &&
-            get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data.major == headMajor() &&
-            get(/databases/$(database)/documents/students/$(incoming().student_id)).data.major == headMajor())
+            headTenantMatches(incoming()) &&
+            headTenantMatches(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
+            headTenantMatches(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().specialization_id == myProfile().specialization_id)
         );
       allow update: if isValidId(attendanceId) &&
         isAdmin() &&
