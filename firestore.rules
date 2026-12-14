@@ -834,8 +834,16 @@ service cloud.firestore {
         (
           (isAdmin() && incoming().actor_role == 'admin') ||
           (isHead() && incoming().actor_role == 'head') ||
-          (isUniversityAdmin() && incoming().actor_role == 'university_admin' &&
-            incoming().university_id == myProfile().university_id)
+          (isUniversityAdmin() &&
+            incoming().actor_role == 'university_admin' &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests'] &&
+            incoming().action in [
+              'university_create_college',
+              'university_create_specialization',
+              'university_approve_head_request',
+              'university_reject_head_request'
+            ])
         );
       allow update, delete: if false;
     }
