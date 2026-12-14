@@ -3221,6 +3221,7 @@ function renderStudentPortal(st) {
     '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
     '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
     '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
+    (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
