@@ -8,6 +8,8 @@ on:
     paths:
       - 'firestore.rules'
       - 'firebase.json'
+      - 'firestore.indexes.json'
+      - 'tests/**'
       - '.github/workflows/validate-firestore-rules.yml'
 
 permissions:
@@ -25,9 +27,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
-
-      - name: Compile rules in local Firestore Emulator only
+      - name: Install Firebase CLI and rules test dependencies
         run: |
-          firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "echo 'Firestore emulator started: rules parsed successfully'"
+          npm install --global firebase-tools
+          npm install --no-save @firebase/rules-unit-testing firebase
+
+      - name: Run Firestore Emulator security tests
+        run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/firestore.rules.test.mjs"
