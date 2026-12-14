@@ -4001,6 +4001,7 @@ async function loadColleges() {
     colleges = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateCollegeUniversitySelects();
+    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
     syncSpecializationCollegeSelect(false);
     syncSpecializationCollegeSelect(true);
     renderColleges();
@@ -4134,6 +4135,7 @@ async function loadSpecializations() {
     specializations = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
     populateDepartmentAndMajorSelects();
     renderSpecializations();
     updateDashboardStats();
