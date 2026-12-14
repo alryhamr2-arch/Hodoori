@@ -663,12 +663,12 @@ service cloud.firestore {
       allow get: if isValidId(studentId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id && isNotArchived(existing())) ||
+        (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id ) ||
+        headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
         isVerifiedUser() &&
