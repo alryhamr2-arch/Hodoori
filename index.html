@@ -855,13 +855,10 @@ th{background:#eaf3ee;color:#214e3e}
       </div>
 
       <div class="welcome-bottom-bar">
-        <button type="button" class="welcome-msg-trigger" id="welcomeMessageTrigger" data-action="open-welcome-modal">
-          <span class="welcome-msg-icon" aria-hidden="true">✉️</span>
-          <span class="welcome-msg-text">
-            <strong>رسالة ترحيبية للمستخدمين</strong>
-            <small>اضغط هنا لقراءة الكلمة الترحيبية وتوجيهات المنصة</small>
-          </span>
-          <span class="role-arrow">←</span>
+        <button type="button" class="welcome-message-button" id="welcomeMessageTrigger" data-action="open-welcome-modal" aria-haspopup="dialog" aria-controls="welcomeMessageModal">
+          <span aria-hidden="true">✉</span>
+          <strong>رسالة ترحيب وتعريف بالمنصة</strong>
+          <span class="welcome-message-arrow" aria-hidden="true">←</span>
         </button>
       </div>
     </div>
@@ -2071,13 +2068,13 @@ th{background:#eaf3ee;color:#214e3e}
         <button type="button" class="modal-close-x" data-action="close-welcome-modal" aria-label="إغلاق">×</button>
       </div>
       <div class="welcome-letter">
-        <p><strong>أبناؤنا وبناتنا الطلبة، السادة رؤساء التخصصات، وإدارة المنصة الموقرون،</strong></p>
-        <p>أهلاً ومرحباً بكم في منصة <strong>حضوري</strong> تحت مظلة <strong>وزارة التربية والتعليم العالي</strong>، المنصة المصممة لتنظيم ومتابعة الحضور والغياب في المحاضرات الجامعية بدقة وموثوقية وسهولة.</p>
-        <p>نعمل معاً على ترسيخ الانضباط الأكاديمي وحماية حقوق الجميع عبر رمز QR ثابت لكل طالب، وبوابات مستقلة لكل دور، وربط كل حساب بجهاز واحد معتمد لضمان النزاهة ومنع التكرار.</p>
-        <p>نتمنى لكم فصلاً دراسياً موفقاً ومليئاً بالنجاح والعطاء العلمي.</p>
+        <p><strong>أهلاً وسهلاً بكم في منصة حضوري.</strong></p>
+        <p>حضوري منصة رقمية لتنظيم الحضور والغياب الجامعي، وتسهيل متابعة المحاضرات والسجلات الأكاديمية عبر بوابات مستقلة للطالب ورئيس التخصص ومدير الجامعة وإدارة المنصة.</p>
+        <p>تتيح المنصة هوية رقمية ورمز QR للطالب، وتسجيل الحضور بسرعة، ومتابعة السجلات وإعداد التقارير، مع مراعاة خصوصية بيانات كل جامعة.</p>
+        <p>نسعى إلى تطوير تجربة جامعية أكثر تنظيماً وشفافية، ونتمنى لكم تجربة موفقة ومثمرة.</p>
         <div class="welcome-signature">
           <strong>عمر عبد المنعم محمد</strong>
-          <span>عضو جمعية النخبة بجامعة بحري</span>
+          <span>أمين التدريب والتطوير في جمعية النخبة</span>
         </div>
       </div>
       <button type="button" class="btn full" data-action="close-welcome-modal" style="margin-top:16px">إغلاق الرسالة</button>
@@ -7517,3 +7514,11 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+/* Compact welcome-message action button */
+.welcome-bottom-bar{display:flex;justify-content:center;margin:18px 0 4px}
+.welcome-message-button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:10px 22px;border:1px solid #b9dbc7;border-radius:999px;background:linear-gradient(135deg,#0e6043,#23845a);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(16,90,64,.16);transition:transform .16s,box-shadow .16s}
+.welcome-message-button:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(16,90,64,.22)}
+.welcome-message-button>span:first-child{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);font-size:17px}
+.welcome-message-arrow{font-size:18px}
+.welcome-letter p{line-height:1.95}
+@media(max-width:520px){.welcome-message-button{width:100%;font-size:12.5px}}
