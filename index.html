@@ -2071,29 +2071,30 @@ th{background:#eaf3ee;color:#214e3e}
   </section>
   </template>
 
-  <div id="welcomeMessageModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
-    <div class="modal-card">
-      <div class="welcome-letter-head">
-        <div class="welcome-letter-mark" aria-hidden="true">✦</div>
-        <div class="welcome-letter-kicker">كلمة ترحيبية</div>
-        <h2 id="welcomeModalTitle">أهلاً بكم في منصة حضوري</h2>
-        <p class="welcome-letter-subtitle">معاً نحو تجربة جامعية أكثر تنظيماً ووضوحاً</p>
-        <button type="button" class="modal-close-x welcome-letter-close" data-action="close-welcome-modal" aria-label="إغلاق">×</button>
-      </div>
-      <div class="welcome-letter">
-        <p class="welcome-letter-greeting">أبناؤنا الطلاب، رؤساء التخصصات، ومديرو الجامعات؛</p>
-        <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>، المنصة الرقمية التي تجمع أفراد المجتمع الجامعي في مساحة واحدة، وتسهّل تنظيم ومتابعة العملية الأكاديمية.</p>
-        <p>تمنح المنصة كل طالب هوية رقمية ورمز QR خاصاً به، وتتيح للجهات المخوّلة إدارة بيانات الجامعات والكليات والتخصصات، وتسجيل الحضور والغياب، ومتابعة السجلات وإصدار التقارير.</p>
-        <p>رؤيتنا أن نجعل الإجراءات الجامعية أكثر دقة وشفافية، وأن نبني نظاماً موحداً قابلاً للتوسع لخدمة الجامعات السودانية، مع حفظ خصوصية بيانات كل جامعة وتحديد صلاحيات كل مستخدم.</p>
-        <p class="welcome-letter-closing">نشكركم على ثقتكم، ونتمنى لكم تجربة موفقة مليئة بالإنجاز.</p>
+  <div id="welcomeMessageModal" class="modal-overlay hidden welcome-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <article class="modal-card welcome-letter-card">
+      <header class="welcome-letter-hero">
+        <button type="button" class="welcome-letter-close" data-action="close-welcome-modal" aria-label="إغلاق">×</button>
+        <div class="welcome-letter-seal" aria-hidden="true">ح</div>
+        <span class="welcome-letter-kicker">رسالة من فريق منصة حضوري</span>
+        <h2 id="welcomeModalTitle">أهلاً بك في حضوري</h2>
+        <p class="welcome-letter-subtitle">معاً نبني تجربة جامعية أكثر تنظيماً وموثوقية</p>
+        <div class="welcome-letter-rule"><span>✦</span></div>
+      </header>
+      <div class="welcome-letter-body">
+        <p class="welcome-letter-greeting">إلى الطلاب، ورؤساء التخصصات، ومديري الجامعات؛</p>
+        <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>؛ منصة رقمية تهدف إلى جمع الخدمات الأكاديمية الأساسية في مساحة واحدة سهلة الاستخدام، وتسهيل متابعة الحضور والغياب وحفظ السجلات بوضوح ودقة.</p>
+        <p>نطمح إلى أن تكون لكل طالب هوية رقمية واضحة، وأن تتمكن الجهات المخوّلة من إدارة بياناتها ومتابعة المحاضرات وإصدار التقارير، مع احترام خصوصية كل جامعة واستقلال بياناتها.</p>
+        <p>هذه المنصة مشروع يتطور بكم، وملاحظاتكم ومشاركتكم جزء مهم من رحلتها نحو خدمة الجامعات السودانية بصورة أفضل.</p>
+        <p class="welcome-letter-closing">شكراً لثقتكم، ونتمنى لكم رحلة جامعية مليئة بالعلم والإنجاز.</p>
         <div class="welcome-signature">
           <span class="welcome-signature-label">مع خالص التقدير،</span>
           <strong>عمر عبد المنعم محمد</strong>
           <span>أمين التدريب والتطوير في جمعية النخبة</span>
         </div>
       </div>
-      <button type="button" class="welcome-letter-action" data-action="close-welcome-modal">ابدأ رحلتك مع حضوري</button>
-    </div>
+      <button type="button" class="welcome-letter-action" data-action="close-welcome-modal">ابدأ رحلتك مع حضوري <span aria-hidden="true">←</span></button>
+    </article>
   </div>
 
   <div class="footer">حضوري · وزارة التربية والتعليم العالي</div>
@@ -2383,7 +2384,7 @@ function friendlyError(err) {
   }
   if (err?.code === 'auth/unauthorized-domain') {
     const host = window.location.hostname || 'النطاق الحالي';
-    return `النطاق (${host}) غير مضاف في Authorized domains داخل إعدادات Firebase Authentication.`;
+    return `تعذر تسجيل الدخول عبر Google لأن نطاق الموقع (${host}) غير مصرح به في Firebase. أضِف alryhamr2-arch.github.io من Firebase Console ← Authentication ← Settings ← Authorized domains، ثم أعد تحميل حضوري.`;
   }
   if (err?.code === 'auth/account-exists-with-different-credential') {
     return 'يوجد حساب مسجل مسبقاً بنفس البريد الإلكتروني بطريقة تسجيل دخول مختلفة.';
@@ -7577,6 +7578,31 @@ body{background:linear-gradient(180deg,#f4f8f5 0%,#f8faf8 42%,#f1f6f2 100%)}
 .welcome-letter-action{display:block;width:calc(100% - 60px);min-height:48px;margin:10px 30px 26px;border:0;border-radius:14px;background:linear-gradient(110deg,#0b5c39,#188451);color:#fff;font-size:13px;font-weight:900;box-shadow:0 9px 20px rgba(13,103,64,.2)}
 .welcome-letter-action:active{transform:scale(.99)}
 @media(max-width:520px){#welcomeMessageModal{padding:10px}#welcomeMessageModal .modal-card{max-height:92vh;border-radius:22px}.welcome-letter-head{padding:29px 18px 24px}.welcome-letter-head h2{font-size:21px!important}#welcomeMessageModal .welcome-letter{padding:20px 20px 6px;font-size:13px}.welcome-letter-action{width:calc(100% - 40px);margin:8px 20px 20px}}
+</style>
+
+
+<style id="welcome-letter-redesign-v2">
+/* New editorial welcome letter */
+.welcome-modal-overlay{padding:18px 12px;backdrop-filter:blur(9px);background:rgba(5,28,19,.72)}
+.welcome-letter-card{width:min(100%,650px);max-height:min(90vh,850px);overflow:auto;padding:0!important;border:1px solid #d8e9dd!important;border-radius:28px!important;background:#fff!important;box-shadow:0 30px 90px rgba(0,0,0,.3)!important}
+.welcome-letter-hero{position:relative;overflow:hidden;padding:34px 28px 22px;text-align:center;color:#fff;background:radial-gradient(circle at 85% 0%,rgba(169,225,190,.2),transparent 35%),linear-gradient(135deg,#073b2a,#0d6542 65%,#168253)}
+.welcome-letter-close{position:absolute;top:15px;left:15px;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:25px;cursor:pointer}
+.welcome-letter-seal{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border:1px solid rgba(255,255,255,.55);border-radius:20px;background:linear-gradient(145deg,#e5f5e9,#a8d9b8);color:#0b5939;font-size:30px;font-weight:900;box-shadow:0 10px 25px rgba(0,0,0,.18)}
+.welcome-letter-hero .welcome-letter-kicker{display:block;color:#c8efd5;font-size:12px;font-weight:800;letter-spacing:.4px}
+.welcome-letter-hero h2{margin:10px 0 7px;color:#fff;font-size:30px;font-weight:900}
+.welcome-letter-hero .welcome-letter-subtitle{margin:0;color:#e0f5e6;font-size:13px}
+.welcome-letter-rule{display:flex;align-items:center;gap:12px;width:72%;margin:22px auto 0;color:#c4e8cf}
+.welcome-letter-rule:before,.welcome-letter-rule:after{content:"";height:1px;flex:1;background:rgba(220,246,227,.42)}
+.welcome-letter-body{padding:26px 34px 20px;color:#33483b}
+.welcome-letter-body p{margin:0 0 15px;font-size:14px;line-height:2.05}
+.welcome-letter-body .welcome-letter-greeting{color:#0d6542;font-weight:900}
+.welcome-letter-body .welcome-letter-closing{color:#24583c;font-weight:800}
+.welcome-letter-card .welcome-signature{display:flex;flex-direction:column;gap:5px;margin-top:22px;padding:16px 18px;border-right:4px solid #188052;border-radius:0 13px 13px 0;background:#f1f8f3}
+.welcome-letter-card .welcome-signature-label{color:#718477;font-size:11px}
+.welcome-letter-card .welcome-signature strong{color:#104b32;font-size:16px}
+.welcome-letter-card .welcome-signature span:last-child{color:#587063;font-size:12px}
+.welcome-letter-card .welcome-letter-action{display:flex;align-items:center;justify-content:center;gap:12px;width:calc(100% - 48px);min-height:50px;margin:0 24px 24px;border:0;border-radius:14px;background:linear-gradient(110deg,#0b5a3c,#168253);color:#fff;font-size:14px;font-weight:900;box-shadow:0 9px 22px rgba(12,94,59,.18);cursor:pointer}
+@media(max-width:520px){.welcome-letter-card{border-radius:22px!important}.welcome-letter-hero{padding:30px 20px 18px}.welcome-letter-hero h2{font-size:25px}.welcome-letter-body{padding:22px 21px 16px}.welcome-letter-body p{font-size:13px;line-height:1.95}.welcome-letter-card .welcome-letter-action{width:calc(100% - 36px);margin:0 18px 18px}}
 </style>
 
 </body>
