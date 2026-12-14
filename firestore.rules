@@ -634,12 +634,12 @@ service cloud.firestore {
       allow get: if isValidId(studentId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id && existing().major == headMajor() && isNotArchived(existing())) ||
+        (isHead() && existing().major == headMajor() && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id && existing().major == headMajor()) ||
+        (isHead() && existing().major == headMajor()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
         isVerifiedUser() &&
