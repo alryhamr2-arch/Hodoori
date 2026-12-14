@@ -2685,7 +2685,7 @@ async function afterLogin(passedUser = null) {
     }
 
     // 2. Verified & Approved Major Head -> Standalone Major Head Portal ONLY
-    if (staffProfile?.role === 'head') {
+    if (staffProfile?.role === 'head' && userEmail !== 'omerskills0@gmail.com') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.major || '').trim()) {
         notify('تم تعطيل أو أرشفة صلاحيات رئيس التخصص أو لم يُسند التخصص بعد. تواصل مع مدير النظام.', 'error');
         await signOut(auth);
