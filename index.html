@@ -489,6 +489,8 @@ td,th{padding:12px 11px}
 
 <div id="loginModeAdmin" class="hidden">
 <h2>بوابة الإدارة</h2>
+<div class="notice">قاعدة البيانات متوقفة حالياً؛ تسجيل الدخول وطلبات تعيين رؤساء التخصصات لن تعمل حتى عودة الاتصال.</div>
+<button class="btn secondary full" type="button" data-action="demo-preview">دخول معاينة لوحة الإدارة دون قاعدة بيانات</button>
 <form id="adminLoginForm">
 <div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" required></div>
 <div class="field"><label>كلمة المرور</label><input id="adminPassword" type="password" required></div>
@@ -496,6 +498,7 @@ td,th{padding:12px 11px}
 </form>
 <hr>
 <h3>طلب تعيين رئيس تخصص</h3>
+<p class="hint">هذه الخدمة مرتبطة بقائمة التخصصات في قاعدة البيانات، لذلك ستظل متوقفة مؤقتاً حتى عودة Supabase. لا تحتاج إلى اختيار تخصص الآن.</p>
 <form id="headRequestForm">
 <div class="field"><label>الاسم الكامل</label><input id="headApplicantName" required></div>
 <div class="field"><label>التخصص المطلوب</label><select id="headApplicantSpec" required><option value="">اختر التخصص</option></select></div>
