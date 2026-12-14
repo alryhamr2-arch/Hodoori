@@ -2489,10 +2489,6 @@ function handleRouteNavigation() {
     showUnauthorizedAccess('تم رفض الوصول: هذا الحساب لا يملك صلاحية الدخول إلى بوابة مدير النظام.', true);
     return;
   }
-  if (requested === 'university' && authorizedPortal !== 'university_admin') {
-    showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الجامعة المعتمد فقط.', true);
-    return;
-  }
   if (requested === 'head' && authorizedPortal !== 'head' && authorizedPortal !== 'admin' && authorizedPortal !== 'head_applicant') {
     showUnauthorizedAccess('تم رفض الوصول: هذا الحساب لا يملك صلاحية الدخول إلى بوابة رئيس التخصص.', true);
     return;
