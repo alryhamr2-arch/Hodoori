@@ -389,7 +389,7 @@ service cloud.firestore {
         isValidId(data.actor_uid) &&
         data.actor_name is string && data.actor_name.size() >= 1 && data.actor_name.size() <= 120 &&
         data.actor_email is string && data.actor_email.size() >= 3 && data.actor_email.size() <= 150 &&
-        data.actor_role in ['admin', 'head'] &&
+        data.actor_role in ['admin', 'head', 'university_admin'] &&
         data.created_at is timestamp;
     }
 
@@ -827,11 +827,16 @@ service cloud.firestore {
       allow get, list: if isAdmin();
       allow create: if isValidId(logId) &&
         isVerifiedUser() &&
-        (isAdmin() || isHead()) &&
+        (isAdmin() || isHead() || isUniversityAdmin()) &&
         isValidAuditLog(incoming()) &&
         incoming().actor_uid == request.auth.uid &&
         incoming().created_at == request.time &&
-        (isAdmin() || incoming().actor_role == 'head');
+        (
+          (isAdmin() && incoming().actor_role == 'admin') ||
+          (isHead() && incoming().actor_role == 'head') ||
+          (isUniversityAdmin() && incoming().actor_role == 'university_admin' &&
+            incoming().university_id == myProfile().university_id)
+        );
       allow update, delete: if false;
     }
 
