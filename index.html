@@ -843,6 +843,9 @@ th{background:#eaf3ee;color:#214e3e}
             <button class="welcome-role head-role" type="button" data-action="login-mode" data-mode="head">
               <span class="role-symbol">🏫</span><span class="role-copy"><strong>بوابة رئيس التخصص</strong><small>إدارة طلاب ومحاضرات وتقارير تخصصك فقط</small></span><span class="role-arrow">←</span>
             </button>
+            <button class="welcome-role university-role" type="button" data-action="login-mode" data-mode="university">
+              <span class="role-symbol">🏛️</span><span class="role-copy"><strong>بوابة مدير الجامعة</strong><small>إدارة كليات وتخصصات وطلاب الجامعة المعتمدة</small></span><span class="role-arrow">←</span>
+            </button>
             <button class="welcome-role admin-role" type="button" data-action="login-mode" data-mode="admin">
               <span class="role-symbol">🛡️</span><span class="role-copy"><strong>بوابة مدير النظام</strong><small>الإدارة المركزية للجامعات والتخصصات والأجهزة</small></span><span class="role-arrow">←</span>
             </button>
@@ -956,6 +959,22 @@ th{background:#eaf3ee;color:#214e3e}
           <div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" required></div>
           <div class="field"><label>كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
           <button class="btn full" type="submit">دخول الإدارة بالبريد</button>
+        </form>
+      </div>
+
+      <div id="loginModeUniversity" class="hidden">
+        <div class="section-title">
+          <h2>بوابة مدير الجامعة</h2>
+          <span class="pill">إدارة الجامعة المعتمدة</span>
+        </div>
+        <div class="notice">
+          هذه البوابة مخصصة للحساب الذي عيّنه مدير المنصة مديراً لجامعة محددة. لا يمكن إنشاء صلاحية مدير جامعة من هذه الصفحة.
+        </div>
+        <button class="btn secondary full" type="button" data-action="google-university-login" style="margin-bottom:12px">تسجيل الدخول بحساب Google المعتمد</button>
+        <form id="universityAdminLoginForm">
+          <div class="field"><label>البريد الإلكتروني</label><input id="universityAdminEmail" type="email" autocomplete="username" required placeholder="البريد المعتمد لدى إدارة المنصة"></div>
+          <div class="field"><label>كلمة المرور</label><input id="universityAdminPassword" type="password" autocomplete="current-password" required></div>
+          <button class="btn full" type="submit">دخول بوابة مدير الجامعة</button>
         </form>
       </div>
     </div>
@@ -2187,6 +2206,7 @@ function getRequestedRoutePortal() {
   const token = hashRaw.split(/[/?]/)[0] || queryPortal;
   if (token === 'admin' || token === 'admin-portal' || token === 'app') return 'admin';
   if (token === 'head' || token === 'head-portal' || token === 'major-head') return 'head';
+  if (token === 'university' || token === 'university-admin' || token === 'university-portal') return 'university';
   if (token === 'student' || token === 'student-portal') return 'student';
   return '';
 }
@@ -2452,7 +2472,7 @@ async function returnToOwnPortal() {
 function handleRouteNavigation() {
   const requested = getRequestedRoutePortal();
   if (!auth?.currentUser) {
-    if (requested === 'student' || requested === 'head' || requested === 'admin') {
+    if (requested === 'student' || requested === 'head' || requested === 'admin' || requested === 'university') {
       showLoginMode(requested);
     } else {
       goHomeGateway(false);
@@ -2461,6 +2481,10 @@ function handleRouteNavigation() {
   }
   if (!authorizedPortal) return;
 
+  if (requested === 'university' && authorizedPortal !== 'university_admin') {
+    showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الجامعة المعتمد فقط.', true);
+    return;
+  }
   if (requested === 'admin' && authorizedPortal !== 'admin') {
     showUnauthorizedAccess('تم رفض الوصول: هذا الحساب لا يملك صلاحية الدخول إلى بوابة مدير النظام.', true);
     return;
@@ -3110,7 +3134,7 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
 
   const safeEmail = String(user.email || '').trim().slice(0, 150);
   const safeName = String(user.displayName || '').trim().slice(0, 120);
-  const safeRoleHint = ['student', 'head', 'admin', 'applicant'].includes(roleHint) ? roleHint : 'student';
+  const safeRoleHint = ['student', 'head', 'university_admin', 'admin', 'applicant'].includes(roleHint) ? roleHint : 'student';
 
   if (!snap || !snap.exists()) {
     await setDoc(devRef, {
@@ -3369,6 +3393,8 @@ async function afterLogin(passedUser = null) {
     const preliminaryHint =
       BOOTSTRAP_ADMIN_EMAILS.includes(String(user.email || '').trim().toLowerCase()) || effectiveIntent === 'admin'
         ? 'admin'
+        : effectiveIntent === 'university_admin'
+        ? 'university_admin'
         : effectiveIntent === 'head'
         ? 'head'
         : 'student';
@@ -3457,7 +3483,7 @@ async function afterLogin(passedUser = null) {
     }
 
     // 2. Verified & Approved Major Head -> Standalone Major Head Portal ONLY
-    if (staffProfile?.role === 'university_admin' && userEmail !== 'omerskills0@gmail.com') {
+    if (staffProfile?.role === 'university_admin') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.university_id || '').trim()) {
         notify('تم تعطيل صلاحية مدير الجامعة أو لم تُسند له جامعة. تواصل مع مدير المنصة.', 'error');
         await signOut(auth);
@@ -3818,6 +3844,26 @@ async function adminLogin(e) {
     await afterLogin(cred.user);
   } catch (err) {
     notify('فشل دخول مدير النظام: ' + friendlyError(err), 'error');
+  } finally {
+    suppressAuthListener = false;
+  }
+}
+
+async function universityAdminLogin(e) {
+  e.preventDefault();
+  if (!requireDb()) return;
+  setSavedIntent('university_admin');
+  suppressAuthListener = true;
+  try {
+    const cred = await signInWithEmailAndPassword(
+      auth,
+      $('universityAdminEmail').value.trim(),
+      $('universityAdminPassword').value
+    );
+    if (cred.user.emailVerified) await cred.user.getIdToken(true);
+    await afterLogin(cred.user);
+  } catch (err) {
+    notify('فشل دخول مدير الجامعة: ' + friendlyError(err), 'error');
   } finally {
     suppressAuthListener = false;
   }
@@ -6935,7 +6981,7 @@ async function shareHeadReport() {
 function goHomeGateway(clearHash = true) {
   $('welcomeHome')?.classList.remove('hidden');
   $('portalGatewayView')?.classList.add('hidden');
-  ['loginModeStudent', 'loginModeHead', 'loginModeAdmin'].forEach(id => $(id)?.classList.add('hidden'));
+  ['loginModeStudent', 'loginModeHead', 'loginModeUniversity', 'loginModeAdmin'].forEach(id => $(id)?.classList.add('hidden'));
   if (clearHash && !auth?.currentUser) setRouteHash('');
 }
 
@@ -6959,11 +7005,13 @@ function showLoginMode(mode) {
   const panels = {
     student: $('loginModeStudent'),
     head: $('loginModeHead'),
+    university: $('loginModeUniversity'),
     admin: $('loginModeAdmin')
   };
   const labels = {
     student: 'بوابة الطالب',
     head: 'بوابة رئيس التخصص',
+    university: 'بوابة مدير الجامعة',
     admin: 'بوابة مدير النظام'
   };
   $('welcomeHome')?.classList.add('hidden');
@@ -7017,6 +7065,7 @@ document.addEventListener('click', async e => {
     else if (a === 'google-student-login') await googleLogin('student');
     else if (a === 'google-admin-login') await googleLogin('admin');
     else if (a === 'google-head-login') await googleLogin('head');
+    else if (a === 'google-university-login') await googleLogin('university_admin');
     else if (a === 'check-verification') await checkEmailVerification();
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
@@ -7210,6 +7259,7 @@ const FORM_SUBMIT_HANDLERS = {
   uniAdminSpecForm: addUniversityAdminSpecialization,
   loginForm: login,
   headLoginForm: headLogin,
+  universityAdminLoginForm: universityAdminLogin,
   adminLoginForm: adminLogin,
   studentSignupForm: studentSignup,
   completeStudentForm: completeStudentProfile,
