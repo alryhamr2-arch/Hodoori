@@ -1,0 +1,65 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "qr_token",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "lectures",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
