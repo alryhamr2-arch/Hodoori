@@ -2368,7 +2368,7 @@ async function writeAuditLog(action, targetCollection, targetId = '', targetLabe
   if (!db || !profile) return;
   const actorEmail = String(profile.email || auth?.currentUser?.email || 'staff@hodoori.local').trim().slice(0, 150);
   const actorName = String(profile.full_name || auth?.currentUser?.displayName || 'مستخدم النظام').trim().slice(0, 120);
-  const actorRole = roleIsAdmin() ? 'admin' : 'head';
+  const actorRole = roleIsAdmin() ? 'admin' : roleIsUniversityAdmin() ? 'university_admin' : 'head';
   try {
     await addDoc(collection(db, 'audit_logs'), {
       action: String(action || 'action').slice(0, 80),
@@ -2693,6 +2693,12 @@ async function reviewUniversityHeadRequest(id, status) {
     }
     batch.update(doc(db, 'head_requests', id), patch);
     await batch.commit();
+    await writeAuditLog(
+      status === 'approved' ? 'university_approve_head_request' : 'university_reject_head_request',
+      'head_requests', id, req.full_name,
+      (status === 'approved' ? 'اعتماد رئيس تخصص' : 'رفض طلب رئاسة تخصص') + ' في ' + universityAdminCache.university.name,
+      profile.university_id
+    );
     await loadUniversityAdminData();
     notify(status === 'approved' ? 'تم اعتماد رئيس التخصص لجامعتك.' : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
@@ -2723,11 +2729,12 @@ async function addUniversityAdminCollege(e) {
   const description = $('uniAdminCollegeDescription').value.trim().slice(0, 300);
   if (!uni || !name) { notify('أدخل اسم الكلية.', 'error'); return; }
   try {
-    await addDoc(collection(db, 'colleges'), {
+    const collegeRef = await addDoc(collection(db, 'colleges'), {
       university_id: uni.id, university_name: uni.name, name, code, description,
       is_active: true, is_archived: false, created_by: profile.id,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
+    await writeAuditLog('university_create_college', 'colleges', collegeRef.id, name, 'إضافة كلية إلى الجامعة', uni.id);
     $('uniAdminCollegeForm').reset();
     notify('تمت إضافة الكلية إلى جامعتك.', 'good');
     await loadUniversityAdminData();
@@ -2746,12 +2753,13 @@ async function addUniversityAdminSpecialization(e) {
   const college = universityAdminCache.colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName && isActiveRecord(c));
   if (!uni || !college || !name) { notify('اكتب اسم كلية مسجلة ونشطة في جامعتك، ثم اسم التخصص.', 'error'); return; }
   try {
-    await addDoc(collection(db, 'specializations'), {
+    const specRef = await addDoc(collection(db, 'specializations'), {
       name, code, college_id: college.id, college_name: college.name,
       university_id: uni.id, university_name: uni.name,
       is_active: true, is_archived: false, created_by: profile.id,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
+    await writeAuditLog('university_create_specialization', 'specializations', specRef.id, name, 'إضافة تخصص إلى ' + college.name, uni.id);
     $('uniAdminSpecForm').reset();
     notify('تمت إضافة التخصص وربطه بالكلية.', 'good');
     await loadUniversityAdminData();
@@ -3301,11 +3309,11 @@ async function showHeadApplicantPortal(user, reqDoc) {
       statusBox.classList.remove('hidden');
       if (reqDoc.status === 'pending') {
         statusBox.className = 'notice warn';
-        statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير النظام. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
+        statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الجامعة المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
         if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
       } else if (reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
-        statusBox.textContent = 'تم اعتماد طلبك من مدير النظام. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
+        statusBox.textContent = 'تم اعتماد طلبك من إدارة الجامعة. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
         if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
       } else {
         statusBox.className = 'notice error';
@@ -4010,7 +4018,7 @@ async function submitLoggedHeadRequest(e) {
       updated_at: serverTimestamp()
     });
     await afterLogin(user);
-    notify('تم إرسال طلب رئاسة التخصص وهو الآن قيد مراجعة مدير النظام.', 'good');
+    notify('تم إرسال طلب رئاسة التخصص وهو الآن قيد مراجعة مدير الجامعة المختص.', 'good');
   } catch (error) {
     try {
       handleFirestoreError(error, OperationType.CREATE, `head_requests/${user.uid}`);
