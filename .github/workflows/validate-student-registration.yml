@@ -1,0 +1,36 @@
+name: Validate Hodoori Student Registration Rules
+
+on:
+  push:
+    branches:
+      - feature/student-self-reported-university-20261214
+    paths:
+      - 'firestore.rules'
+      - 'tests/student-registration.rules.test.mjs'
+      - '.github/workflows/validate-student-registration.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules'
+      - 'tests/student-registration.rules.test.mjs'
+      - '.github/workflows/validate-student-registration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-student-registration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Firebase CLI and test dependencies
+        run: |
+          npm install --global firebase-tools
+          npm install --no-save @firebase/rules-unit-testing firebase
+      - name: Test registration rules in Firestore Emulator
+        run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/student-registration.rules.test.mjs"
