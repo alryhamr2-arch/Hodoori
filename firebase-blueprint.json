@@ -1,0 +1,835 @@
+{
+  "entities": {
+    "University": {
+      "title": "University",
+      "description": "Independent university tenant managed centrally by the primary system administrator.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Official university name."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Short unique university code."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "City or campus location."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional administrative notes."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the university is currently active."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "description": "Soft-archive flag instead of hard deletion."
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["name", "code", "is_active", "is_archived", "created_by", "created_at", "updated_at"]
+    },
+    "Profile": {
+      "title": "Staff Profile",
+      "description": "Administrative or Major Head staff role record stored in profiles/{uid}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the staff member."
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "Verified email address of the staff member."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "head"],
+          "description": "Assigned role."
+        },
+        "is_primary_admin": {
+          "type": "boolean",
+          "description": "Protected primary system administrator marker."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional university document ID."
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional university name."
+        },
+        "specialization_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Linked specialization document ID for major heads."
+        },
+        "major": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Major name supervised by a major head."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether staff account access is active."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "description": "Soft-archive flag for non-primary staff."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["id", "full_name", "email", "role", "created_at", "updated_at"]
+    },
+    "Specialization": {
+      "title": "Specialization",
+      "description": "Academic major/specialization managed by administrators.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Name of the specialization/major."
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional specialization code."
+        },
+        "college_name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional college/faculty name."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional linked university ID."
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Optional linked university name."
+        },
+        "is_active": {
+          "type": "boolean",
+          "description": "Whether the specialization is active."
+        },
+        "is_archived": {
+          "type": "boolean",
+          "description": "Soft-archive flag."
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that created this record."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["name", "is_active", "created_by", "created_at"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Academic department or section managed by administrators, compatible with A/B and multi-university structure.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "specialization_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "major": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["name", "code", "is_active", "is_archived", "created_by", "created_at", "updated_at"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record containing name, student ID, major, department, and generated QR token, plus optional university/archiving metadata.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID when self-registered, or empty string when added by admin."
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Student full name."
+        },
+        "university_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "University student ID."
+        },
+        "major": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Student academic major."
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Department or section (backward compatible with A and B)."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "qr_token": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique QR token for attendance scanning."
+        },
+        "lock_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Normalized university number lock document ID."
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of creator (student or admin)."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "full_name",
+        "university_number",
+        "major",
+        "department",
+        "qr_token",
+        "created_by",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "UserDevice": {
+      "title": "User Device Binding",
+      "description": "Single-device binding record per account (student, head, or admin) with admin-controlled device reset.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 150 },
+        "display_name": { "type": "string", "maxLength": 120 },
+        "role_hint": { "type": "string", "enum": ["student", "head", "admin", "applicant"] },
+        "device_id": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "device_public_key": { "type": "string", "maxLength": 600 },
+        "device_label": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "reset_required", "blocked"] },
+        "reset_count": { "type": "integer" },
+        "reset_by": { "type": "string", "maxLength": 128 },
+        "reset_at": { "type": "string", "format": "date-time" },
+        "bound_at": { "type": "string", "format": "date-time" },
+        "last_seen_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user_id", "device_id", "status", "reset_count", "bound_at", "last_seen_at"]
+    },
+    "StudentLock": {
+      "title": "Student University Number Lock",
+      "description": "Atomic uniqueness lock preventing duplicate student accounts for the same university number across devices.",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "university_number": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "is_archived": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["user_id", "university_number", "created_at"]
+    },
+    "Lecture": {
+      "title": "Lecture",
+      "description": "Lecture session for QR attendance and reporting.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Lecture title."
+        },
+        "lecture_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "ISO date (YYYY-MM-DD)."
+        },
+        "specialization_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional specialization document ID."
+        },
+        "major": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Major name associated with this lecture."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional target department filter."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Staff UID that created this lecture."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["title", "lecture_date", "major", "created_by", "created_at"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "QR or admin-recorded attendance record linking a student and a lecture, supporting soft-archiving.",
+      "type": "object",
+      "properties": {
+        "student_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Student document ID."
+        },
+        "student_uid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Student Firebase Auth UID if linked."
+        },
+        "student_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Snapshot of student full name."
+        },
+        "university_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Snapshot of student university number."
+        },
+        "major": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Major name."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lecture_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Lecture document ID."
+        },
+        "lecture_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Snapshot of lecture title."
+        },
+        "lecture_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Snapshot of lecture date."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["qr", "manual"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "recorded_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Staff UID who recorded the attendance."
+        },
+        "attended_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when attendance was recorded."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "student_id",
+        "student_name",
+        "university_number",
+        "major",
+        "lecture_id",
+        "lecture_title",
+        "lecture_date",
+        "recorded_by",
+        "attended_at"
+      ]
+    },
+    "HeadRequest": {
+      "title": "Head Request",
+      "description": "Application by a user requesting Major Head permissions, subject to admin approval.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Applicant Firebase Auth UID."
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Applicant full name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "description": "Applicant verified email."
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "specialization_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Requested specialization document ID."
+        },
+        "major": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Requested major name."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Approval workflow status."
+        },
+        "is_archived": {
+          "type": "boolean"
+        },
+        "reviewed_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "review_note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archived_by": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "user_id",
+        "full_name",
+        "email",
+        "major",
+        "status",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PlatformSettings": {
+      "title": "Platform Settings",
+      "description": "Central platform configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "platform_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "default_university_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "academic_year": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "semester": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "allow_student_self_signup": {
+          "type": "boolean"
+        },
+        "allow_head_requests": {
+          "type": "boolean"
+        },
+        "banner_notice": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updated_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["platform_name", "allow_student_self_signup", "allow_head_requests", "updated_by", "updated_at"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "Immutable administrative and operational audit log entry.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "target_collection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "target_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "target_label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "university_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "actor_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actor_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actor_email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "actor_role": {
+          "type": "string",
+          "enum": ["admin", "head"]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["action", "target_collection", "actor_uid", "actor_name", "actor_email", "actor_role", "created_at"]
+    }
+  },
+  "firestore": {
+    "/universities/{uniId}": {
+      "schema": { "$ref": "#/entities/University" },
+      "description": "Independent universities managed centrally by admins with soft-archiving."
+    },
+    "/profiles/{uid}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Staff roles (admin and head). Primary admins are strictly protected against role/status modification or deletion."
+    },
+    "/user_devices/{uid}": {
+      "schema": { "$ref": "#/entities/UserDevice" },
+      "description": "Approved single-device binding for every account, resettable only by administrators."
+    },
+    "/student_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/StudentLock" },
+      "description": "Unique university-number lock preventing duplicate student accounts across phones."
+    },
+    "/specializations/{specId}": {
+      "schema": { "$ref": "#/entities/Specialization" },
+      "description": "Academic specializations/majors managed by admins, optionally linked to a university."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Academic departments/sections managed by admins."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Registered students with QR tokens, four core profile fields, and soft-archive metadata."
+    },
+    "/lectures/{lectureId}": {
+      "schema": { "$ref": "#/entities/Lecture" },
+      "description": "Scheduled lectures for QR attendance and reports."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Attendance check-in records keyed by {lectureId}_{studentId}."
+    },
+    "/head_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/HeadRequest" },
+      "description": "Major head role requests reviewed by admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Platform-wide administrative settings."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only audit trail visible only to administrators."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Hodoori Security Specification (`security_spec.md`)
+
+## 1. Data Invariants
+
+1. **Primary Admin Immutability & Privilege Isolation**: Primary system administrator accounts (`omerskills0@gmail.com`, `omerabdelmoniem511@gmail.com`, and `is_primary_admin == true`) cannot have their role revoked, demoted, archived, deactivated, or deleted by any account—including other administrators. No user may self-assign `role: 'admin'` or `role: 'head'` in `profiles/{uid}`.
+2. **Multi-University Central Governance**: Universities (`universities/{uniId}`), specializations (`specializations/{specId}`), departments (`departments/{deptId}`), and platform settings (`settings/{settingId}`) can only be created, modified, deactivated, archived, or restored by verified Administrators.
+3. **Soft-Archiving Over Hard Deletion**: Core entities (`universities`, `specializations`, `departments`, `students`, `lectures`, `attendance`, `head_requests`) disallow hard deletion (`allow delete: if false`) and enforce reversible soft-archiving (`is_archived`, `is_active`, `archived_at`, `archived_by`).
+4. **Immutable Audit Trail (`audit_logs/{logId}`)**: Administrative and staff operations write append-only records with `actor_uid == request.auth.uid` and `created_at == request.time`. Audit logs can only be read by Administrators and can never be updated or deleted (`allow update, delete: if false`).
+5. **Student Registration Minimalism, Immutability & Compatibility**: Self-registered students must write once to `students/{uid}` with `user_id == request.auth.uid`, `created_by == request.auth.uid`, and valid core fields (`full_name`, `university_number`, `major`, `department`, `qr_token`). Students cannot update their own student document or `qr_token` (admin-only update), and may read/list only their own attendance and non-archived lectures scoped strictly to their own `major`. Existing student records (`A`/`B` departments and QR tokens) remain fully compatible.
+6. **Strict Major Head Scoping**: A Major Head (`role == 'head'`, active and not archived) can only read non-archived students, create/read/update/archive lectures, and record/read attendance within their own assigned `major` (`headMajor()`). Disabled or archived Major Heads lose access immediately. Major Heads cannot access other majors, Universities, Specializations, Departments, Settings, Audit Logs, or Head Requests.
+7. **Workflow Integrity (`head_requests`)**: Applicants may only create `head_requests/{uid}` with `user_id == request.auth.uid` and `status == 'pending'`. Only Admins may review, approve, reject, archive, or restore requests.
+8. **Attendance Referential, Deterministic ID & Temporal Integrity**: Attendance records MUST use deterministic ID `{lectureId}_{studentId}` (`attendanceId == incoming().lecture_id + '_' + incoming().student_id`), preventing duplicate check-ins for the same lecture/student. They may only be created by Admins or a Major Head of the lecture's major, must reference an existing non-archived `lecture_id` and `student_id`, and must enforce `attended_at == request.time`. Students can never create or update attendance records. Only Admins may archive/restore attendance entries without altering identity or attendance timestamps.
+9. **Verified Email Gate**: All authenticated writes and private reads require `request.auth != null && request.auth.token.email_verified == true`.
+10. **Single Approved Device Binding (`user_devices/{uid}`)**: Every account (Student, Major Head, Admin) binds once to one cryptographic `device_id`. Once `status == 'active'`, the account owner cannot overwrite `device_id` or unbind the device; only an Admin can set `status = 'reset_required'` or `'blocked'` to authorize device replacement.
+11. **Duplicate Student Account Lock (`student_locks/{lockId}`)**: Self-registered students must atomically create a `student_locks/{lockId}` record (`existsAfter`/`getAfter`) tied to their normalized university number so a second account/phone cannot register a duplicate student record for the same university number.
+
+## 2. The "Dirty Dozen" Adversarial Payloads
+
+1. **Primary Admin Demotion / Deletion**: Secondary admin attempts to update `profiles/{primaryUid}` with `{ role: 'head', is_active: false }` or delete `profiles/{primaryUid}` -> `PERMISSION_DENIED`.
+2. **Self-Assigned Admin (`profiles/{uid}`)**: Authenticated student attempts `setDoc(doc(db, 'profiles', uid), { id: uid, role: 'admin', ... })` -> `PERMISSION_DENIED`.
+3. **Unverified Admin Email Spoof**: User with `email_verified: false` attempts admin read/write -> `PERMISSION_DENIED`.
+4. **Audit Log Tampering**: User or Admin attempts `updateDoc` or `deleteDoc` on `audit_logs/{logId}` -> `PERMISSION_DENIED`.
+5. **Non-Admin Reading Audit Logs**: Major Head or Student attempts `getDocs(collection(db, 'audit_logs'))` -> `PERMISSION_DENIED`.
+6. **Disabled Major Head Access**: Head whose `profiles/{uid}.is_active == false` or `is_archived == true` attempts to read students or record attendance -> `PERMISSION_DENIED`.
+7. **Cross-Major Head Read/Write**: Major Head for `'علوم الحاسوب'` attempts to list students or create a lecture for `'نظم المعلومات'` -> `PERMISSION_DENIED`.
+8. **Hard Deletion Attempt**: User or Admin attempts `deleteDoc(doc(db, 'students', studentId))` or `deleteDoc(doc(db, 'universities', uniId))` -> `PERMISSION_DENIED`.
+9. **Self-Approved Head Request (`head_requests/{uid}`)**: Applicant creates `head_requests/{uid}` with `status: 'approved'` or updates `status` -> `PERMISSION_DENIED`.
+10. **Cross-Student Impersonation / Duplicate University Number**: Student A writes to `students/{studentB_uid}`, injects `role: 'admin'`, or reuses an existing `student_locks/{lockId}` -> `PERMISSION_DENIED`.
+11. **Student Self-Marking / Duplicate Attendance**: Student creates `attendance/{id}`, or Head attempts duplicate attendance with a random doc ID (`!= {lectureId}_{studentId}`) -> `PERMISSION_DENIED`.
+12. **Client Self-Unbinding Device (`user_devices/{uid}`)**: User attempts to overwrite `user_devices/{uid}.device_id` while `status == 'active'` without Admin setting `reset_required` -> `PERMISSION_DENIED`.
