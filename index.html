@@ -2273,7 +2273,7 @@ function setPage(name) {
   if (page) page.classList.remove('hidden');
   document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
   if (name === 'universities') loadUniversities();
-  if (name === 'specializations') loadSpecializations();
+  if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
   if (name === 'heads') { loadHeadRequests(); loadStaffProfiles(); }
