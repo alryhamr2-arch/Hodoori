@@ -143,6 +143,7 @@ service cloud.firestore {
         get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id is string &&
         data.university_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id &&
         data.specialization_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id &&
+        ('major' in data) && data.major is string &&
         data.major == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major;
     }
 
@@ -152,6 +153,8 @@ service cloud.firestore {
         data.university_id == myProfile().university_id &&
         data.specialization_id is string &&
         data.specialization_id == myProfile().specialization_id &&
+        ('major' in data) &&
+        data.major is string &&
         data.major == headMajor();
     }
 
