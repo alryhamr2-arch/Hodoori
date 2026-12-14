@@ -4016,10 +4016,10 @@ async function studentSignup(e) {
   setSavedIntent('student');
   const fullName = $('signupStudentName').value.trim().slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const universityName = $('signupStudentUniversityName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
-  const collegeName = $('signupStudentCollegeName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
-  const major = $('signupStudentMajor').value.trim().replace(/\\s+/g, ' ').slice(0, 120);
-  const batchName = $('signupStudentBatch').value.trim().replace(/\\s+/g, ' ').slice(0, 40);
+  const universityName = $('signupStudentUniversityName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const collegeName = $('signupStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
 
@@ -4057,10 +4057,10 @@ async function completeStudentProfile(e) {
   if (!user) return;
   const fullName = $('completeStudentName').value.trim().slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
-  const universityName = $('completeStudentUniversityName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
-  const collegeName = $('completeStudentCollegeName').value.trim().replace(/\\s+/g, ' ').slice(0, 140);
-  const major = $('completeStudentMajor').value.trim().replace(/\\s+/g, ' ').slice(0, 120);
-  const batchName = $('completeStudentBatch').value.trim().replace(/\\s+/g, ' ').slice(0, 40);
+  const universityName = $('completeStudentUniversityName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const collegeName = $('completeStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
+  const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
 
   if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
     notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
