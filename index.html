@@ -2131,7 +2131,7 @@ async function testConnection() {
 
 async function initDb() {
   try {
-    const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+    const res = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('تعذر تحميل ملف إعدادات Firebase');
     const cfg = await res.json();
     app = initializeApp(cfg);
