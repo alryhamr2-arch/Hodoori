@@ -87,12 +87,29 @@ service cloud.firestore {
         get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.is_archived == false;
     }
 
+    // Scoped head check avoids re-running the full role validator in every
+    // collection rule while still binding the head to an active university
+    // and an active specialization owned by that university.
     function isHeadScoped(data) {
-      return isHead() &&
-        data.university_id is string &&
+      return isVerifiedUser() &&
+        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
+        hasProfile() &&
+        myProfile().role == 'head' &&
+        isEnabled(myProfile()) &&
+        isNotArchived(myProfile()) &&
+        myProfile().major is string &&
+        myProfile().university_id is string &&
+        myProfile().specialization_id is string &&
         data.university_id == myProfile().university_id &&
-        data.specialization_id is string &&
-        data.specialization_id == myProfile().specialization_id;
+        data.specialization_id == myProfile().specialization_id &&
+        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.name == myProfile().major &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.is_archived == false;
     }
 
     function isUniversityAdmin() {
