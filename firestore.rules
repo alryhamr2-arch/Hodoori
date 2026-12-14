@@ -165,6 +165,7 @@ service cloud.firestore {
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
@@ -633,12 +634,12 @@ service cloud.firestore {
       allow get: if isValidId(studentId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && resource != null && existing().major == headMajor() && isNotArchived(existing())) ||
+        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id && existing().major == headMajor() && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
-        (isHead() && existing().major == headMajor()) ||
+        (isHead() && existing().university_id == myProfile().university_id && existing().specialization_id == myProfile().specialization_id && existing().major == headMajor()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
         isVerifiedUser() &&
@@ -685,7 +686,7 @@ service cloud.firestore {
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'user_id', 'full_name', 'university_number', 'major', 'department',
+          'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]);
