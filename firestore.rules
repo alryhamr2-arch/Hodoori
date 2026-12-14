@@ -113,6 +113,9 @@ service cloud.firestore {
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('major' in data) || (data.major is string && data.major.size() <= 120)) &&
         (!('is_active' in data) || data.is_active is bool) &&
@@ -167,17 +170,17 @@ service cloud.firestore {
     }
 
     function isValidStudent(data) {
-      return data.keys().hasAll(['full_name', 'university_number', 'major', 'department', 'qr_token', 'created_by', 'created_at', 'updated_at']) &&
+      return data.keys().hasAll(['full_name', 'university_number', 'major', 'qr_token', 'created_by', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'user_id', 'full_name', 'university_number', 'major', 'department',
-          'university_id', 'university_name', 'qr_token', 'lock_id',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
           'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         (!('user_id' in data) || (data.user_id is string && data.user_id.size() <= 128)) &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
-        data.department is string && data.department.size() >= 1 && data.department.size() <= 120 &&
+        (!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         data.qr_token is string && data.qr_token.size() >= 8 && data.qr_token.size() <= 128 && data.qr_token.matches('^[a-zA-Z0-9_\\-]+$') &&
@@ -345,8 +348,8 @@ service cloud.firestore {
 
     // Universities (multi-university central management)
     match /universities/{uniId} {
-      allow get: if isValidId(uniId) && (isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false));
-      allow list: if isAdmin() || (isVerifiedUser() && existing().is_active == true);
+      allow get: if isValidId(uniId) && (isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false));
+      allow list: if isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(uniId) &&
         isAdmin() &&
         isValidUniversity(incoming()) &&
@@ -365,8 +368,8 @@ service cloud.firestore {
 
     // Colleges: central administration only until tenant-manager authorization is implemented and tested.
     match /colleges/{collegeId} {
-      allow get: if isValidId(collegeId) && (isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false));
-      allow list: if isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false);
+      allow get: if isValidId(collegeId) && (isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false));
+      allow list: if isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(collegeId) &&
         isAdmin() &&
         incoming().keys().hasAll([
@@ -474,8 +477,8 @@ service cloud.firestore {
 
     // Academic specializations
     match /specializations/{specId} {
-      allow get: if isValidId(specId) && (isAdmin() || (isVerifiedUser() && existing().is_active == true && isNotArchived(existing())));
-      allow list: if isAdmin() || (isVerifiedUser() && existing().is_active == true);
+      allow get: if isValidId(specId) && (isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false));
+      allow list: if isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(specId) &&
         isAdmin() &&
         isValidSpecialization(incoming()) &&
@@ -543,7 +546,20 @@ service cloud.firestore {
         isValidStudent(incoming()) &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time &&
-        incoming().updated_at == request.time && (
+        incoming().updated_at == request.time &&
+        incoming().keys().hasAll(['university_id', 'college_id', 'specialization_id']) &&
+        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false && (
           isAdmin() ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
@@ -563,7 +579,7 @@ service cloud.firestore {
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'user_id', 'full_name', 'university_number', 'major', 'department',
-          'university_id', 'university_name', 'qr_token',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]);
       allow delete: if false;
