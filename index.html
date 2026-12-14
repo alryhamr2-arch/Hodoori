@@ -474,6 +474,210 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
   .card{box-shadow:none;border:0}
   .print-only{display:block!important}
 }
+
+
+/* HODOORI PLATFORM IDENTITY — visual layer only; no application logic changed */
+:root{
+  --green:#126448;
+  --deep:#0b3d31;
+  --mint:#e8f4ed;
+  --pale:#f5f8f6;
+  --ink:#172f28;
+  --muted:#718078;
+  --line:#e1eae5;
+  --surface:#ffffff;
+  --shadow:0 12px 34px rgba(16,58,43,.075);
+  --radius:22px;
+}
+body{
+  color:var(--ink);
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(204,231,215,.45),transparent 34rem),
+    linear-gradient(180deg,#f4f8f5 0,#f8faf8 420px,#f4f7f5 100%);
+}
+.top{
+  padding:22px 20px 28px;
+  border-radius:0 0 34px 34px;
+  background:linear-gradient(118deg,#092f29 0%,#10543f 52%,#197653 100%);
+  box-shadow:0 18px 42px rgba(9,55,40,.2);
+}
+.logo,.welcome-emblem{background:linear-gradient(145deg,#0f6547,#23845c)}
+.wrap{width:min(100%,1180px);padding:22px 18px 42px}
+.card,.portal-gateway-card{
+  border:1px solid rgba(218,232,223,.95);
+  border-radius:23px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 10px 30px rgba(17,62,44,.055);
+}
+.card{padding:22px;margin:16px 0}
+.card h2{color:#173e30;font-size:18px;letter-spacing:-.2px}
+.card h3{color:#235b42}
+.notice{border-radius:16px;box-shadow:none}
+.btn{
+  min-height:46px;border-radius:14px;
+  background:linear-gradient(135deg,#105a40,#1b8058);
+  box-shadow:0 7px 16px rgba(16,90,64,.15);
+}
+.btn.secondary{background:#eaf4ed;color:#14583e;border:1px solid #d5e8dc;box-shadow:none}
+.btn.light{background:#f5f8f6;color:#40584b;border:1px solid #e3ebe6;box-shadow:none}
+.field input,.field select,.field textarea{
+  border-color:#dce8e0;border-radius:14px;background:#fbfdfb;min-height:48px;
+}
+.field label{color:#3e5e4c;font-size:12px}
+.pill{border-radius:30px;background:#eaf4ed;color:#15583e;border-color:#d7e9dd}
+.welcome-view{width:min(100%,1080px);margin:30px auto 20px}
+.welcome-panel{
+  min-height:470px;border:1px solid #dce9e1;border-radius:32px;
+  box-shadow:0 24px 64px rgba(12,58,40,.11);
+}
+.welcome-copy{
+  padding:52px 46px;
+  background:
+    radial-gradient(circle at 12% 14%,rgba(44,143,96,.16),transparent 38%),
+    linear-gradient(145deg,#f4faf6 0%,#e9f4ed 100%);
+}
+.welcome-eyebrow{border-color:#d5e8dc;color:#205d42;padding:8px 14px}
+.welcome-emblem{
+  width:90px;height:90px;border-radius:28px;
+  box-shadow:0 16px 30px rgba(18,100,72,.24);
+}
+.welcome-copy h2{font-size:35px;line-height:1.35;color:#153b2d}
+.welcome-copy h2 span{color:#14734e}
+.welcome-description{font-size:14px;line-height:2;color:#687b70}
+.welcome-features{color:#426e55;font-size:12px}
+.welcome-choice{padding:42px 38px}
+.welcome-choice-heading{margin-bottom:22px}
+.welcome-choice-heading strong{font-size:20px;color:#173e30}
+.welcome-role{
+  min-height:98px;padding:17px 18px;border-radius:20px;
+  border-color:#e1ebe5;box-shadow:0 4px 12px rgba(21,65,45,.025);
+}
+.welcome-role:hover{transform:translateY(-3px);border-color:#a9cfb8;box-shadow:0 14px 28px rgba(20,65,42,.09)}
+.role-symbol{width:56px;height:56px;flex-basis:56px;border-radius:17px;background:#e8f4ec;color:#146547}
+.role-copy strong{font-size:15px;color:#1b4030}
+.role-copy small{font-size:11px;line-height:1.7;color:#718078}
+.welcome-security{color:#64806e;margin-top:18px}
+.welcome-bottom-bar{margin-top:16px}
+.welcome-msg-trigger{
+  width:100%;border:1px solid #dfeae3;border-radius:18px;background:#fff;
+  box-shadow:0 8px 22px rgba(17,62,44,.045);padding:15px 18px;
+}
+.portal-gateway-card{padding:24px;margin-top:18px}
+.gateway-topbar{margin-bottom:20px}
+.auth-tabs{padding:5px;border-radius:15px;background:#f0f6f2}
+.auth-tab-btn{border-radius:11px}
+.staff-header-card{
+  padding:23px;border-radius:24px;
+  background:linear-gradient(135deg,#fff 0%,#f4faf6 100%);
+  border-color:#dce9e1;
+}
+.staff-avatar{
+  width:58px;height:58px;border-radius:19px;
+  background:linear-gradient(145deg,#105b40,#25835d);
+  box-shadow:0 9px 20px rgba(16,91,64,.18);
+}
+.staff-identity h2{font-size:19px;color:#183e2e}
+.statgrid{gap:11px}
+.stat{
+  min-height:100px;padding:15px 12px;border:1px solid #e0ebe4;border-radius:18px;
+  background:linear-gradient(145deg,#fff 0%,#f3f9f5 100%);
+  box-shadow:0 5px 15px rgba(17,62,44,.035);
+}
+.stat b{font-size:27px;color:#155f43}
+.stat small{font-size:11px;color:#718078}
+.nav{
+  display:flex;gap:8px;padding:9px;margin:16px 0 20px;
+  border:1px solid #e0eae4;border-radius:19px;background:rgba(255,255,255,.94);
+  box-shadow:0 8px 24px rgba(17,62,44,.055);
+}
+.nav button{
+  flex:1 0 92px;min-height:68px;border:1px solid transparent;border-radius:14px;
+  background:transparent;color:#607269;font-weight:800;font-size:11px;
+  transition:background .16s,border-color .16s,color .16s,transform .16s;
+}
+.nav button span{display:block;font-size:19px;margin-bottom:3px}
+.nav button.active{
+  color:#105b40;background:#eaf4ed;border-color:#d6e9dc;
+  box-shadow:inset 0 0 0 1px rgba(18,100,72,.025);
+}
+.nav button:active{transform:scale(.98)}
+.dashboard-hero{
+  position:relative;overflow:hidden;padding:28px 30px;border-radius:25px;
+  color:#fff;background:linear-gradient(118deg,#0a3d30 0%,#105a40 56%,#1a7954 100%);
+  box-shadow:0 16px 34px rgba(10,65,44,.16);
+}
+.dashboard-hero:after{
+  content:"";position:absolute;width:250px;height:250px;left:-65px;top:-135px;
+  border:1px solid rgba(255,255,255,.14);border-radius:50%;
+  box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);
+}
+.dashboard-hero-copy,.dashboard-hero-mark{position:relative;z-index:1}
+.dashboard-kicker{color:#c4e6d1;font-size:11px;font-weight:800}
+.dashboard-hero h2{color:#fff!important;font-size:24px;line-height:1.5;margin:7px 0}
+.dashboard-hero p{max-width:650px;color:#d8ebe0;font-size:12px;line-height:1.9;margin:0}
+.dashboard-hero-mark{
+  width:64px;height:64px;border:1px solid rgba(255,255,255,.2);
+  border-radius:21px;background:rgba(255,255,255,.12);color:#fff;
+  display:grid;place-items:center;font-size:29px;
+}
+.dashboard-shortcuts{gap:12px;margin:16px 0}
+.shortcut-card{
+  position:relative;min-height:135px;padding:17px;border:1px solid #e0eae4;
+  border-radius:19px;background:#fff;color:#244636;text-align:right;
+  box-shadow:0 6px 18px rgba(17,62,44,.04);
+  transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+.shortcut-card:hover{transform:translateY(-3px);border-color:#b9d8c4;box-shadow:0 14px 26px rgba(17,62,44,.08)}
+.shortcut-primary{background:linear-gradient(145deg,#edf7f0,#fff);border-color:#d3e8da}
+.shortcut-icon{
+  display:grid;place-items:center;width:39px;height:39px;margin-bottom:10px;
+  border-radius:13px;background:#e7f3eb;color:#176547;font-size:20px;
+}
+.shortcut-title{display:block;font-size:13px;font-weight:900;color:#1c4934}
+.shortcut-note{display:block;margin-top:4px;font-size:10px;color:#7a8980;line-height:1.6}
+.shortcut-arrow{position:absolute;left:14px;bottom:14px;color:#6c9a7c}
+.tablewrap{border-color:#e1eae4;border-radius:17px}
+th{background:#eff6f1;color:#315d43}
+td{color:#334b3d}
+.scanarea{border-color:#c6dfcf;border-radius:18px;background:#f5faf6}
+.footer{color:#87968d;padding:28px 12px}
+#studentPortal .card{border-radius:23px}
+#studentPortal #studentMainCard,#studentPortal #studentHistoryCard{box-shadow:0 12px 30px rgba(17,62,44,.06)}
+@media(max-width:700px){
+  .welcome-view{margin:15px auto}
+  .welcome-panel{border-radius:25px}
+  .welcome-copy{padding:30px 20px 24px}
+  .welcome-copy h2{font-size:27px}
+  .welcome-emblem{width:72px;height:72px;border-radius:22px;margin:17px 0 13px}
+  .welcome-choice{padding:24px 17px}
+  .welcome-role{min-height:86px;padding:13px}
+  .role-symbol{width:48px;height:48px;flex-basis:48px}
+  .wrap{padding:14px 11px 30px}
+  .card{padding:17px;margin:12px 0;border-radius:19px}
+  .staff-header-card{padding:17px}
+  .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav{
+    position:sticky;top:5px;z-index:30;overflow-x:auto;overscroll-behavior-x:contain;
+    scrollbar-width:thin;scroll-snap-type:x proximity;
+  }
+  .nav button{flex:0 0 88px;scroll-snap-align:start;min-height:64px}
+  .dashboard-hero{padding:22px 19px;border-radius:21px}
+  .dashboard-hero h2{font-size:20px}
+  .dashboard-hero-mark{width:49px;height:49px;border-radius:16px;font-size:22px}
+  .shortcut-card{min-height:120px;padding:14px}
+}
+@media(max-width:420px){
+  .welcome-copy h2{font-size:24px}
+  .welcome-description{font-size:12px}
+  .welcome-choice-heading strong{font-size:17px}
+  .staff-top-row{align-items:flex-start;gap:10px}
+  .staff-controls{max-width:48%}
+  .stat{min-height:88px;padding:12px 9px}
+  .stat b{font-size:23px}
+  .nav{margin:12px 0 16px;padding:7px}
+  .nav button{flex-basis:80px;font-size:10px}
+}
+
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
