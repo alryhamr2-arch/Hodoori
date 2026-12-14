@@ -746,6 +746,7 @@ service cloud.firestore {
       allow get: if isValidId(attendanceId) && (
         isAdmin() ||
         universityTenantMatches(resource.data) ||
+        (isHead() && resource == null) ||
         (isHeadScoped(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && resource != null && existing().student_uid == request.auth.uid && isNotArchived(existing()))
       );
