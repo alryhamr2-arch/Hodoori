@@ -362,6 +362,77 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Colleges: central administration only until tenant-manager authorization is implemented and tested.
+    match /colleges/{collegeId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(collegeId) &&
+        isAdmin() &&
+        incoming().keys().hasAll([
+          'university_id', 'university_name', 'name', 'is_active', 'is_archived',
+          'created_by', 'created_at', 'updated_at'
+        ]) &&
+        incoming().keys().hasOnly([
+          'university_id', 'university_name', 'name', 'code', 'description',
+          'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at',
+          'archived_at', 'archived_by'
+        ]) &&
+        incoming().university_id is string &&
+        isValidId(incoming().university_id) &&
+        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+        incoming().university_name is string &&
+        incoming().university_name.size() >= 1 &&
+        incoming().university_name.size() <= 140 &&
+        incoming().name is string &&
+        incoming().name.size() >= 1 &&
+        incoming().name.size() <= 140 &&
+        (!('code' in incoming()) || (incoming().code is string && incoming().code.size() <= 30)) &&
+        (!('description' in incoming()) || (incoming().description is string && incoming().description.size() <= 300)) &&
+        incoming().is_active is bool &&
+        incoming().is_archived is bool &&
+        incoming().created_by == request.auth.uid &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(collegeId) &&
+        isAdmin() &&
+        incoming().keys().hasAll([
+          'university_id', 'university_name', 'name', 'is_active', 'is_archived',
+          'created_by', 'created_at', 'updated_at'
+        ]) &&
+        incoming().keys().hasOnly([
+          'university_id', 'university_name', 'name', 'code', 'description',
+          'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at',
+          'archived_at', 'archived_by'
+        ]) &&
+        incoming().university_id is string &&
+        isValidId(incoming().university_id) &&
+        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+        incoming().university_name is string &&
+        incoming().university_name.size() >= 1 &&
+        incoming().university_name.size() <= 140 &&
+        incoming().name is string &&
+        incoming().name.size() >= 1 &&
+        incoming().name.size() <= 140 &&
+        (!('code' in incoming()) || (incoming().code is string && incoming().code.size() <= 30)) &&
+        (!('description' in incoming()) || (incoming().description is string && incoming().description.size() <= 300)) &&
+        incoming().is_active is bool &&
+        incoming().is_archived is bool &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'university_id', 'university_name', 'name', 'code', 'description',
+          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+        ]) &&
+        (!('archived_at' in incoming()) || incoming().archived_at == null || incoming().archived_at is timestamp) &&
+        (!('archived_by' in incoming()) || incoming().archived_by == null ||
+          (incoming().archived_by is string && incoming().archived_by.size() <= 128));
+      allow delete: if false;
+    }
+
     // Staff profiles (PII isolated; primary admin accounts strictly protected from modification/revocation/deletion)
     match /profiles/{uid} {
       allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
