@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "حضوري | نظام الحضور الجامعي",
+  "short_name": "حضوري",
+  "description": "منصة جامعية لإدارة الطلاب والمحاضرات والحضور والتقارير",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5faf7",
+  "theme_color": "#167447",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
