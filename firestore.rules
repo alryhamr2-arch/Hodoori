@@ -68,6 +68,7 @@ service cloud.firestore {
 
     function isHead() {
       return isVerifiedUser() &&
+        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
         myProfile().role == 'head' &&
         isEnabled(myProfile()) &&
