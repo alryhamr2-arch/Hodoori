@@ -1540,7 +1540,7 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
-const BOOTSTRAP_ADMIN_EMAILS = ['omerskills0@gmail.com', 'omerabdelmoniem511@gmail.com'];
+const BOOTSTRAP_ADMIN_EMAILS = ['omerabdelmoniem511@gmail.com'];
 const INSTITUTIONAL_TITLE = 'وزارة التربية والتعليم العالي';
 const PENDING_STUDENT_KEY = 'hodoori_pending_student_v1';
 const PENDING_HEAD_KEY = 'hodoori_pending_head_v1';
@@ -1717,7 +1717,8 @@ function isPrimaryAdminEmail(email) {
 }
 
 function isProtectedAdmin(prof) {
-  return isPrimaryAdminEmail(prof?.email) || prof?.is_primary_admin === true;
+  const email = String(prof?.email || '').trim().toLowerCase();
+  return isPrimaryAdminEmail(email) || (prof?.is_primary_admin === true && email !== 'omerskills0@gmail.com');
 }
 
 function selectedUniFilter() {
@@ -2660,7 +2661,7 @@ async function afterLogin(passedUser = null) {
     await loadSettings();
 
     // 1. Verified Admin -> Admin Dashboard Portal ONLY
-    if (staffProfile?.role === 'admin') {
+    if (staffProfile?.role === 'admin' && userEmail !== 'omerskills0@gmail.com') {
       if (!isBootstrapAdmin && !isActiveRecord(staffProfile)) {
         notify('تم تعطيل أو أرشفة صلاحيات هذا الحساب. تواصل مع مدير النظام الرئيسي.', 'error');
         await signOut(auth);

@@ -30,13 +30,13 @@ service cloud.firestore {
     function isBootstrappedAdmin() {
       return isVerifiedUser() &&
         request.auth.token.email is string &&
-        request.auth.token.email.lower() in ['omerskills0@gmail.com', 'omerabdelmoniem511@gmail.com'];
+        request.auth.token.email.lower() == 'omerabdelmoniem511@gmail.com';
     }
 
     function isProtectedAdminData(data) {
-      return (data.email is string &&
-          data.email.lower() in ['omerskills0@gmail.com', 'omerabdelmoniem511@gmail.com']) ||
-        ('is_primary_admin' in data && data.is_primary_admin == true);
+      return (data.email is string && data.email.lower() == 'omerabdelmoniem511@gmail.com') ||
+        ('is_primary_admin' in data && data.is_primary_admin == true &&
+          !(data.email is string && data.email.lower() == 'omerskills0@gmail.com'));
     }
 
     function hasProfile() {
@@ -58,6 +58,7 @@ service cloud.firestore {
     function isAdmin() {
       return isBootstrappedAdmin() || (
         isVerifiedUser() &&
+        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
         myProfile().role == 'admin' &&
         isEnabled(myProfile()) &&
