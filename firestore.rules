@@ -224,7 +224,7 @@ service cloud.firestore {
     function isValidStudent(data) {
       return data.keys().hasAll(['full_name', 'university_number', 'major', 'qr_token', 'created_by', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
-          'user_id', 'full_name', 'university_number', 'major', 'department',
+          'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
           'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -233,6 +233,7 @@ service cloud.firestore {
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
+        (!('batch' in data) || (data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         data.qr_token is string && data.qr_token.size() >= 8 && data.qr_token.size() <= 128 && data.qr_token.matches('^[a-zA-Z0-9_\\-]+$') &&
@@ -645,22 +646,30 @@ service cloud.firestore {
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
-        incoming().keys().hasAll(['university_id', 'college_id', 'specialization_id']) &&
-        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false && (
-          isAdmin() ||
+        (
+          (isAdmin() &&
+           incoming().keys().hasAll(['university_id', 'college_id', 'specialization_id']) &&
+           exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+           get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+           exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+           exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
+           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
+           incoming().keys().hasAll(['university_name', 'college_name', 'batch']) &&
+           !('university_id' in incoming()) &&
+           !('college_id' in incoming()) &&
+           !('specialization_id' in incoming()) &&
+           incoming().university_name is string && incoming().university_name.size() >= 2 &&
+           incoming().college_name is string && incoming().college_name.size() >= 2 &&
+           incoming().batch is string && incoming().batch.size() >= 1 &&
            'lock_id' in incoming() &&
            isValidId(incoming().lock_id) &&
            existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
