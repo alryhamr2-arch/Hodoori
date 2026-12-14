@@ -4365,6 +4365,7 @@ async function loadUniversities() {
     syncSpecializationCollegeSelect(false);
     syncSpecializationCollegeSelect(true);
     renderUniversities();
+    renderUniversityManagerRequests();
     updateDashboardStats();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.LIST, 'universities'); }
@@ -5309,8 +5310,9 @@ async function loadUniversityManagerRequests() {
 function renderUniversityManagerRequests() {
   const pending = universityManagerRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const renderRows = rows => rows.length ? rows.map(r => `<div class="item">
-    <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small></div>
-    <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد الطلب</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
+    <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
+    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">اختر الجامعة</option>${universities.filter(u => isActiveRecord(u)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></div>` : ''}</div>
+    <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد وربط الحساب</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
   </div>`).join('') : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
   if ($('universityManagerRequestsList')) $('universityManagerRequestsList').innerHTML = renderRows(pending);
   if ($('universityManagerRequestsPageList')) $('universityManagerRequestsPageList').innerHTML = renderRows(universityManagerRequests.filter(r => !isArchived(r)));
@@ -5321,16 +5323,47 @@ async function reviewUniversityManagerRequest(id, status) {
   const req = universityManagerRequests.find(r => r.id === id);
   if (!req || req.status !== 'pending') return;
   try {
-    await updateDoc(doc(db, 'university_manager_requests', id), {
+    const batch = writeBatch(db);
+    if (status === 'approved') {
+      const universityId = $('manager-university-' + id)?.value || '';
+      const university = universities.find(u => u.id === universityId && isActiveRecord(u));
+      if (!university) {
+        notify('اختر جامعة معتمدة ونشطة أولاً حتى يتم ربط حساب المدير بها.', 'error');
+        return;
+      }
+      const profileRef = doc(db, 'profiles', req.user_id);
+      const existingProfile = await getDoc(profileRef);
+      if (existingProfile.exists()) {
+        notify('يوجد ملف صلاحيات مسبق لهذا الحساب. راجعه يدوياً قبل اعتماد الطلب لتجنب تغيير دور قائم.', 'error');
+        return;
+      }
+      batch.set(profileRef, {
+        id: req.user_id,
+        full_name: String(req.full_name || '').slice(0, 120),
+        email: String(req.email || '').slice(0, 150),
+        role: 'university_admin',
+        is_primary_admin: false,
+        university_id: university.id,
+        university_name: university.name,
+        specialization_id: '',
+        major: '',
+        is_active: true,
+        is_archived: false,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp()
+      });
+    }
+    batch.update(doc(db, 'university_manager_requests', id), {
       status, reviewed_by: profile.id, updated_at: serverTimestamp()
     });
+    await batch.commit();
     await writeAuditLog(status === 'approved' ? 'approve_university_manager_request' : 'reject_university_manager_request',
       'university_manager_requests', id, req.full_name,
-      `${status === 'approved' ? 'اعتماد' : 'رفض'} طلب مدير جامعة: ${req.university_name}`);
+      `${status === 'approved' ? 'اعتماد وربط' : 'رفض'} طلب مدير جامعة: ${req.university_name}`);
     notify(status === 'approved'
-      ? 'تم اعتماد الطلب. الخطوة التالية: افتح إدارة الطاقم، عيّن الحساب مدير جامعة، واربطه بالجامعة المعتمدة.'
+      ? 'تم اعتماد الحساب وإنشاء صلاحية مدير الجامعة وربطه بالجامعة المختارة.'
       : 'تم رفض طلب مدير الجامعة.', 'good');
-    await Promise.all([loadUniversityManagerRequests(), loadAuditLogs()]);
+    await Promise.all([loadUniversityManagerRequests(), loadStaffProfiles(), loadAuditLogs()]);
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `university_manager_requests/${id}`); }
     catch (e) { notify('تعذر تحديث الطلب: ' + friendlyError(e), 'error'); }
