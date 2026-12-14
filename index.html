@@ -1068,6 +1068,53 @@ th{background:#eaf3ee;color:#214e3e}
     </section>
   </template>
 
+  <!-- ==================== PORTAL: UNIVERSITY ADMIN (TENANT-ISOLATED FOUNDATION) ==================== -->
+  <template id="tpl-university-admin-portal">
+    <section id="universityAdminPortal">
+      <div class="card staff-header-card">
+        <div class="staff-top-row">
+          <div class="staff-identity">
+            <div class="staff-avatar">🏛️</div>
+            <div>
+              <div class="muted">بوابة الإدارة الجامعية المستقلة</div>
+              <h2 id="uniAdminProfileName" style="margin:0">مدير الجامعة</h2>
+              <div class="actions" style="margin-top:5px">
+                <span class="pill shield">مدير جامعة معتمد</span>
+                <span class="pill neutral" id="uniAdminUniversityBadge">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="staff-controls no-print">
+            <button class="btn light small" type="button" data-action="logout">تسجيل الخروج</button>
+          </div>
+        </div>
+        <div class="dashboard-hero" style="margin-top:18px">
+          <div class="dashboard-hero-copy">
+            <span class="dashboard-kicker">الإدارة الجامعية</span>
+            <h2>مساحة جامعتك المستقلة</h2>
+            <p id="uniAdminWelcomeText">إدارة بيانات الجامعة ضمن نطاقها المعتمد فقط.</p>
+          </div>
+          <div class="dashboard-hero-mark" aria-hidden="true">🏛️</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="text-align:center"><div style="font-size:27px">🏢</div><strong>الكليات</strong><p class="muted">إدارة كليات الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
+        <div class="card" style="text-align:center"><div style="font-size:27px">🎓</div><strong>التخصصات</strong><p class="muted">البرامج الأكاديمية</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
+        <div class="card" style="text-align:center"><div style="font-size:27px">👥</div><strong>رؤساء التخصصات</strong><p class="muted">إدارة مسؤولي التخصص</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
+        <div class="card" style="text-align:center"><div style="font-size:27px">🧑‍🎓</div><strong>الطلاب</strong><p class="muted">سجلات طلاب الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
+        <div class="card" style="text-align:center"><div style="font-size:27px">📊</div><strong>التقارير</strong><p class="muted">إحصاءات الجامعة</p><span class="pill warn">قيد ربط الصلاحيات</span></div>
+        <div class="card" style="text-align:center"><div style="font-size:27px">🛡️</div><strong>نطاق الصلاحيات</strong><p class="muted">عزل بيانات الجامعات</p><span class="pill shield">حماية قبل التفعيل</span></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><h2>حالة تفعيل بوابة الجامعة</h2><span class="pill warn">مرحلة الحماية</span></div>
+        <p class="notice warn">تم التحقق من تعيينك مديراً لهذه الجامعة، وفتحت لك هذه المساحة المستقلة. لم نفعّل بعد قراءة أو تعديل بيانات الكليات والطلاب أو غيرها؛ لأن قواعد Firestore الحالية لا تمنح مدير الجامعة صلاحيات محصورة بجامعته حتى الآن. سيظل المحتوى محجوباً إلى أن يكتمل العزل الأمني على مستوى قاعدة البيانات، وليس الواجهة فقط.</p>
+        <p class="hint">لا يمكنك من هذه البوابة اعتماد جامعات أو تغيير صلاحيات مدير المنصة أو الاطلاع على بيانات جامعة أخرى.</p>
+      </div>
+    </section>
+  </template>
+
   <!-- ==================== PORTAL 2: STANDALONE MAJOR HEAD PORTAL ==================== -->
   <template id="tpl-head-portal">
   <section id="headPortal">
@@ -2314,7 +2361,8 @@ function mountPortalTemplate(templateId, portalKey) {
   if (!mount || !tpl) return false;
   if (portalKey === 'admin' && !roleIsAdmin()) return false;
   if (portalKey === 'head' && !roleIsHead()) return false;
-  if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || roleIsHead() || !studentRecord)) return false;
+  if (portalKey === 'university' && !roleIsUniversityAdmin()) return false;
+  if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || roleIsHead() || roleIsUniversityAdmin() || !studentRecord)) return false;
 
   $('loginView')?.classList.add('hidden');
   mount.innerHTML = '';
@@ -2353,6 +2401,9 @@ async function returnToOwnPortal() {
       await loadHeadPortalData();
       setHeadPage('dashboard');
     }
+  } else if (authorizedPortal === 'university_admin' && roleIsUniversityAdmin()) {
+    setRouteHash('university');
+    if (mountPortalTemplate('tpl-university-admin-portal', 'university')) applyUniversityAdminPortal();
   } else if (authorizedPortal === 'student' && studentRecord) {
     setRouteHash('student');
     renderStudentPortal(studentRecord);
@@ -2379,6 +2430,10 @@ function handleRouteNavigation() {
 
   if (requested === 'admin' && authorizedPortal !== 'admin') {
     showUnauthorizedAccess('تم رفض الوصول: هذا الحساب لا يملك صلاحية الدخول إلى بوابة مدير النظام.', true);
+    return;
+  }
+  if (requested === 'university' && authorizedPortal !== 'university_admin') {
+    showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الجامعة المعتمد فقط.', true);
     return;
   }
   if (requested === 'head' && authorizedPortal !== 'head' && authorizedPortal !== 'admin' && authorizedPortal !== 'head_applicant') {
@@ -2458,6 +2513,17 @@ function setHeadPage(name) {
   if (name === 'lectures') loadLectures();
   if (name === 'attendance') { fillHeadLectureSelects(); loadHeadLectureAttendance(); }
   if (name === 'reports') fillHeadLectureSelects();
+}
+
+function applyUniversityAdminPortal() {
+  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const name = String(profile?.full_name || 'مدير الجامعة');
+  const universityName = String(profile?.university_name || 'الجامعة المسندة');
+  $('uniAdminProfileName').textContent = name;
+  $('uniAdminUniversityBadge').textContent = universityName;
+  $('uniAdminWelcomeText').textContent = 'مرحباً ' + name + '، هذه المساحة مخصصة لإدارة ' + universityName + ' فقط. ستظهر أدوات الإدارة بعد اكتمال عزل البيانات والصلاحيات.';
+  $('welcomeLine').textContent = 'أهلاً ' + name + ' في بوابة إدارة الجامعة';
+  $('logoutTop')?.classList.remove('hidden');
 }
 
 function applyHeadPortal() {
@@ -3158,10 +3224,14 @@ async function afterLogin(passedUser = null) {
       profile = staffProfile;
       studentRecord = null;
       headRequestRecord = null;
-      authorizedPortal = 'university_admin_pending';
+      authorizedPortal = 'university_admin';
       setSavedIntent('auto');
       setRouteHash('university');
-      showUnauthorizedAccess('تم تعيين حسابك مديراً لهذه الجامعة بنجاح. بوابة إدارة الجامعة قيد استكمال الحماية وربط بيانات الجامعة، لذلك لم يتم فتح أي بيانات أو صلاحيات إدارية بعد.', false);
+      if (mountPortalTemplate('tpl-university-admin-portal', 'university')) {
+        applyUniversityAdminPortal();
+      } else {
+        showUnauthorizedAccess('تعذر فتح بوابة الجامعة. تم إبقاء بيانات الجامعة محمية.', false);
+      }
       return;
     }
 
