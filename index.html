@@ -5099,7 +5099,7 @@ async function loadStudents() {
   try {
     const q = roleIsHead()
       ? query(collection(db, 'students'), where('major', '==', profile.major), limit(300))
-      : query(collection(db, 'students'), limit(400));
+      : query(collection(db, 'students')); // Admin census must include every registered student.
     const snap = await getDocs(q);
     studentsCache = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
