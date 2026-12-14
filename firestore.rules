@@ -77,6 +77,24 @@ service cloud.firestore {
         myProfile().major.size() >= 1;
     }
 
+    function isUniversityAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
+        hasProfile() &&
+        myProfile().role == 'university_admin' &&
+        isEnabled(myProfile()) &&
+        isNotArchived(myProfile()) &&
+        myProfile().university_id is string &&
+        myProfile().university_id.size() >= 1 &&
+        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false;
+    }
+
+    function managesUniversity(universityId) {
+      return isUniversityAdmin() && universityId == myProfile().university_id;
+    }
+
     function headMajor() {
       return myProfile().major;
     }
@@ -109,7 +127,13 @@ service cloud.firestore {
         data.id == uid &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
-        data.role in ['admin', 'head'] &&
+        data.role in ['admin', 'head', 'university_admin'] &&
+        (data.role != 'university_admin' ||
+          (data.university_id is string && data.university_id.size() >= 1 &&
+           data.university_name is string && data.university_name.size() >= 1 &&
+           exists(/databases/$(database)/documents/universities/$(data.university_id)) &&
+           get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_archived == false)) &&
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
