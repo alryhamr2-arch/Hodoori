@@ -3805,7 +3805,7 @@ async function loadStudentHistory(stOrUid) {
     let majorLectures = [];
     if (st?.major) {
       try {
-        const lecSnap = await getDocs(query(collection(db, 'lectures'), where('major', '==', st.major), limit(250)));
+        const lecSnap = await getDocs(query(collection(db, 'lectures'), where('university_id', '==', st.university_id), where('specialization_id', '==', st.specialization_id), limit(250)));
         majorLectures = lecSnap.docs
           .map(d => ({ id: d.id, ...d.data() }))
           .filter(l => !isArchived(l) && (!l.department || !st.department || l.department === st.department));
@@ -6219,7 +6219,10 @@ async function generateReport() {
     const lecture = lectures.find(l => l.id === lectureId);
     if (!lecture) throw new Error('المحاضرة غير موجودة');
 
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('major', '==', lecture.major), limit(500)));
+    const studentsQuery = roleIsHead()
+      ? query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), limit(500))
+      : query(collection(db, 'students'), where('major', '==', lecture.major), limit(500));
+    const studentsSnap = await getDocs(studentsQuery);
     const students = studentsSnap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
