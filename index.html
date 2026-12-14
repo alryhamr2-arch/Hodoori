@@ -2073,21 +2073,26 @@ th{background:#eaf3ee;color:#214e3e}
 
   <div id="welcomeMessageModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
     <div class="modal-card">
-      <div class="modal-head">
-        <h2 id="welcomeModalTitle">رسالة ترحيبية</h2>
-        <button type="button" class="modal-close-x" data-action="close-welcome-modal" aria-label="إغلاق">×</button>
+      <div class="welcome-letter-head">
+        <div class="welcome-letter-mark" aria-hidden="true">✦</div>
+        <div class="welcome-letter-kicker">كلمة ترحيبية</div>
+        <h2 id="welcomeModalTitle">أهلاً بكم في منصة حضوري</h2>
+        <p class="welcome-letter-subtitle">معاً نحو تجربة جامعية أكثر تنظيماً ووضوحاً</p>
+        <button type="button" class="modal-close-x welcome-letter-close" data-action="close-welcome-modal" aria-label="إغلاق">×</button>
       </div>
       <div class="welcome-letter">
-        <p><strong>أبناؤنا وبناتنا الطلبة، السادة رؤساء التخصصات، وإدارة المنصة الموقرون،</strong></p>
-        <p>أهلاً ومرحباً بكم في منصة <strong>حضوري</strong> تحت مظلة <strong>وزارة التربية والتعليم العالي</strong>، المنصة المصممة لتنظيم ومتابعة الحضور والغياب في المحاضرات الجامعية بدقة وموثوقية وسهولة.</p>
-        <p>نعمل معاً على ترسيخ الانضباط الأكاديمي وحماية حقوق الجميع عبر رمز QR ثابت لكل طالب، وبوابات مستقلة لكل دور، وربط كل حساب بجهاز واحد معتمد لضمان النزاهة ومنع التكرار.</p>
-        <p>نتمنى لكم فصلاً دراسياً موفقاً ومليئاً بالنجاح والعطاء العلمي.</p>
+        <p class="welcome-letter-greeting">أبناؤنا الطلاب، رؤساء التخصصات، ومديرو الجامعات؛</p>
+        <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>، المنصة الرقمية التي تجمع أفراد المجتمع الجامعي في مساحة واحدة، وتسهّل تنظيم ومتابعة العملية الأكاديمية.</p>
+        <p>تمنح المنصة كل طالب هوية رقمية ورمز QR خاصاً به، وتتيح للجهات المخوّلة إدارة بيانات الجامعات والكليات والتخصصات، وتسجيل الحضور والغياب، ومتابعة السجلات وإصدار التقارير.</p>
+        <p>رؤيتنا أن نجعل الإجراءات الجامعية أكثر دقة وشفافية، وأن نبني نظاماً موحداً قابلاً للتوسع لخدمة الجامعات السودانية، مع حفظ خصوصية بيانات كل جامعة وتحديد صلاحيات كل مستخدم.</p>
+        <p class="welcome-letter-closing">نشكركم على ثقتكم، ونتمنى لكم تجربة موفقة مليئة بالإنجاز.</p>
         <div class="welcome-signature">
+          <span class="welcome-signature-label">مع خالص التقدير،</span>
           <strong>عمر عبد المنعم محمد</strong>
-          <span>عضو جمعية النخبة بجامعة بحري</span>
+          <span>أمين التدريب والتطوير في جمعية النخبة</span>
         </div>
       </div>
-      <button type="button" class="btn full" data-action="close-welcome-modal" style="margin-top:16px">إغلاق الرسالة</button>
+      <button type="button" class="welcome-letter-action" data-action="close-welcome-modal">ابدأ رحلتك مع حضوري</button>
     </div>
   </div>
 
@@ -7546,6 +7551,32 @@ body{background:linear-gradient(180deg,#f4f8f5 0%,#f8faf8 42%,#f1f6f2 100%)}
 .portal-gateway-card{border-radius:26px;box-shadow:0 18px 48px rgba(12,65,42,.09)}
 @media(max-width:760px){.welcome-view{margin:20px auto 14px}.welcome-panel{grid-template-columns:1fr}.welcome-copy{min-height:unset;padding:34px 25px 30px}.welcome-copy h2{font-size:30px}.welcome-emblem{width:72px;height:72px;margin:17px 0 12px}.welcome-emblem svg{width:43px;height:43px}.welcome-choice{padding:25px 20px}.home-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.home-benefit{min-height:78px;padding:11px 10px}}
 @media(max-width:420px){.top{padding:18px 14px 24px}.brand h1{font-size:22px}.brand small{font-size:10px}.welcome-copy{padding:29px 20px 25px}.welcome-copy h2{font-size:27px}.welcome-choice{padding:22px 15px}.welcome-actions{grid-template-columns:1fr;gap:9px}.welcome-role{min-height:83px;align-items:center;padding:12px}.role-arrow{position:static;margin-right:auto}.home-benefits{grid-template-columns:1fr 1fr}.home-benefit{gap:8px}.home-benefit-icon{flex-basis:34px;width:34px;height:34px}.home-benefit strong{font-size:11px}.home-benefit small{font-size:9.5px}}
+</style>
+
+
+<style id="welcome-letter-redesign">
+/* Dedicated welcome letter redesign */
+#welcomeMessageModal{padding:18px;background:rgba(3,28,18,.72);backdrop-filter:blur(9px)}
+#welcomeMessageModal .modal-card{position:relative;width:min(100%,620px);max-height:90vh;padding:0;overflow:hidden;border:1px solid #d6e9dc;border-radius:28px;background:#fff;box-shadow:0 30px 90px rgba(0,0,0,.3)}
+.welcome-letter-head{position:relative;overflow:hidden;padding:34px 30px 30px;text-align:center;color:#fff;background:radial-gradient(circle at 85% 12%,rgba(191,239,207,.2),transparent 28%),linear-gradient(135deg,#063b29 0%,#0d6842 58%,#198454 100%)}
+.welcome-letter-head:after{content:"";position:absolute;width:210px;height:210px;border:1px solid rgba(255,255,255,.13);border-radius:50%;left:-78px;bottom:-145px;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025)}
+.welcome-letter-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border:1px solid rgba(255,255,255,.35);border-radius:17px;background:rgba(255,255,255,.13);color:#d6f3df;font-size:27px}
+.welcome-letter-kicker{font-size:11px;font-weight:800;letter-spacing:1px;color:#c8efd5}
+.welcome-letter-head h2{margin:9px 0 7px!important;color:#fff!important;font-size:25px!important;font-weight:900}
+.welcome-letter-head h2:before{display:none!important}
+.welcome-letter-subtitle{margin:0;color:#e0f3e7;font-size:12px;line-height:1.8}
+.welcome-letter-close{position:absolute;top:14px;left:14px;z-index:2;width:34px;height:34px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff}
+#welcomeMessageModal .welcome-letter{padding:25px 30px 8px;color:#344d3e;font-size:14px;line-height:2.05}
+#welcomeMessageModal .welcome-letter p{margin:0 0 13px}
+.welcome-letter-greeting{color:#0e6941;font-weight:900;font-size:14px}
+.welcome-letter-closing{font-weight:800;color:#174e32}
+#welcomeMessageModal .welcome-signature{position:relative;margin:20px 0 12px;padding:17px 19px;border:1px solid #d7eadc;border-right:4px solid #18804e;border-radius:16px;background:linear-gradient(110deg,#f7fbf8,#eaf5ed);text-align:right}
+.welcome-signature-label{display:block;margin-bottom:5px;color:#6d8575;font-size:11px;font-weight:700}
+#welcomeMessageModal .welcome-signature strong{font-size:16px;color:#0b5937}
+#welcomeMessageModal .welcome-signature span:last-child{display:block;margin-top:4px;color:#557260;font-size:12px;font-weight:800}
+.welcome-letter-action{display:block;width:calc(100% - 60px);min-height:48px;margin:10px 30px 26px;border:0;border-radius:14px;background:linear-gradient(110deg,#0b5c39,#188451);color:#fff;font-size:13px;font-weight:900;box-shadow:0 9px 20px rgba(13,103,64,.2)}
+.welcome-letter-action:active{transform:scale(.99)}
+@media(max-width:520px){#welcomeMessageModal{padding:10px}#welcomeMessageModal .modal-card{max-height:92vh;border-radius:22px}.welcome-letter-head{padding:29px 18px 24px}.welcome-letter-head h2{font-size:21px!important}#welcomeMessageModal .welcome-letter{padding:20px 20px 6px;font-size:13px}.welcome-letter-action{width:calc(100% - 40px);margin:8px 20px 20px}}
 </style>
 
 </body>
