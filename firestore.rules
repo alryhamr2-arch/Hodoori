@@ -258,7 +258,7 @@ service cloud.firestore {
         data.user_id == uid &&
         (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
         (!('display_name' in data) || (data.display_name is string && data.display_name.size() <= 120)) &&
-        (!('role_hint' in data) || data.role_hint in ['student', 'head', 'admin', 'applicant']) &&
+        (!('role_hint' in data) || data.role_hint in ['student', 'head', 'university_admin', 'admin', 'applicant']) &&
         isValidId(data.device_id) && data.device_id.size() >= 16 && data.device_id.size() <= 128 &&
         (!('device_public_key' in data) || (data.device_public_key is string && data.device_public_key.size() <= 600)) &&
         (!('device_label' in data) || (data.device_label is string && data.device_label.size() <= 160)) &&
