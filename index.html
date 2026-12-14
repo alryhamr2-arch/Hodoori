@@ -461,6 +461,8 @@ td,th{padding:12px 11px}
 <div class="welcome-security">✦ <span>دخول آمن ومخصص لكل مستخدم</span></div>
 </div>
 </div>
+<button class="btn light full" type="button" data-action="demo-preview">معاينة الواجهة دون تسجيل الدخول</button>
+<p class="hint" style="text-align:center;margin:7px 0 0">للتجربة فقط — لا يتم حفظ أي بيانات في وضع المعاينة.</p>
 
 <div id="loginModeStudent" class="hidden">
 <h2>بوابة الطلاب</h2>
@@ -533,6 +535,7 @@ td,th{padding:12px 11px}
 </section>
 
 <section id="appView" class="hidden">
+<div id="demoNotice" class="notice good hidden">أنت الآن في وضع المعاينة فقط. البيانات المعروضة تجريبية، وعمليات الحفظ والمسح والتقارير الفعلية غير متاحة حتى عودة قاعدة البيانات.</div>
 <div class="card">
 <div class="section-title">
 <div><div class="muted">مرحباً بك</div><h2 id="profileName">—</h2></div>
@@ -671,7 +674,7 @@ td,th{padding:12px 11px}
 const SUPABASE_URL='https://qnzcpptmcqpgepeijyhf.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJxbnpjcHB0bWNxcGdlcGVpamhoeGYiLCJyb2xlIjoiYW5vbiIsImlhdCI6MTc5NjYwMzYzNSwiZXhwIjoyMTEyMTc5NjM1fQ._rToif25tD_akWt3JVotf0mEV8imuzlFYrAXJxBRf-0';
 
-let db=null,profile=null,studentRecord=null,specializations=[],lectures=[],scanner=null,reportText='';
+let db=null,profile=null,studentRecord=null,specializations=[],lectures=[],scanner=null,reportText='',demoMode=false;
 const $=id=>document.getElementById(id);
 
 function notify(message,type=''){
@@ -694,6 +697,10 @@ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','
 }
 
 function requireDb(){
+if(demoMode){
+notify('أنت في وضع المعاينة فقط؛ لن يتم حفظ أو تسجيل أي بيانات.','error');
+return false;
+}
 if(!db){
 notify('الاتصال بقاعدة البيانات غير جاهز. تأكد من الإنترنت ثم أعد تحميل الصفحة.','error');
 return false;
@@ -706,11 +713,13 @@ document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
 const page=$('page-'+name);
 if(page)page.classList.remove('hidden');
 document.querySelectorAll('#mainNav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+if(!demoMode){
 if(name==='students')loadStudents();
 if(name==='specializations')loadSpecializations();
 if(name==='lectures')loadLectures();
 if(name==='reports')fillLectureSelects();
 if(name==='attendance')fillLectureSelects();
+}
 }
 
 function roleIsAdmin(){return profile?.role==='admin';}
@@ -883,7 +892,9 @@ notify('تعذر إرسال الطلب: '+err.message,'error');
 
 async function logout(){
 if(scanner)await stopScan();
-if(db)await db.auth.signOut();
+if(db&&!demoMode)await db.auth.signOut();
+demoMode=false;
+$('demoNotice').classList.add('hidden');
 profile=null;
 studentRecord=null;
 $('appView').classList.add('hidden');
@@ -944,6 +955,36 @@ notify('تم إرسال طلب رئاسة التخصص بنجاح.','good');
 }catch(e){
 notify('تعذر إرسال الطلب: '+e.message,'error');
 }
+}
+
+function enterDemoPreview(){
+demoMode=true;
+profile={id:'demo-admin',full_name:'مدير النظام (معاينة)',role:'admin',specialization_id:null};
+studentRecord=null;
+$('loginView').classList.add('hidden');
+$('studentPortal').classList.add('hidden');
+$('headApplicantPortal').classList.add('hidden');
+$('appView').classList.remove('hidden');
+$('demoNotice').classList.remove('hidden');
+$('logoutTop').classList.remove('hidden');
+$('profileName').textContent='مدير النظام (معاينة)';
+$('profileRole').textContent='وضع المعاينة';
+$('welcomeLine').textContent='أهلاً بك في معاينة حضوري';
+$('statStudents').textContent='120';
+$('statLectures').textContent='8';
+$('statSpecs').textContent='4';
+$('studentFormWrap').classList.add('hidden');
+$('specForm').parentElement.classList.add('hidden');
+$('lectureForm').parentElement.classList.add('hidden');
+$('headRequestsCard').classList.add('hidden');
+$('studentsList').innerHTML='<div class="item"><div><strong>طالب تجريبي 1</strong><small>الرقم: 2026001 · علوم الحاسوب · A</small></div><span class="pill">مثال</span></div><div class="item"><div><strong>طالب تجريبي 2</strong><small>الرقم: 2026002 · نظم المعلومات · B</small></div><span class="pill">مثال</span></div>';
+$('specList').innerHTML='<div class="item"><div><strong>علوم الحاسوب</strong><small>كلية الحاسوب</small></div><span class="pill">مثال</span></div><div class="item"><div><strong>نظم المعلومات</strong><small>كلية الحاسوب</small></div><span class="pill">مثال</span></div>';
+$('lecturesList').innerHTML='<div class="item"><div><strong>مقدمة في البرمجة</strong><small>2026-12-14 · علوم الحاسوب</small></div><span class="pill">مثال</span></div><div class="item"><div><strong>قواعد البيانات</strong><small>2026-12-13 · نظم المعلومات</small></div><span class="pill">مثال</span></div>';
+$('recentLectures').innerHTML='<div class="item"><div><strong>مقدمة في البرمجة</strong><small>2026-12-14</small></div><span class="pill">مثال</span></div><div class="item"><div><strong>قواعد البيانات</strong><small>2026-12-13</small></div><span class="pill">مثال</span></div>';
+$('scanLecture').innerHTML='<option value="">مثال توضيحي: اختر محاضرة</option><option>مقدمة في البرمجة (تجريبي)</option>';
+$('reportLecture').innerHTML='<option value="">مثال توضيحي: اختر محاضرة</option><option>مقدمة في البرمجة (تجريبي)</option>';
+setPage('dashboard');
+window.scrollTo({top:0,behavior:'smooth'});
 }
 
 function showLoginMode(mode){
@@ -1242,7 +1283,8 @@ const b=e.target.closest('[data-action]');
 if(!b)return;
 const a=b.dataset.action;
 try{
-if(a==='login-mode')showLoginMode(b.dataset.mode);
+if(a==='demo-preview')enterDemoPreview();
+else if(a==='login-mode')showLoginMode(b.dataset.mode);
 else if(a==='approve-head')await updateHeadRequest(b.dataset.id,'approved');
 else if(a==='reject-head')await updateHeadRequest(b.dataset.id,'rejected');
 else if(a==='show-page')setPage(b.dataset.page);
