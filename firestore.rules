@@ -126,11 +126,12 @@ service cloud.firestore {
     function isValidSpecialization(data) {
       return data.keys().hasAll(['name', 'is_active', 'created_by', 'created_at']) &&
         data.keys().hasOnly([
-          'name', 'code', 'college_name', 'university_id', 'university_name',
+          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
           'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         (!('code' in data) || (data.code is string && data.code.size() <= 30)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 120)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
@@ -364,7 +365,8 @@ service cloud.firestore {
 
     // Colleges: central administration only until tenant-manager authorization is implemented and tested.
     match /colleges/{collegeId} {
-      allow get, list: if isAdmin();
+      allow get: if isValidId(collegeId) && (isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false);
       allow create: if isValidId(collegeId) &&
         isAdmin() &&
         incoming().keys().hasAll([
@@ -477,16 +479,26 @@ service cloud.firestore {
       allow create: if isValidId(specId) &&
         isAdmin() &&
         isValidSpecialization(incoming()) &&
+        incoming().keys().hasAll(['college_id', 'university_id']) &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time;
       allow update: if isValidId(specId) &&
         isAdmin() &&
         isValidSpecialization(incoming()) &&
+        incoming().keys().hasAll(['college_id', 'university_id']) &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
         (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'code', 'college_name', 'university_id', 'university_name',
+          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]);
       allow delete: if false;
