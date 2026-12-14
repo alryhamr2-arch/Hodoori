@@ -2670,11 +2670,23 @@ async function reviewUniversityHeadRequest(id, status) {
       };
       if (existing.exists()) {
         const old = existing.data();
-        if (old.role !== 'head' || old.university_id !== profile.university_id || old.email !== profilePayload.email) {
-          notify('الحساب موجود بدور آخر أو تابع لجامعة أخرى. لم يتم تغيير صلاحياته.', 'error');
+        if (old.role !== 'head' || old.university_id !== profile.university_id ||
+            old.email !== profilePayload.email || old.full_name !== profilePayload.full_name) {
+          notify('الحساب موجود بدور آخر أو بياناته لا تطابق طلبه. لم يتم تغيير صلاحياته.', 'error');
           return;
         }
-        batch.update(profRef, profilePayload);
+        const headUpdate = {
+          role: 'head',
+          is_primary_admin: false,
+          is_active: true,
+          is_archived: false,
+          university_id: profile.university_id,
+          university_name: universityAdminCache.university.name,
+          specialization_id: spec.id,
+          major: spec.name,
+          updated_at: serverTimestamp()
+        };
+        batch.update(profRef, headUpdate);
       } else {
         batch.set(profRef, { id: req.user_id, ...profilePayload, created_at: serverTimestamp() });
       }
