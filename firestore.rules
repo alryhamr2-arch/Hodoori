@@ -711,7 +711,8 @@ service cloud.firestore {
         (isHeadScoped(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && isNotArchived(existing()) &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == existing().major)
+          get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id == existing().university_id &&
+          get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id == existing().specialization_id)
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
@@ -719,7 +720,8 @@ service cloud.firestore {
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           isNotArchived(get(/databases/$(database)/documents/students/$(request.auth.uid)).data) &&
-          existing().major == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major);
+          existing().university_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id &&
+          existing().specialization_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id);
       allow create: if isValidId(lectureId) &&
         isVerifiedUser() &&
         isValidLecture(incoming()) &&
