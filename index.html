@@ -771,14 +771,15 @@ td{color:#334b3d}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>تنبيه مهم قبل التسجيل:</strong> تُسجّل بياناتك الأساسية (الاسم، الرقم الجامعي، التخصص، القسم) مرة واحدة فقط على جهازك المعتمد، ولن تتمكن من تعديلها أو تغيير رمز QR الخاص بك بعد إتمام التسجيل.
+              <strong>تنبيه مهم قبل التسجيل:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
             </div>
             <form id="studentSignupForm">
               <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
               <div class="grid">
-                <div class="field"><label>التخصص الدراسي</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required></div>
-                <div class="field"><label>القسم</label><select id="signupStudentDepartment" required><option value="">اختر القسم</option><option value="A">A</option><option value="B">B</option></select></div>
+                <div class="field"><label>الجامعة</label><select id="signupStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
+                <div class="field"><label>الكلية</label><select id="signupStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+                <div class="field"><label>التخصص / البرنامج</label><select id="signupStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
@@ -865,14 +866,15 @@ td{color:#334b3d}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>تنبيه مهم قبل الحفظ:</strong> تُسجّل بيانات الطالب الأساسية (الاسم، الرقم الجامعي، التخصص، القسم) مرة واحدة فقط، ولن تستطيع تعديلها أو تغيير رمز QR بعد إتمام التسجيل. أي تصحيح لاحق يتم عبر إجراء إداري معتمد فقط.
+          <strong>تنبيه مهم قبل الحفظ:</strong> اختر الجامعة ثم الكلية ثم التخصص المعتمد. تُثبّت بياناتك الأساسية مرة واحدة، وأي تصحيح لاحق يتم عبر إجراء إداري معتمد.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم الكامل</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
           <div class="grid">
-            <div class="field"><label>التخصص الدراسي</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" required></div>
-            <div class="field"><label>القسم</label><select id="completeStudentDepartment" required><option value="">اختر القسم</option><option value="A">A</option><option value="B">B</option></select></div>
+            <div class="field"><label>الجامعة</label><select id="completeStudentUniversityId" required><option value="">تحميل الجامعات المعتمدة...</option></select></div>
+            <div class="field"><label>الكلية</label><select id="completeStudentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+            <div class="field"><label>التخصص / البرنامج</label><select id="completeStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
           </div>
           <button class="btn full" type="submit">حفظ وتثبيت البيانات وإنشاء رمز QR</button>
         </form>
@@ -1496,10 +1498,10 @@ td{color:#334b3d}
               <div class="field"><label>الاسم الكامل</label><input id="studentName" maxlength="120" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="studentNumber" maxlength="40" required></div>
             </div>
-            <div class="grid-3">
-              <div class="field"><label>الجامعة</label><select id="studentUniId"><option value="">بدون تحديد جامعة</option></select></div>
-              <div class="field"><label>التخصص</label><input id="studentMajor" maxlength="120" list="specializationsDatalist" required></div>
-              <div class="field"><label>القسم</label><select id="studentDepartment" required><option value="">اختر القسم</option><option value="A">A</option><option value="B">B</option></select></div>
+            <div class="grid">
+              <div class="field"><label>الجامعة</label><select id="studentUniId" required><option value="">اختر الجامعة</option></select></div>
+              <div class="field"><label>الكلية</label><select id="studentCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+              <div class="field"><label>التخصص / البرنامج</label><select id="studentSpecId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
             </div>
             <button class="btn full" type="submit">حفظ بيانات الطالب وإنشاء QR</button>
           </form>
@@ -2395,6 +2397,7 @@ async function initDb() {
     firebaseReady = true;
 
     testConnection();
+    loadPublicAcademicCatalogs();
     handleRouteNavigation();
 
     onAuthStateChanged(auth, async user => {
@@ -2800,7 +2803,11 @@ async function flushPendingRegistrations(user) {
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: universityNumber,
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          department: String(pendingStudent.department || 'A').trim().slice(0, 120) || 'A',
+          university_id: String(pendingStudent.university_id || ''),
+          university_name: String(pendingStudent.university_name || ''),
+          college_id: String(pendingStudent.college_id || ''),
+          college_name: String(pendingStudent.college_name || ''),
+          specialization_id: String(pendingStudent.specialization_id || ''),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -3214,8 +3221,8 @@ function renderStudentPortal(st) {
     '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
     '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
     '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
-    '<p>القسم: <b>' + esc(st.department) + '</b></p>' +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
+    (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
   if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
@@ -3390,13 +3397,14 @@ async function studentSignup(e) {
   setSavedIntent('student');
   const fullName = $('signupStudentName').value.trim().slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const major = $('signupStudentMajor').value.trim().slice(0, 120);
-  const department = $('signupStudentDepartment').value.trim().slice(0, 120);
+  const uni = universities.find(x => x.id === $('signupStudentUniversityId').value && x.is_active === true && !isArchived(x));
+  const college = colleges.find(x => x.id === $('signupStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const spec = specializations.find(x => x.id === $('signupStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
 
-  if (!fullName || !universityNumber || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !uni || !college || !spec) {
+    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
     return;
   }
 
@@ -3407,8 +3415,12 @@ async function studentSignup(e) {
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName,
       university_number: universityNumber,
-      major,
-      department
+      university_id: uni.id,
+      university_name: uni.name,
+      college_id: college.id,
+      college_name: college.name,
+      specialization_id: spec.id,
+      major: spec.name
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم اضغط "تحقق من التفعيل الآن" لتثبيت بياناتك نهائياً.', 'good');
@@ -3427,11 +3439,12 @@ async function completeStudentProfile(e) {
   if (!user) return;
   const fullName = $('completeStudentName').value.trim().slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
-  const major = $('completeStudentMajor').value.trim().slice(0, 120);
-  const department = $('completeStudentDepartment').value.trim().slice(0, 120);
+  const uni = universities.find(x => x.id === $('completeStudentUniversityId').value && x.is_active === true && !isArchived(x));
+  const college = colleges.find(x => x.id === $('completeStudentCollegeId').value && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
+  const spec = specializations.find(x => x.id === $('completeStudentSpecializationId').value && x.college_id === college?.id && x.university_id === uni?.id && x.is_active === true && !isArchived(x));
 
-  if (!fullName || !universityNumber || !major || !department) {
-    notify('أكمل جميع بيانات الطالب الأربع.', 'error');
+  if (!fullName || !universityNumber || !uni || !college || !spec) {
+    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
     return;
   }
 
@@ -3455,8 +3468,12 @@ async function completeStudentProfile(e) {
       user_id: user.uid,
       full_name: fullName,
       university_number: universityNumber,
-      major,
-      department,
+      university_id: uni.id,
+      university_name: uni.name,
+      college_id: college.id,
+      college_name: college.name,
+      specialization_id: spec.id,
+      major: spec.name,
       qr_token: crypto.randomUUID(),
       lock_id: lockId,
       is_active: true,
@@ -3887,6 +3904,59 @@ async function setUniStatus(id, { toggleActive = false, archive = null }) {
 
 
 // ==================== COLLEGES ====================
+function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = '') {
+  const el = $(prefix + 'CollegeId');
+  if (!el) return;
+  const rows = colleges.filter(c => c.university_id === (universityId || '') && c.is_active === true && !isArchived(c));
+  el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+  el.disabled = !universityId || rows.length === 0;
+  if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
+  if (universityId && rows.length === 0) el.innerHTML = '<option value="">لا توجد كليات معتمدة لهذه الجامعة حالياً</option>';
+  populateStudentSpecializationSelect(prefix, el.value);
+}
+
+function populateStudentSpecializationSelect(prefix, collegeId, selectedSpecId = '') {
+  const el = $(prefix + 'SpecializationId') || (prefix === 'student' ? $('studentSpecId') : null);
+  if (!el) return;
+  const rows = specializations.filter(x => x.college_id === (collegeId || '') && x.is_active === true && !isArchived(x));
+  el.innerHTML = !collegeId ? '<option value="">اختر الكلية أولاً</option>' : '<option value="">اختر التخصص / البرنامج</option>' + rows.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('');
+  el.disabled = !collegeId || rows.length === 0;
+  if (selectedSpecId && rows.some(x => x.id === selectedSpecId)) el.value = selectedSpecId;
+  if (collegeId && rows.length === 0) el.innerHTML = '<option value="">لا توجد تخصصات معتمدة لهذه الكلية حالياً</option>';
+}
+
+function populateStudentHierarchy(prefix, selected = {}) {
+  const uniEl = $(prefix + 'UniversityId') || (prefix === 'student' ? $('studentUniId') : null);
+  if (!uniEl) return;
+  const active = universities.filter(u => u.is_active === true && !isArchived(u));
+  uniEl.innerHTML = '<option value="">اختر الجامعة</option>' + active.map(u => '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>').join('');
+  if (selected.universityId) uniEl.value = selected.universityId;
+  populateStudentCollegeSelect(prefix, uniEl.value, selected.collegeId || '');
+  const specEl = $(prefix + 'SpecializationId') || (prefix === 'student' ? $('studentSpecId') : null);
+  if (specEl && selected.specializationId) specEl.value = selected.specializationId;
+}
+
+async function loadPublicAcademicCatalogs() {
+  if (!db) return;
+  try {
+    const [uSnap, cSnap, sSnap] = await Promise.all([
+      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(200))),
+      getDocs(query(collection(db, 'colleges'), where('is_active', '==', true), where('is_archived', '==', false), limit(500))),
+      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800)))
+    ]);
+    universities = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    colleges = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    specializations = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+  } catch (error) {
+    console.warn('Academic catalog could not be loaded:', error);
+    ['signupStudentUniversityId','completeStudentUniversityId','studentUniId'].forEach(id => {
+      const el = $(id);
+      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات؛ أعد تحميل الصفحة</option>';
+    });
+  }
+}
+
 function populateSpecializationCollegeSelect(selectId, universityId, selectedCollegeId = '') {
   const el = $(selectId);
   if (!el) return;
@@ -4466,12 +4536,13 @@ async function addStudent(e) {
   if (!requireDb() || !roleIsAdmin()) return;
   const fullName = $('studentName').value.trim().slice(0, 120);
   const universityNumber = $('studentNumber').value.trim().slice(0, 40);
-  const major = $('studentMajor').value.trim().slice(0, 120);
-  const department = $('studentDepartment').value.trim().slice(0, 120);
   const uni = findUniversityById($('studentUniId').value);
+  const college = colleges.find(x => x.id === $('studentCollegeId').value && x.university_id === uni?.id && isActiveRecord(x));
+  const spec = specializations.find(x => x.id === $('studentSpecId').value && x.college_id === college?.id && x.university_id === uni?.id && isActiveRecord(x));
+  const major = spec?.name || '';
 
-  if (!fullName || !universityNumber || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !uni || !college || !spec) {
+    notify('أكمل الاسم والرقم الجامعي واختر جامعة وكلية وتخصصاً معتمداً.', 'error');
     return;
   }
 
@@ -4481,9 +4552,11 @@ async function addStudent(e) {
       full_name: fullName,
       university_number: universityNumber,
       major,
-      department,
-      university_id: uni?.id || '',
-      university_name: uni?.name || '',
+      university_id: uni.id,
+      university_name: uni.name,
+      college_id: college.id,
+      college_name: college.name,
+      specialization_id: spec.id,
       qr_token: crypto.randomUUID(),
       is_active: true,
       is_archived: false,
@@ -6631,6 +6704,12 @@ document.addEventListener('change', e => {
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
   else if (id === 'specUniId') syncSpecializationCollegeSelect(false);
   else if (id === 'editSpecUniId') syncSpecializationCollegeSelect(true);
+  else if (id === 'signupStudentUniversityId') populateStudentCollegeSelect('signupStudent', e.target.value);
+  else if (id === 'signupStudentCollegeId') populateStudentSpecializationSelect('signupStudent', e.target.value);
+  else if (id === 'completeStudentUniversityId') populateStudentCollegeSelect('completeStudent', e.target.value);
+  else if (id === 'completeStudentCollegeId') populateStudentSpecializationSelect('completeStudent', e.target.value);
+  else if (id === 'studentUniId') populateStudentCollegeSelect('student', e.target.value);
+  else if (id === 'studentCollegeId') populateStudentSpecializationSelect('student', e.target.value);
   else if (id === 'globalUniFilter') {
     updateDashboardStats();
     renderSpecializations();
