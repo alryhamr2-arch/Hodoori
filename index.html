@@ -1385,8 +1385,8 @@ td{color:#334b3d}
               <div class="field"><label>رمز التخصص (اختياري)</label><input id="specCode" maxlength="30" placeholder="مثال: CS"></div>
             </div>
             <div class="grid">
-              <div class="field"><label>الجامعة المرتبطة</label><select id="specUniId"><option value="">بدون تحديد جامعة</option></select></div>
-              <div class="field"><label>اسم الكلية (اختياري)</label><input id="collegeName" maxlength="120" placeholder="مثال: كلية علوم الحاسوب"></div>
+              <div class="field"><label>الجامعة</label><select id="specUniId" required><option value="">اختر الجامعة أولاً</option></select></div>
+              <div class="field"><label>الكلية</label><select id="specCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
             </div>
             <button class="btn full" type="submit">إضافة التخصص</button>
           </form>
@@ -1402,8 +1402,8 @@ td{color:#334b3d}
             <div class="field"><label>رمز التخصص</label><input id="editSpecCode" maxlength="30"></div>
           </div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="editSpecUniId"><option value="">بدون تحديد جامعة</option></select></div>
-            <div class="field"><label>الكلية</label><input id="editSpecCollege" maxlength="120"></div>
+            <div class="field"><label>الجامعة</label><select id="editSpecUniId" required><option value="">اختر الجامعة</option></select></div>
+            <div class="field"><label>الكلية</label><select id="editSpecCollegeId" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
           </div>
           <button class="btn full" type="submit">حفظ التعديلات</button>
         </form>
@@ -3739,6 +3739,8 @@ async function loadUniversities() {
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateUniversitySelects();
     populateCollegeUniversitySelects();
+    syncSpecializationCollegeSelect(false);
+    syncSpecializationCollegeSelect(true);
     renderUniversities();
     updateDashboardStats();
   } catch (error) {
@@ -3885,6 +3887,22 @@ async function setUniStatus(id, { toggleActive = false, archive = null }) {
 
 
 // ==================== COLLEGES ====================
+function populateSpecializationCollegeSelect(selectId, universityId, selectedCollegeId = '') {
+  const el = $(selectId);
+  if (!el) return;
+  const uniId = universityId || '';
+  const rows = colleges.filter(c => c.university_id === uniId && c.is_active !== false && !isArchived(c));
+  el.innerHTML = !uniId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+  el.disabled = !uniId || rows.length === 0;
+  if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
+  if (uniId && rows.length === 0) el.innerHTML = '<option value="">لا توجد كليات نشطة لهذه الجامعة</option>';
+}
+
+function syncSpecializationCollegeSelect(isEdit = false, selectedCollegeId = '') {
+  const uniId = $(isEdit ? 'editSpecUniId' : 'specUniId')?.value || '';
+  populateSpecializationCollegeSelect(isEdit ? 'editSpecCollegeId' : 'specCollegeId', uniId, selectedCollegeId);
+}
+
 function populateCollegeUniversitySelects() {
   const opts = '<option value="">اختر الجامعة</option>' + universities
     .filter(u => isActiveRecord(u))
@@ -3913,6 +3931,8 @@ async function loadColleges() {
     colleges = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateCollegeUniversitySelects();
+    syncSpecializationCollegeSelect(false);
+    syncSpecializationCollegeSelect(true);
     renderColleges();
   } catch (error) {
     if ($('collegeList')) $('collegeList').textContent = 'تعذر تحميل الكليات: ' + friendlyError(error);
@@ -4098,19 +4118,21 @@ async function addSpec(e) {
   if (!requireDb() || !roleIsAdmin()) return;
   const name = $('specName').value.trim().slice(0, 120);
   const code = $('specCode').value.trim().slice(0, 30);
-  const collegeName = $('collegeName').value.trim().slice(0, 120);
-  const uniId = $('specUniId').value;
-  const uni = findUniversityById(uniId);
-  if (!name) return;
+  const uni = findUniversityById($('specUniId').value);
+  const college = colleges.find(c => c.id === $('specCollegeId').value);
+  if (!name || !uni || !isActiveRecord(uni) || !college || college.university_id !== uni.id || !isActiveRecord(college)) {
+    notify('اختر جامعة نشطة وكلية نشطة تابعة لها.', 'error');
+    return;
+  }
 
   try {
     const ref = await addDoc(collection(db, 'specializations'), {
-      name, code, college_name: collegeName,
-      university_id: uni?.id || '', university_name: uni?.name || '',
+      name, code, college_id: college.id, college_name: college.name,
+      university_id: uni.id, university_name: uni.name,
       is_active: true, is_archived: false,
       created_by: profile.id, created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
-    await writeAuditLog('create_specialization', 'specializations', ref.id, name, `إضافة تخصص (${uni?.name || 'عام'})`, uni?.id || '');
+    await writeAuditLog('create_specialization', 'specializations', ref.id, name, 'إضافة تخصص بكلية ' + college.name + ' في ' + uni.name, uni.id);
     $('specForm').reset();
     notify('تمت إضافة التخصص بنجاح.', 'good');
     await loadSpecializations();
@@ -4128,7 +4150,8 @@ function openEditSpec(id) {
   $('editSpecName').value = s.name || '';
   $('editSpecCode').value = s.code || '';
   $('editSpecUniId').value = s.university_id || '';
-  $('editSpecCollege').value = s.college_name || '';
+  $('editSpecCollegeId').value = '';
+  syncSpecializationCollegeSelect(true, s.college_id || '');
   $('specEditModal').classList.remove('hidden');
   $('specEditModal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -4139,16 +4162,19 @@ async function saveEditSpec(e) {
   const id = $('editSpecId').value;
   const name = $('editSpecName').value.trim().slice(0, 120);
   const code = $('editSpecCode').value.trim().slice(0, 30);
-  const collegeName = $('editSpecCollege').value.trim().slice(0, 120);
   const uni = findUniversityById($('editSpecUniId').value);
-  if (!id || !name) return;
+  const college = colleges.find(c => c.id === $('editSpecCollegeId').value);
+  if (!id || !name || !uni || !isActiveRecord(uni) || !college || college.university_id !== uni.id || !isActiveRecord(college)) {
+    notify('اختر جامعة نشطة وكلية نشطة تابعة لها.', 'error');
+    return;
+  }
   try {
     await updateDoc(doc(db, 'specializations', id), {
-      name, code, college_name: collegeName,
-      university_id: uni?.id || '', university_name: uni?.name || '',
+      name, code, college_id: college.id, college_name: college.name,
+      university_id: uni.id, university_name: uni.name,
       updated_at: serverTimestamp()
     });
-    await writeAuditLog('update_specialization', 'specializations', id, name, 'تحديث بيانات التخصص', uni?.id || '');
+    await writeAuditLog('update_specialization', 'specializations', id, name, 'تحديث بيانات التخصص والكلية', uni.id);
     $('specEditModal').classList.add('hidden');
     notify('تم تحديث التخصص.', 'good');
     await loadSpecializations();
@@ -6603,6 +6629,8 @@ document.addEventListener('change', e => {
   const id = e.target?.id;
   if (id === 'scanLecture' || id === 'attArchiveFilter') loadLectureAttendance();
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
+  else if (id === 'specUniId') syncSpecializationCollegeSelect(false);
+  else if (id === 'editSpecUniId') syncSpecializationCollegeSelect(true);
   else if (id === 'globalUniFilter') {
     updateDashboardStats();
     renderSpecializations();
