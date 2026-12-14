@@ -43,6 +43,33 @@ beforeEach(async () => {
       university_name: 'جامعة غير مصنفة', college_name: 'كلية غير مصنفة',
       major: 'علوم الحاسوب', is_archived: false
     });
+    await setDoc(doc(db, 'students/student_a'), {
+      user_id: 'student_a', full_name: 'Student A', university_number: '1001',
+      major: 'علوم الحاسوب', university_id: 'uni_a', specialization_id: 'spec_a',
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/student_c'), {
+      user_id: 'student_c', full_name: 'Student C', university_number: '3001',
+      major: 'علوم الحاسوب', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/lecture_a'), {
+      title: 'Lecture A', major: 'علوم الحاسوب', university_id: 'uni_a',
+      specialization_id: 'spec_a', is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/lecture_b'), {
+      title: 'Lecture B', major: 'علوم الحاسوب', university_id: 'uni_b',
+      specialization_id: 'spec_b', is_archived: false
+    });
+    await setDoc(doc(db, 'attendance/att_a'), {
+      student_id: 'assigned_a', student_uid: 'student_a', major: 'علوم الحاسوب',
+      university_id: 'uni_a', specialization_id: 'spec_a',
+      lecture_id: 'lecture_a', is_archived: false
+    });
+    await setDoc(doc(db, 'attendance/att_b'), {
+      student_id: 'assigned_b', student_uid: 'student_b', major: 'علوم الحاسوب',
+      university_id: 'uni_b', specialization_id: 'spec_b',
+      lecture_id: 'lecture_b', is_archived: false
+    });
   });
 });
 
@@ -123,4 +150,28 @@ test('head can read only students assigned to their own university and specializ
   );
   const result = await assertSucceeds(getDocs(scoped));
   assert.deepEqual(result.docs.map(d => d.id), ['assigned_a']);
+});
+
+test('head cannot read lectures or attendance from another university with the same specialization name', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'lectures/lecture_a')));
+  await assertFails(getDoc(doc(db, 'lectures/lecture_b')));
+  await assertSucceeds(getDoc(doc(db, 'attendance/att_a')));
+  await assertFails(getDoc(doc(db, 'attendance/att_b')));
+  const scopedAttendance = query(
+    collection(db, 'attendance'),
+    where('university_id', '==', 'uni_a'),
+    where('specialization_id', '==', 'spec_a')
+  );
+  const result = await assertSucceeds(getDocs(scopedAttendance));
+  assert.deepEqual(result.docs.map(d => d.id), ['att_a']);
+});
+
+test('unassigned student cannot read university lectures by matching major name', async () => {
+  const db = env.authenticatedContext('student_c', {
+    email: 'studentc@example.test', email_verified: true
+  }).firestore();
+  await assertFails(getDoc(doc(db, 'lectures/lecture_a')));
 });
