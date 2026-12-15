@@ -3,6 +3,7 @@ name: Validate Hodoori Student Registration Rules
 on:
   push:
     branches:
+      - main
       - feature/student-self-reported-university-20261214
     paths:
       - 'firestore.rules'
