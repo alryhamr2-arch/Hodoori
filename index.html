@@ -6660,29 +6660,32 @@ async function generateReport() {
     const lecture = lectures.find(l => l.id === lectureId);
     if (!lecture) throw new Error('المحاضرة غير موجودة');
 
-    const studentConstraints = [where('major', '==', lecture.major)];
-    if (roleIsHead()) {
-      studentConstraints.push(
-        where('university_id', '==', profile.university_id),
-        where('specialization_id', '==', profile.specialization_id)
-      );
-    } else {
-      if (!lecture.university_id) throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
-      studentConstraints.push(where('university_id', '==', lecture.university_id));
-      if (lecture.specialization_id) studentConstraints.push(where('specialization_id', '==', lecture.specialization_id));
+    const studentConstraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('major', '==', lecture.major)];
+    if (!roleIsHead() && !lecture.university_id) {
+      throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
     }
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
+      .filter(s => !isArchived(s) &&
+        (roleIsHead() || (s.university_id === lecture.university_id &&
+          (!lecture.specialization_id || s.specialization_id === lecture.specialization_id))) &&
+        (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attendanceConstraints = [where('lecture_id', '==', lectureId)];
-    if (roleIsHead()) attendanceConstraints.push(
-      where('university_id', '==', profile.university_id),
-      where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
-    );
+    const attendanceConstraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('lecture_id', '==', lectureId)];
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
     const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
 
@@ -7545,8 +7548,7 @@ async function generateHeadReport() {
     const attendanceConstraints = [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major),
-      where('lecture_id', '==', lectureId)
+      where('major', '==', profile.major)
     ];
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
     const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
