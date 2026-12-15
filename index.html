@@ -3274,8 +3274,8 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
     const [uSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), limit(800))).catch(() => null)
+      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150))).catch(() => null),
+      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800))).catch(() => null)
     ]);
     if (uSnap) {
       const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
@@ -4414,7 +4414,7 @@ async function logout() {
 async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'universities'), where('is_active', '==', true), limit(150));
+    const q = query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
     const snap = await getDocs(q);
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
     const dl = $('universitiesDatalist');
@@ -4431,7 +4431,7 @@ async function loadUniversitiesDatalist() {
 async function loadSpecializationsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'specializations'), where('is_active', '==', true), limit(150));
+    const q = query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
     const snap = await getDocs(q);
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
     const dl = $('specializationsDatalist');
