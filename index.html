@@ -797,23 +797,6 @@ th{background:#eaf3ee;color:#214e3e}
  .stat b{font-size:24px}
 }
 
-/* Safe, read-only product preview */
-.demo-preview-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:16px;padding:14px;border:1px solid #b8d9c3;border-radius:15px;background:#edf8f0;color:#105b39;font-weight:900}
-.demo-preview-overlay{position:fixed;inset:0;z-index:9999;background:rgba(7,30,19,.68);display:flex;align-items:center;justify-content:center;padding:14px}
-.demo-preview-panel{width:min(980px,100%);max-height:92vh;overflow:auto;background:#f7faf8;border-radius:22px;padding:18px;box-shadow:0 25px 80px #0004}
-.demo-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.demo-preview-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.demo-preview-tabs button{border:1px solid #cfe1d4;border-radius:11px;padding:9px 12px;background:white;color:#24533a;font-weight:800}
-.demo-preview-tabs button.active{background:#126b42;color:white;border-color:#126b42}
-.demo-preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
-.demo-preview-stat,.demo-preview-card{background:white;border:1px solid #e0ebe3;border-radius:14px;padding:14px}
-.demo-preview-stat strong{display:block;font-size:24px;color:#126b42}
-.demo-preview-stat span,.demo-preview-muted{color:#718176;font-size:12px}
-.demo-preview-table{width:100%;border-collapse:collapse;background:white;border-radius:12px;overflow:hidden}
-.demo-preview-table th,.demo-preview-table td{padding:11px;text-align:right;border-bottom:1px solid #edf1ee;font-size:13px}
-.demo-preview-table th{background:#edf5ef;color:#315b42}
-.demo-preview-warning{padding:11px;border-radius:12px;background:#fff7e5;color:#805d13;font-size:12px;margin-top:12px}
-@media(max-width:600px){.demo-preview-panel{padding:12px}.demo-preview-head h2{font-size:18px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -889,23 +872,6 @@ th{background:#eaf3ee;color:#214e3e}
           <span class="role-arrow">←</span>
         </button>
       </div>
-      <button type="button" class="demo-preview-btn" data-action="open-demo-preview">👁 معاينة النظام بدون تسجيل دخول</button>
-    </div>
-
-    <div id="demoPreviewOverlay" class="demo-preview-overlay hidden" role="dialog" aria-modal="true" aria-label="معاينة حضوري">
-      <section class="demo-preview-panel">
-        <div class="demo-preview-head"><div><h2 style="margin:0;color:#125d3c">معاينة منصة حضوري</h2><small class="demo-preview-muted">وضع تجريبي ببيانات افتراضية — لا يتصل بقاعدة البيانات</small></div><button type="button" class="btn danger small" data-action="close-demo-preview">إغلاق ✕</button></div>
-        <div class="demo-preview-tabs">
-          <button type="button" class="active" data-action="demo-preview-role" data-role="admin">🛡 الإدارة العامة</button>
-          <button type="button" data-action="demo-preview-role" data-role="university">🏛 مدير الجامعة</button>
-          <button type="button" data-action="demo-preview-role" data-role="head">🏫 رئيس التخصص</button>
-          <button type="button" data-action="demo-preview-role" data-role="student">🎓 الطالب</button>
-        </div>
-        <div id="demoPreviewContent"></div>
-        <div class="demo-preview-warning">تنبيه: هذه معاينة شكلية للتصميم وطريقة الاستخدام فقط. الأرقام والأسماء تجريبية، والأزرار لا تنفّذ عمليات حقيقية.</div>
-      </section>
-    </div>
-
     <div id="portalGatewayView" class="portal-gateway-card hidden">
       <div class="gateway-topbar">
         <button class="btn light small" type="button" data-action="back-home">→ الرجوع إلى البوابات الرئيسية</button>
@@ -7418,27 +7384,6 @@ async function shareHeadReport() {
   }
 }
 
-function openDemoPreview(role = 'admin') {
-  const overlay = $('demoPreviewOverlay');
-  if (!overlay) return;
-  overlay.classList.remove('hidden');
-  renderDemoPreview(role);
-}
-function closeDemoPreview() { $('demoPreviewOverlay')?.classList.add('hidden'); }
-function renderDemoPreview(role = 'admin') {
-  const content = $('demoPreviewContent');
-  if (!content) return;
-  document.querySelectorAll('[data-action="demo-preview-role"]').forEach(b => b.classList.toggle('active', b.dataset.role === role));
-  const views = {
-    admin: {title:'لوحة الإدارة العامة',desc:'نظرة شاملة على الجامعات والبيانات الأكاديمية المقترحة',stats:[['12','جامعة مسجلة'],['8','جامعات معتمدة'],['2460','طالباً'],['17','مقترحاً للمراجعة']],rows:[['جامعة النيلين','بيانات أكاديمية','بانتظار المراجعة'],['جامعة الخرطوم','كلية جديدة','تمت المراجعة'],['جامعة الجزيرة','تخصص مقترح','بانتظار المراجعة']]},
-    university:{title:'لوحة مدير الجامعة — جامعة النيلين',desc:'إدارة الكليات والتخصصات والطلاب داخل الجامعة',stats:[['6','كليات'],['18','تخصصاً'],['840','طالباً'],['4','مقترحات جديدة']],rows:[['كلية علوم الحاسوب','نظم معلومات','مقترح طالب'],['كلية الاقتصاد','محاسبة','مقترح طالب'],['كلية الهندسة','هندسة مدنية','تمت المراجعة']]},
-    head:{title:'لوحة رئيس التخصص — علوم الحاسوب',desc:'متابعة الطلاب والمحاضرات والحضور للتخصص',stats:[['125','طالباً'],['8','محاضرات'],['91%','متوسط الحضور'],['6','طلاب غائبون']],rows:[['أحمد محمد','المستوى الثالث','حاضر'],['سارة علي','المستوى الثاني','حاضر'],['محمد حسن','المستوى الرابع','غائب']]},
-    student:{title:'بوابة الطالب — بطاقة الطالب',desc:'عرض البطاقة الجامعية وسجل الحضور والمحاضرات',stats:[['2024','الدفعة'],['علوم الحاسوب','التخصص'],['92%','نسبة الحضور'],['3','غيابات']],rows:[['قواعد البيانات','الأحد 10:00','حاضر'],['هندسة البرمجيات','الثلاثاء 12:00','حاضر'],['شبكات الحاسوب','الأربعاء 09:00','غائب']]}
-  };
-  const v=views[role]||views.admin;
-  content.innerHTML='<div class="demo-preview-card"><h3 style="margin:0 0 4px;color:#145d3b">'+v.title+'</h3><div class="demo-preview-muted">'+v.desc+'</div></div><div class="demo-preview-grid">'+v.stats.map(x=>'<div class="demo-preview-stat"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('')+'</div><div class="demo-preview-card"><strong style="display:block;margin-bottom:10px">عينة من السجلات</strong><div style="overflow:auto"><table class="demo-preview-table"><thead><tr><th>الاسم / البيان</th><th>التفاصيل</th><th>الحالة</th></tr></thead><tbody>'+v.rows.map(x=>'<tr>'+x.map(y=>'<td>'+y+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>';
-}
-
 function goHomeGateway(clearHash = true) {
   $('welcomeHome')?.classList.remove('hidden');
   $('portalGatewayView')?.classList.add('hidden');
@@ -7521,10 +7466,7 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const a = b.dataset.action;
   try {
-    if (a === 'open-demo-preview') openDemoPreview();
-    else if (a === 'close-demo-preview') closeDemoPreview();
-    else if (a === 'demo-preview-role') renderDemoPreview(b.dataset.role);
-    else if (a === 'login-mode') showLoginMode(b.dataset.mode);
+    if (a === 'login-mode') showLoginMode(b.dataset.mode);
     else if (a === 'back-home') goHomeGateway();
     else if (a === 'student-auth-tab') switchStudentAuthTab(b.dataset.tab);
     else if (a === 'head-auth-tab') switchHeadAuthTab(b.dataset.tab);
