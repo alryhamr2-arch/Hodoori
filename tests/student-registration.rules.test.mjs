@@ -247,3 +247,16 @@ test('public specialization catalog query must exclude archived records', async 
   )));
   assert.deepEqual(visible.docs.map(d => d.id).sort(), ['spec_a', 'spec_b']);
 });
+
+
+test('head loses tenant access when the assigned university is inactive', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'universities/uni_a'), {
+      is_active: false, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertFails(getDoc(doc(db, 'students/assigned_a')));
+});
