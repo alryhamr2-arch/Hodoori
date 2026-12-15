@@ -2667,14 +2667,15 @@ async function loadUniversityAdminData() {
   const universityId = String(profile.university_id);
   try {
     const uniSnap = await getDoc(doc(db, 'universities', universityId));
-    const [collegeDocs, specDocs, studentDocs, lectureDocs, attendanceDocs, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
-      getAllDocsPaged('colleges', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('specializations', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('students', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('lectures', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('attendance', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('profiles', [where('university_id', '==', universityId)]),
-      getAllDocsPaged('head_requests', [where('university_id', '==', universityId)]),
+    const universityConstraint = where('university_id', '==', universityId);
+    const [collegeDocs, specDocs, studentCount, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
+      getAllDocsPaged('colleges', [universityConstraint]),
+      getAllDocsPaged('specializations', [universityConstraint]),
+      getActiveCount('students', [universityConstraint]),
+      getActiveCount('lectures', [universityConstraint]),
+      getActiveCount('attendance', [universityConstraint]),
+      getAllDocsPaged('profiles', [universityConstraint]),
+      getAllDocsPaged('head_requests', [universityConstraint]),
       getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))])
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
@@ -2684,9 +2685,9 @@ async function loadUniversityAdminData() {
       university: { id: uniSnap.id, ...uniSnap.data() },
       colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
       specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
-      students: studentDocs.map(d => ({ id: d.id, ...d.data() })),
-      lectures: lectureDocs.map(d => ({ id: d.id, ...d.data() })),
-      attendance: attendanceDocs.map(d => ({ id: d.id, ...d.data() })),
+      studentCount,
+      lectureCount,
+      attendanceCount,
       profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
       headRequests: headRequestDocs.map(d => ({ id: d.id, ...d.data() })),
       academicSubmissions: academicDocs.map(d => ({ id: d.id, ...d.data() }))
@@ -2694,10 +2695,10 @@ async function loadUniversityAdminData() {
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
     $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
-    $('uniAdminStatStudents').textContent = String(universityAdminCache.students.filter(isActiveRecord).length);
+    $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
     $('uniAdminStatHeads').textContent = String(universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p)).length);
-    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectures.filter(isActiveRecord).length);
-    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendance.filter(a => !isArchived(a)).length);
+    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
+    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
     renderUniversityAdminCatalogs();
     renderUniversityAdminAcademicSubmissions();
     $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
@@ -2709,7 +2710,7 @@ async function loadUniversityAdminData() {
   }
 }
 
-let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], attendance: [], profiles: [], headRequests: [], academicSubmissions: [] };
+let universityAdminCache = { university: null, colleges: [], specializations: [], studentCount: 0, lectureCount: 0, attendanceCount: 0, profiles: [], headRequests: [], academicSubmissions: [] };
 
 function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
@@ -6342,6 +6343,16 @@ async function setLectureArchive(id, archive) {
 }
 
 // ==================== ATTENDANCE (QR + MANUAL + ARCHIVE) ====================
+async function getActiveCount(collectionName, constraints = []) {
+  const allQuery = query(collection(db, collectionName), ...constraints);
+  const archivedQuery = query(collection(db, collectionName), ...constraints, where('is_archived', '==', true));
+  const [allCount, archivedCount] = await Promise.all([
+    getCountFromServer(allQuery),
+    getCountFromServer(archivedQuery)
+  ]);
+  return Math.max(0, allCount.data().count - archivedCount.data().count);
+}
+
 async function loadStudentSummaryCount() {
   if (!db || !profile) return;
   try {
