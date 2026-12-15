@@ -1298,6 +1298,7 @@ th{background:#eaf3ee;color:#214e3e}
           <select id="headStudentDeptFilter"><option value="">كل الأقسام</option><option value="A">A</option><option value="B">B</option></select>
         </div>
         <div id="headStudentsList" class="empty">جارٍ التحميل…</div>
+        <div id="headStudentsPagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
       </div>
     </section>
 
@@ -1824,6 +1825,7 @@ th{background:#eaf3ee;color:#214e3e}
         </div>
         <div id="studentInstitutionSummary" class="grid" style="margin-bottom:14px"></div>
         <div id="studentsList" class="empty">جارٍ التحميل…</div>
+        <div id="studentsPagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
       </div>
     </section>
 
@@ -2180,6 +2182,9 @@ let colleges = [];
 let specializations = [];
 let departments = [];
 let studentsCache = [];
+let studentListPage = 1;
+let headStudentListPage = 1;
+const STUDENT_LIST_PAGE_SIZE = 40;
 let staffProfiles = [];
 let lectures = [];
 let attendanceCache = [];
@@ -3903,16 +3908,16 @@ async function loadStudentHistory(stOrUid) {
   const listEl = $('studentHistoryList');
   if (!listEl || !uid) return;
   try {
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('student_uid', '==', uid), limit(200)));
-    const attItems = attSnap.docs
+    const attDocs = await getAllDocsPaged('attendance', [where('student_uid', '==', uid)]);
+    const attItems = attDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => !isArchived(a));
 
     let majorLectures = [];
     if (st?.major) {
       try {
-        const lecSnap = await getDocs(query(collection(db, 'lectures'), where('major', '==', st.major), limit(250)));
-        majorLectures = lecSnap.docs
+        const lectureDocs = await getAllDocsPaged('lectures', [where('major', '==', st.major)]);
+        majorLectures = lectureDocs
           .map(d => ({ id: d.id, ...d.data() }))
           .filter(l => !isArchived(l) && (!l.department || !st.department || l.department === st.department));
       } catch (lecErr) {
@@ -5329,28 +5334,23 @@ async function setDeptStatus(id, { toggleActive = false, archive = null }) {
 async function loadStudents() {
   if (!db || !profile) return;
   try {
-    let q;
+    let constraints = [];
     if (roleIsHead()) {
-      // Firestore Security Rules are not filters: every tenant field checked by
-      // headTenantMatches() must be constrained by the query itself.
+      // Security rules are not filters: every tenant field must be constrained in the query.
       const universityId = String(profile.university_id || '').trim();
       const specializationId = String(profile.specialization_id || '').trim();
       const major = String(profile.major || '').trim();
       if (!universityId || !specializationId || !major) {
         throw new Error('بيانات صلاحيات رئيس التخصص غير مكتملة. راجع ربط الجامعة والتخصص قبل تحميل الطلاب.');
       }
-      q = query(
-        collection(db, 'students'),
+      constraints = [
         where('university_id', '==', universityId),
         where('specialization_id', '==', specializationId),
-        where('major', '==', major),
-        limit(300)
-      );
-    } else {
-      q = query(collection(db, 'students')); // Admin census must include every registered student.
+        where('major', '==', major)
+      ];
     }
-    const snap = await getDocs(q);
-    studentsCache = snap.docs
+    const studentDocs = await getAllDocsPaged('students', constraints);
+    studentsCache = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
     populateDepartmentAndMajorSelects();
@@ -5412,8 +5412,11 @@ function renderStudents() {
 
   const listEl = $('studentsList');
   if (!listEl) return;
-  listEl.innerHTML = rows.length
-    ? rows.map(s => {
+  const pageCount = Math.max(1, Math.ceil(rows.length / STUDENT_LIST_PAGE_SIZE));
+  studentListPage = Math.min(Math.max(1, studentListPage), pageCount);
+  const pageRows = rows.slice((studentListPage - 1) * STUDENT_LIST_PAGE_SIZE, studentListPage * STUDENT_LIST_PAGE_SIZE);
+  listEl.innerHTML = pageRows.length
+    ? pageRows.map(s => {
         const arch = isArchived(s);
         const badge = arch ? '<span class="pill danger">مؤرشف</span>' : '<span class="pill">نشط</span>';
         return `<div class="item">
@@ -5430,6 +5433,7 @@ function renderStudents() {
         </div>`;
       }).join('')
     : '<div class="empty">لا يوجد طلاب مطابقون.</div>';
+  renderListPagination('studentsPagination', studentListPage, pageCount, rows.length, 'student');
 }
 
 async function addStudent(e) {
@@ -5560,11 +5564,15 @@ async function viewStudentDetailHistory(id) {
   $('studentDetailModal').classList.remove('hidden');
   $('studentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300))
-      : query(collection(db, 'attendance'), where('student_id', '==', s.id), limit(150));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('student_id', '==', s.id)];
+    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.student_id === s.id && !isArchived(a))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
@@ -6130,11 +6138,15 @@ async function setStaffStatus(id, { toggleActive = false, archive = null }) {
 async function loadLectures() {
   if (!db || !profile) return;
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'lectures'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250))
-      : query(collection(db, 'lectures'), limit(300));
-    const snap = await getDocs(q);
-    lectures = snap.docs
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [];
+    const lectureDocs = await getAllDocsPaged('lectures', constraints);
+    lectures = lectureDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
     if (roleIsHead()) {
@@ -6329,11 +6341,15 @@ async function setLectureArchive(id, archive) {
 async function loadAttendanceSummary() {
   if (!db || !profile) return;
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
-      : query(collection(db, 'attendance'), limit(600));
-    const snap = await getDocs(q);
-    attendanceCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [];
+    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
+    attendanceCache = attendanceDocs.map(d => ({ id: d.id, ...d.data() }));
     if (roleIsHead()) updateHeadDashboardStats();
     else if (roleIsAdmin()) updateDashboardStats();
   } catch (err) {
@@ -6362,12 +6378,16 @@ async function loadLectureAttendance() {
   }
 
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400))
-      : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(400));
-    const snap = await getDocs(q);
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('lecture_id', '==', lectureId)];
+    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
     const mode = roleIsAdmin() ? ($('attArchiveFilter')?.value || 'active') : 'active';
-    const items = snap.docs
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId)
       .filter(a => mode === 'all' ? true : mode === 'archived' ? isArchived(a) : !isArchived(a))
@@ -7131,8 +7151,13 @@ function renderHeadStudents() {
     return true;
   });
 
-  $('headStudentsList').innerHTML = rows.length
-    ? rows.map(s => `<div class="item">
+  const listEl = $('headStudentsList');
+  if (!listEl) return;
+  const pageCount = Math.max(1, Math.ceil(rows.length / STUDENT_LIST_PAGE_SIZE));
+  headStudentListPage = Math.min(Math.max(1, headStudentListPage), pageCount);
+  const pageRows = rows.slice((headStudentListPage - 1) * STUDENT_LIST_PAGE_SIZE, headStudentListPage * STUDENT_LIST_PAGE_SIZE);
+  listEl.innerHTML = pageRows.length
+    ? pageRows.map(s => `<div class="item">
         <div class="item-main">
           <div class="item-title-row"><strong>${esc(s.full_name)}</strong><span class="pill">نشط</span></div>
           <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}</small>
@@ -7143,6 +7168,17 @@ function renderHeadStudents() {
         </div>
       </div>`).join('')
     : '<div class="empty">لا يوجد طلاب مسجلون في هذا التخصص.</div>';
+  renderListPagination('headStudentsPagination', headStudentListPage, pageCount, rows.length, 'head-student');
+}
+
+function renderListPagination(containerId, currentPage, pageCount, total, kind) {
+  const container = $(containerId);
+  if (!container) return;
+  container.innerHTML = pageCount > 1
+    ? `<button class="btn secondary small" type="button" data-action="student-list-page" data-kind="${kind}" data-page="${Math.max(1, currentPage - 1)}" ${currentPage <= 1 ? 'disabled' : ''}>السابق</button>
+       <span class="muted">صفحة ${currentPage} من ${pageCount} · ${total} سجل</span>
+       <button class="btn secondary small" type="button" data-action="student-list-page" data-kind="${kind}" data-page="${Math.min(pageCount, currentPage + 1)}" ${currentPage >= pageCount ? 'disabled' : ''}>التالي</button>`
+    : `<span class="muted">${total} سجل</span>`;
 }
 
 function openHeadStudentQr(token, name, number = '') {
@@ -7169,9 +7205,12 @@ async function viewHeadStudentHistory(id) {
   $('headStudentDetailModal').classList.remove('hidden');
   $('headStudentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const attendanceDocs = await getAllDocsPaged('attendance', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ]);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.student_id === s.id && !isArchived(a));
     const attByLecture = new Map();
@@ -7380,9 +7419,12 @@ async function loadHeadLectureAttendance() {
   const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
   if (!lecture) return;
   try {
-    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const attendanceDocs = await getAllDocsPaged('attendance', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ]);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId && !isArchived(a))
       .sort((a, b) => String(a.student_name || '').localeCompare(String(b.student_name || '')));
@@ -7764,6 +7806,11 @@ document.addEventListener('click', async e => {
     else if (a === 'show-head-page') setHeadPage(b.dataset.page);
     else if (a === 'head-refresh-all') await loadHeadPortalData();
     else if (a === 'head-refresh-students') await loadStudents();
+    else if (a === 'student-list-page') {
+      const page = Math.max(1, Number(b.dataset.page) || 1);
+      if (b.dataset.kind === 'head-student') { headStudentListPage = page; renderHeadStudents(); }
+      else { studentListPage = page; renderStudents(); }
+    }
     else if (a === 'head-student-qr') openHeadStudentQr(b.dataset.token, b.dataset.name, b.dataset.number);
     else if (a === 'head-student-history') await viewHeadStudentHistory(b.dataset.id);
     else if (a === 'head-refresh-lectures') await loadLectures();
@@ -7906,8 +7953,11 @@ const INPUT_FILTER_HANDLERS = {
 
 let inputRenderFrame = 0;
 document.addEventListener('input', e => {
-  const fn = INPUT_FILTER_HANDLERS[e.target?.id];
+  const filterId = e.target?.id || '';
+  const fn = INPUT_FILTER_HANDLERS[filterId];
   if (!fn) return;
+  if (['studentSearch','studentMajorFilter','studentDeptFilter','studentArchiveFilter'].includes(filterId)) studentListPage = 1;
+  if (['headStudentSearch','headStudentDeptFilter'].includes(filterId)) headStudentListPage = 1;
   if (inputRenderFrame) cancelAnimationFrame(inputRenderFrame);
   inputRenderFrame = requestAnimationFrame(() => {
     inputRenderFrame = 0;
