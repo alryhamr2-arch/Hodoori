@@ -115,6 +115,47 @@ test('student can register with typed university, college, specialization and ba
   await assertSucceeds(batch.commit());
 });
 
+test('global university-number lock prevents a second account registering the same number at another university', async () => {
+  const lockId = 'sl_global_unique_2026001';
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'student_locks/' + lockId), {
+      user_id: 'student_a',
+      university_number: '2026001',
+      is_archived: false,
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+  });
+
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/' + lockId), {
+    user_id: uid,
+    university_number: '2026001',
+    is_archived: false,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid,
+    full_name: 'Student Example',
+    university_number: '2026001',
+    university_name: 'جامعة أخرى',
+    college_name: 'كلية أخرى',
+    major: 'هندسة',
+    batch: '2026',
+    qr_token: 'qr_token_global_duplicate',
+    lock_id: lockId,
+    is_active: true,
+    is_archived: false,
+    created_by: uid,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  await assertFails(batch.commit());
+});
+
 test('student cannot assign themselves a university or specialization tenant ID during open registration', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
