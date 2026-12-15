@@ -2183,6 +2183,7 @@ let colleges = [];
 let specializations = [];
 let departments = [];
 let studentsCache = [];
+let studentCount = 0;
 let studentListPage = 1;
 let headStudentListPage = 1;
 const STUDENT_LIST_PAGE_SIZE = 40;
@@ -2585,10 +2586,10 @@ function setPage(name) {
   if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
+  if (name === 'attendance') { loadStudents(); fillLectureSelects(); loadLectureAttendance(); }
+  if (name === 'reports') { loadStudents(); loadLectures(); fillLectureSelects(); }
   if (name === 'heads') { loadHeadRequests(); loadStaffProfiles(); }
   if (name === 'lectures') loadLectures();
-  if (name === 'attendance') { fillLectureSelects(); loadLectureAttendance(); }
-  if (name === 'reports') fillLectureSelects();
   if (name === 'devices') loadUserDevices();
   if (name === 'settings') { loadSettings(); loadAuditLogs(); }
 }
@@ -2639,7 +2640,7 @@ function setHeadPage(name) {
   if (name === 'students') loadStudents();
   if (name === 'lectures') loadLectures();
   if (name === 'attendance') { fillHeadLectureSelects(); loadHeadLectureAttendance(); }
-  if (name === 'reports') fillHeadLectureSelects();
+  if (name === 'reports') { loadStudents(); loadLectures(); fillHeadLectureSelects(); }
 }
 
 function applyUniversityAdminPortal() {
@@ -2960,6 +2961,7 @@ function resetPortalsToLogin() {
   specializations = [];
   departments = [];
   studentsCache = [];
+  studentCount = 0;
   staffProfiles = [];
   lectures = [];
   attendanceCache = [];
@@ -3831,11 +3833,11 @@ async function loadAllWorkspaceData() {
     loadColleges(),
     loadSpecializations(),
     loadDepartments(),
-    loadStudents(),
     loadLectures(),
     loadHeadRequests(),
     loadUniversityManagerRequests(),
     loadStaffProfiles(),
+    loadStudentSummaryCount(),
     loadAttendanceSummary(),
     loadAuditLogs()
   ]);
@@ -3847,8 +3849,8 @@ async function loadHeadPortalData() {
   await Promise.all([
     loadSpecializations(),
     loadDepartments(),
-    loadStudents(),
     loadLectures(),
+    loadStudentSummaryCount(),
     loadAttendanceSummary()
   ]);
   updateHeadDashboardStats();
@@ -3859,7 +3861,7 @@ function updateDashboardStats() {
   const activeUnis = universities.filter(isActiveRecord);
   const activeSpecs = specializations.filter(s => !isArchived(s) && matchesGlobalUni(s));
   const activeDepts = departments.filter(d => !isArchived(d) && matchesGlobalUni(d));
-  const activeStudents = studentsCache.filter(s => !isArchived(s) && matchesGlobalUni(s));
+  const activeStudentCount = studentCount;
   const activeHeads = staffProfiles.filter(p => p.role === 'head' && isActiveRecord(p) && matchesGlobalUni(p));
   const pendingReqs = headRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const activeLectures = lectures.filter(l => !isArchived(l) && matchesGlobalUni(l));
@@ -3868,7 +3870,7 @@ function updateDashboardStats() {
   if ($('statUniversities')) $('statUniversities').textContent = String(activeUnis.length);
   if ($('statSpecs')) $('statSpecs').textContent = String(activeSpecs.length);
   if ($('statDepartments')) $('statDepartments').textContent = String(activeDepts.length);
-  if ($('statStudents')) $('statStudents').textContent = String(activeStudents.length);
+  if ($('statStudents')) $('statStudents').textContent = String(activeStudentCount);
   if ($('statHeads')) $('statHeads').textContent = String(activeHeads.length);
   if ($('statPendingHeads')) $('statPendingHeads').textContent = String(pendingReqs.length);
   if ($('statLectures')) $('statLectures').textContent = String(activeLectures.length);
@@ -6333,6 +6335,32 @@ async function setLectureArchive(id, archive) {
 }
 
 // ==================== ATTENDANCE (QR + MANUAL + ARCHIVE) ====================
+async function loadStudentSummaryCount() {
+  if (!db || !profile) return;
+  try {
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : selectedUniFilter()
+        ? [where('university_id', '==', selectedUniFilter())]
+        : [];
+    const allQuery = query(collection(db, 'students'), ...constraints);
+    const archivedQuery = query(collection(db, 'students'), ...constraints, where('is_archived', '==', true));
+    const [allCount, archivedCount] = await Promise.all([
+      getCountFromServer(allQuery),
+      getCountFromServer(archivedQuery)
+    ]);
+    studentCount = Math.max(0, allCount.data().count - archivedCount.data().count);
+    if (roleIsHead()) updateHeadDashboardStats();
+    else if (roleIsAdmin()) updateDashboardStats();
+  } catch (err) {
+    console.warn('Student aggregate summary warning:', err);
+  }
+}
+
 async function loadAttendanceSummary() {
   if (!db || !profile) return;
   try {
@@ -7137,13 +7165,13 @@ function renderAuditLogs() {
 function updateHeadDashboardStats() {
   if (!roleIsHead()) return;
   const major = String(profile.major || '').trim();
-  const activeStu = studentsCache.filter(s => !isArchived(s) && s.major === major);
+  const activeStudentCount = studentCount;
   const activeLec = lectures.filter(l => !isArchived(l) && l.major === major);
   const activeAttCount = attendanceCount;
-  const expected = activeStu.length * activeLec.length;
+  const expected = activeStudentCount * activeLec.length;
   const avgRate = expected > 0 ? Math.min(100, Math.round((activeAttCount / expected) * 100)) : 0;
 
-  $('headStatStudents').textContent = String(activeStu.length);
+  $('headStatStudents').textContent = String(activeStudentCount);
   $('headStatLectures').textContent = String(activeLec.length);
   $('headStatAttendance').textContent = String(activeAttCount);
   $('headStatRate').textContent = avgRate + '%';
@@ -8004,6 +8032,7 @@ document.addEventListener('change', e => {
     renderStaffProfiles();
     renderLectures();
     fillLectureSelects();
+    loadStudentSummaryCount();
     loadAttendanceSummary();
   }
 });
