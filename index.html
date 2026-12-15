@@ -5830,16 +5830,39 @@ async function updateHeadRequest(id, status) {
     let resolvedSpecId = String(req.specialization_id || '').trim();
     let matchedSpec = null;
     if (status === 'approved') {
-      const matchedUniversity = universities.find(u => u.id === resolvedUniId && isActiveRecord(u));
-      const matchingSpecs = specializations.filter(s =>
-        s.university_id === resolvedUniId &&
-        s.name === req.major &&
-        isActiveRecord(s)
-      );
-      matchedSpec = resolvedSpecId
-        ? matchingSpecs.find(s => s.id === resolvedSpecId)
-        : (matchingSpecs.length === 1 ? matchingSpecs[0] : null);
-      if (!matchedUniversity || !matchedSpec) {
+      let matchedUniversity = null;
+      if (resolvedUniId) {
+        const universitySnap = await getDoc(doc(db, 'universities', resolvedUniId));
+        if (universitySnap.exists()) {
+          matchedUniversity = { id: universitySnap.id, ...universitySnap.data() };
+        }
+      }
+      if (resolvedSpecId) {
+        const specializationSnap = await getDoc(doc(db, 'specializations', resolvedSpecId));
+        if (specializationSnap.exists()) {
+          matchedSpec = { id: specializationSnap.id, ...specializationSnap.data() };
+        }
+      } else if (resolvedUniId) {
+        const candidatesSnap = await getDocs(query(
+          collection(db, 'specializations'),
+          where('university_id', '==', resolvedUniId),
+          where('name', '==', String(req.major || '').trim()),
+          limit(5)
+        ));
+        const candidates = candidatesSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(isActiveRecord);
+        if (candidates.length === 1) matchedSpec = candidates[0];
+      }
+      const validUniversity = matchedUniversity &&
+        matchedUniversity.is_active === true &&
+        matchedUniversity.is_archived === false;
+      const validSpecialization = matchedSpec &&
+        matchedSpec.university_id === resolvedUniId &&
+        matchedSpec.name === req.major &&
+        matchedSpec.is_active === true &&
+        matchedSpec.is_archived === false;
+      if (!validUniversity || !validSpecialization) {
         notify('لا يمكن اعتماد الطلب: الجامعة أو التخصص غير نشط، أو أن التخصص لا يتبع الجامعة المحددة. حدّث بيانات الطلب ثم أعد المحاولة.', 'error');
         return;
       }
