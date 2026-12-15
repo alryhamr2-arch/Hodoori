@@ -6722,22 +6722,22 @@ async function generateReport() {
     const lecture = lectures.find(l => l.id === lectureId);
     if (!lecture) throw new Error('المحاضرة غير موجودة');
 
+    if (!roleIsHead() && !lecture.university_id) {
+      throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
+    }
     const studentConstraints = roleIsHead()
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
           where('major', '==', profile.major)
         ]
-      : [where('major', '==', lecture.major)];
-    if (!roleIsHead() && !lecture.university_id) {
-      throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
-    }
+      : [where('university_id', '==', lecture.university_id)];
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) &&
-        (roleIsHead() || (s.university_id === lecture.university_id &&
-          (!lecture.specialization_id || s.specialization_id === lecture.specialization_id))) &&
+        s.major === lecture.major &&
+        (roleIsHead() || !lecture.specialization_id || s.specialization_id === lecture.specialization_id) &&
         (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
