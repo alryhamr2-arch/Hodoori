@@ -3640,9 +3640,16 @@ async function afterLogin(passedUser = null) {
         return;
       }
       try {
-        const assignedSpecSnap = await getDoc(doc(db, 'specializations', staffProfile.specialization_id));
+        const [assignedUniversitySnap, assignedSpecSnap] = await Promise.all([
+          getDoc(doc(db, 'universities', staffProfile.university_id)),
+          getDoc(doc(db, 'specializations', staffProfile.specialization_id))
+        ]);
+        const assignedUniversity = assignedUniversitySnap.exists() ? assignedUniversitySnap.data() : null;
         const assignedSpec = assignedSpecSnap.exists() ? assignedSpecSnap.data() : null;
-        if (!assignedSpec ||
+        if (!assignedUniversity ||
+            assignedUniversity.is_active !== true ||
+            assignedUniversity.is_archived !== false ||
+            !assignedSpec ||
             assignedSpec.university_id !== staffProfile.university_id ||
             assignedSpec.name !== staffProfile.major ||
             assignedSpec.is_active !== true ||
