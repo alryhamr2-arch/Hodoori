@@ -269,6 +269,26 @@ test('unassigned student cannot read university lectures by matching major name'
   await assertFails(getDoc(doc(db, 'lectures/lecture_a')));
 });
 
+test('student lecture queries must include university and specialization tenant constraints', async () => {
+  const db = env.authenticatedContext('student_a', {
+    email: 'studenta@example.test', email_verified: true
+  }).firestore();
+  const broadQuery = query(
+    collection(db, 'lectures'),
+    where('major', '==', 'علوم الحاسوب')
+  );
+  await assertFails(getDocs(broadQuery));
+
+  const scopedQuery = query(
+    collection(db, 'lectures'),
+    where('university_id', '==', 'uni_a'),
+    where('specialization_id', '==', 'spec_a'),
+    where('major', '==', 'علوم الحاسوب')
+  );
+  const result = await assertSucceeds(getDocs(scopedQuery));
+  assert.deepEqual(result.docs.map(d => d.id), ['lecture_a']);
+});
+
 
 // A head profile must be tied to an active specialization within the same university.
 test('admin cannot approve a head profile linked to a specialization from another university', async () => {
