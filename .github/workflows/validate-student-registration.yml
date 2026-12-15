@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/student-self-reported-university-20261214
+      - release/hodoori-performance-design-2026-12-15
     paths:
       - 'firestore.rules'
       - 'index.html'
