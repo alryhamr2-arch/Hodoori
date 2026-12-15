@@ -5363,7 +5363,7 @@ async function loadStudents() {
     studentsCache = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
-    studentCount = studentsCache.filter(s => !isArchived(s) && (roleIsHead() || matchesGlobalUni(s))).length;
+    studentCount = studentsCache.filter(s => isActiveRecord(s) && (roleIsHead() || matchesGlobalUni(s))).length;
     populateDepartmentAndMajorSelects();
     if (roleIsHead()) {
       renderHeadStudents();
@@ -5383,7 +5383,7 @@ function renderStudentInstitutionSummary() {
   const target = $('studentInstitutionSummary');
   if (!target || !roleIsAdmin()) return;
   const groups = new Map();
-  studentsCache.filter(s => !isArchived(s)).forEach(s => {
+  studentsCache.filter(s => isActiveRecord(s)).forEach(s => {
     const university = String(s.university_name || 'لم يكتب اسم الجامعة').trim() || 'لم يكتب اسم الجامعة';
     const college = String(s.college_name || 'كلية غير محددة').trim() || 'كلية غير محددة';
     if (!groups.has(university)) groups.set(university, { count: 0, colleges: new Map() });
@@ -5412,7 +5412,7 @@ function renderStudents() {
 
   const rows = studentsCache.filter(s => {
     const arch = isArchived(s);
-    if (mode === 'active' && arch) return false;
+    if (mode === 'active' && !isActiveRecord(s)) return false;
     if (mode === 'archived' && !arch) return false;
     if (admin && !matchesGlobalUni(s)) return false;
     if (majorFilter && s.major !== majorFilter) return false;
@@ -6454,22 +6454,23 @@ async function getActiveCount(collectionName, constraints = []) {
 async function loadStudentSummaryCount() {
   if (!db || !profile) return;
   try {
-    const constraints = roleIsHead()
-      ? [
-          where('university_id', '==', profile.university_id),
-          where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
-        ]
-      : selectedUniFilter()
-        ? [where('university_id', '==', selectedUniFilter())]
-        : [];
-    const allQuery = query(collection(db, 'students'), ...constraints);
-    const archivedQuery = query(collection(db, 'students'), ...constraints, where('is_archived', '==', true));
-    const [allCount, archivedCount] = await Promise.all([
-      getCountFromServer(allQuery),
-      getCountFromServer(archivedQuery)
-    ]);
-    studentCount = Math.max(0, allCount.data().count - archivedCount.data().count);
+    if (roleIsHead()) {
+      const constraints = [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ];
+      studentCount = await getActiveCount('students', constraints);
+    } else if (selectedUniFilter()) {
+      // Preserve the census rule: unassigned student records remain visible under a university filter.
+      // Aggregate queries on university_id alone would omit those records and disagree with the list.
+      const docs = await getAllDocsPaged('students');
+      studentCount = docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(student => isActiveRecord(student) && matchesGlobalUni(student)).length;
+    } else {
+      studentCount = await getActiveCount('students');
+    }
     if (roleIsHead()) updateHeadDashboardStats();
     else if (roleIsAdmin()) updateDashboardStats();
   } catch (err) {
@@ -6516,7 +6517,7 @@ async function loadLectureAttendance() {
   if (!lecture) return;
 
   if (roleIsAdmin()) {
-    const eligibleStudents = studentsCache.filter(s => !isArchived(s) && s.major === lecture.major);
+    const eligibleStudents = studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major);
     const sel = $('manualStudentSelect');
     if (sel) {
       sel.innerHTML = '<option value="">اختر طالباً لتسجيل حضوره يدوياً</option>' +
@@ -6844,7 +6845,7 @@ async function generateReport() {
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => !isArchived(s) &&
+      .filter(s => isActiveRecord(s) &&
         s.major === lecture.major &&
         (roleIsHead() || !lecture.specialization_id || s.specialization_id === lecture.specialization_id) &&
         (!deptFilter || s.department === deptFilter))
@@ -7300,7 +7301,7 @@ function renderHeadStudents() {
   const deptFilter = $('headStudentDeptFilter')?.value || '';
 
   const rows = studentsCache.filter(s => {
-    if (s.major !== major || isArchived(s)) return false;
+    if (s.major !== major || !isActiveRecord(s)) return false;
     if (deptFilter && s.department !== deptFilter) return false;
     if (search && !`${s.full_name} ${s.university_number}`.toLowerCase().includes(search)) return false;
     return true;
