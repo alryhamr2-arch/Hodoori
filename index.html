@@ -2142,6 +2142,7 @@ import {
   query,
   where,
   limit,
+  startAfter,
   writeBatch,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
@@ -6632,6 +6633,21 @@ async function recordAttendance(token, lectureId) {
 }
 
 // ==================== REPORTS ====================
+// Read large result sets in bounded Firestore pages instead of silently truncating at one limit.
+async function getAllDocsPaged(collectionName, constraints = [], pageSize = 400) {
+  const results = [];
+  let lastDoc = null;
+  while (true) {
+    const pageConstraints = [...constraints, limit(pageSize)];
+    if (lastDoc) pageConstraints.push(startAfter(lastDoc));
+    const snap = await getDocs(query(collection(db, collectionName), ...pageConstraints));
+    results.push(...snap.docs);
+    if (snap.size < pageSize) break;
+    lastDoc = snap.docs[snap.docs.length - 1];
+  }
+  return results;
+}
+
 async function generateReport() {
   if (!requireDb()) return;
   const lectureId = $('reportLecture').value;
@@ -6644,17 +6660,31 @@ async function generateReport() {
     const lecture = lectures.find(l => l.id === lectureId);
     if (!lecture) throw new Error('المحاضرة غير موجودة');
 
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('major', '==', lecture.major), limit(500)));
-    const students = studentsSnap.docs
+    const studentConstraints = [where('major', '==', lecture.major)];
+    if (roleIsHead()) {
+      studentConstraints.push(
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id)
+      );
+    } else {
+      if (!lecture.university_id) throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
+      studentConstraints.push(where('university_id', '==', lecture.university_id));
+      if (lecture.specialization_id) studentConstraints.push(where('specialization_id', '==', lecture.specialization_id));
+    }
+    const studentDocs = await getAllDocsPaged('students', studentConstraints);
+    const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attQuery = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
-      : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(500));
-    const attSnap = await getDocs(attQuery);
-    const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
+    const attendanceConstraints = [where('lecture_id', '==', lectureId)];
+    if (roleIsHead()) attendanceConstraints.push(
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    );
+    const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+    const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
 
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({
@@ -7501,14 +7531,25 @@ async function generateHeadReport() {
     return;
   }
   try {
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
-    const students = studentsSnap.docs
+    const studentConstraints = [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ];
+    const studentDocs = await getAllDocsPaged('students', studentConstraints);
+    const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
-    const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
+    const attendanceConstraints = [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major),
+      where('lecture_id', '==', lectureId)
+    ];
+    const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+    const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({ ...s, n: i + 1, status: present.has(s.id) ? 'حاضر' : 'غائب' }));
     const count = rows.filter(r => r.status === 'حاضر').length;
