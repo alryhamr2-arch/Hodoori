@@ -67,6 +67,23 @@ jobs:
               raise SystemExit('No inline JavaScript found')
           PY
           for file in /tmp/hodoori-inline-*.mjs; do node --check "$file"; done
+      - name: Check active student filtering and dashboard count semantics
+        run: |
+          python3 - <<'PY'
+          html = open('index.html', encoding='utf-8').read()
+          checks = {
+              'student list excludes inactive records': "mode === 'active' && !isActiveRecord(s)" in html,
+              'head student list excludes inactive records': "s.major !== major || !isActiveRecord(s)" in html,
+              'manual attendance excludes inactive students': "studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major)" in html,
+              'student aggregate uses active-record counter': "studentCount = await getActiveCount('students')" in html,
+              'filtered census retains unassigned records': "unassigned student records remain visible under a university filter" in html,
+              'major summary counts active students only': "studentsCache.filter(s => isActiveRecord(s) && (!roleIsAdmin() || matchesGlobalUni(s)))" in html,
+          }
+          for label, passed in checks.items():
+              print(('PASS' if passed else 'FAIL') + ': ' + label)
+          if not all(checks.values()):
+              raise SystemExit('Active student regression checks failed')
+          PY
       - name: Check service worker and web app manifest
         run: |
           node --check sw.js
