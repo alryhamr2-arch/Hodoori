@@ -3026,9 +3026,10 @@ async function sha256HexFromBytes(bytes) {
 
 async function computeStudentLockId(universityNumber) {
   const normalized = String(universityNumber || '').trim().toLowerCase();
-  const bytes = new TextEncoder().encode('hodoori_num_lock_v1:' + normalized);
-  const hex = await sha256HexFromBytes(bytes);
-  return 'sl_' + hex.slice(0, 40);
+  if (!/^[a-z0-9_-]{1,40}$/.test(normalized)) {
+    throw new Error('يجب أن يتكون الرقم الجامعي من حروف إنجليزية أو أرقام أو شرطة أو شرطة سفلية فقط.');
+  }
+  return 'sl_' + normalized;
 }
 
 function getInformationalDeviceLabel() {
@@ -5456,7 +5457,33 @@ async function addStudent(e) {
   }
 
   try {
-    const ref = await addDoc(collection(db, 'students'), {
+    const lockId = await computeStudentLockId(universityNumber);
+    const lockRef = doc(db, 'student_locks', lockId);
+    const existingLock = await getDoc(lockRef);
+    if (existingLock.exists()) {
+      notify('هذا الرقم الجامعي مسجل أو محجوز مسبقاً على مستوى المنصة.', 'error');
+      return;
+    }
+    const normalizedNumber = universityNumber.toLowerCase();
+    if (studentsCache.some(student => String(student.university_number || '').trim().toLowerCase() === normalizedNumber)) {
+      notify('هذا الرقم الجامعي موجود بالفعل في سجلات الطلاب بجامعة أخرى أو في الجامعة نفسها.', 'error');
+      return;
+    }
+    const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(1)));
+    if (!duplicateSnap.empty) {
+      notify('هذا الرقم الجامعي موجود بالفعل في سجلات الطلاب.', 'error');
+      return;
+    }
+    const studentRef = doc(collection(db, 'students'));
+    const batch = writeBatch(db);
+    batch.set(lockRef, {
+      user_id: studentRef.id,
+      university_number: universityNumber,
+      is_archived: false,
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+    batch.set(studentRef, {
       user_id: '',
       full_name: fullName,
       university_number: universityNumber,
@@ -5466,6 +5493,7 @@ async function addStudent(e) {
       college_id: college.id,
       college_name: college.name,
       specialization_id: spec.id,
+      lock_id: lockId,
       qr_token: crypto.randomUUID(),
       is_active: true,
       is_archived: false,
@@ -5473,6 +5501,8 @@ async function addStudent(e) {
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
+    await batch.commit();
+    const ref = studentRef;
     await writeAuditLog('create_student', 'students', ref.id, fullName, `تسجيل طالب (${universityNumber} - ${major})`, uni?.id || '');
     notify('تم حفظ الطالب وإنشاء رمز QR بنجاح.', 'good');
     $('studentForm').reset();
@@ -5514,15 +5544,52 @@ async function saveEditStudent(e) {
   const uni = findUniversityById($('editStudentUniId').value);
   if (!id || !fullName || !universityNumber || !major || !department) return;
   try {
-    await updateDoc(doc(db, 'students', id), {
+    const currentStudent = studentsCache.find(student => student.id === id);
+    if (!currentStudent) throw new Error('تعذر العثور على سجل الطالب الحالي. حدّث القائمة ثم حاول مجدداً.');
+    const lockId = await computeStudentLockId(universityNumber);
+    const lockRef = doc(db, 'student_locks', lockId);
+    const oldLockId = String(currentStudent.lock_id || '');
+    const lockSnap = await getDoc(lockRef);
+    if (lockSnap.exists() && lockSnap.data().user_id !== id) {
+      throw new Error('الرقم الجامعي الجديد محجوز لطالب آخر.');
+    }
+    if (studentsCache.some(student => student.id !== id && String(student.university_number || '').trim().toLowerCase() === universityNumber.toLowerCase())) {
+      throw new Error('الرقم الجامعي الجديد مستخدم في سجل طالب آخر.');
+    }
+    const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(2)));
+    if (duplicateSnap.docs.some(studentDoc => studentDoc.id !== id)) {
+      throw new Error('الرقم الجامعي الجديد مستخدم في سجل طالب آخر.');
+    }
+    const batch = writeBatch(db);
+    const archived = isArchived(currentStudent);
+    if (!lockSnap.exists()) {
+      batch.set(lockRef, {
+        user_id: id,
+        university_number: universityNumber,
+        is_archived: archived,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp()
+      });
+    } else if (lockSnap.data().is_archived !== archived) {
+      batch.update(lockRef, { is_archived: archived, updated_at: serverTimestamp() });
+    }
+    if (oldLockId && oldLockId !== lockId) {
+      batch.update(doc(db, 'student_locks', oldLockId), {
+        is_archived: true,
+        updated_at: serverTimestamp()
+      });
+    }
+    batch.update(doc(db, 'students', id), {
       full_name: fullName,
       university_number: universityNumber,
       major,
       department,
       university_id: uni?.id || '',
       university_name: uni?.name || '',
+      lock_id: lockId,
       updated_at: serverTimestamp()
     });
+    await batch.commit();
     await writeAuditLog('update_student', 'students', id, fullName, `تعديل بيانات الطالب (${universityNumber})`, uni?.id || '');
     $('studentEditModal').classList.add('hidden');
     notify('تم تحديث بيانات الطالب مع الحفاظ على رمز QR الحالي.', 'good');
@@ -5539,13 +5606,22 @@ async function setStudentArchive(id, archive) {
   const s = studentsCache.find(x => x.id === id);
   if (!s) return;
   try {
-    await updateDoc(doc(db, 'students', id), {
+    const studentRef = doc(db, 'students', id);
+    const batch = writeBatch(db);
+    batch.update(studentRef, {
       is_archived: archive,
       is_active: !archive,
       archived_at: archive ? serverTimestamp() : null,
       archived_by: archive ? profile.id : '',
       updated_at: serverTimestamp()
     });
+    if (s.lock_id) {
+      batch.update(doc(db, 'student_locks', s.lock_id), {
+        is_archived: archive,
+        updated_at: serverTimestamp()
+      });
+    }
+    await batch.commit();
     await writeAuditLog(
       archive ? 'archive_student' : 'restore_student',
       'students', id, s.full_name,
