@@ -3333,16 +3333,21 @@ async function flushPendingRegistrations(user) {
           updated_at: serverTimestamp()
         };
         batch.set(studentDocRef, studentData);
-        batch.set(doc(db, 'academic_submissions', user.uid), {
+        await batch.commit();
+      }
+      const submissionRef = doc(db, 'academic_submissions', user.uid);
+      const submissionSnap = await getDoc(submissionRef);
+      if (!submissionSnap.exists()) {
+        await setDoc(submissionRef, {
           user_id: user.uid, student_id: user.uid,
-          full_name: studentData.full_name,
-          university_number: studentData.university_number,
-          university_name: studentData.university_name,
-          college_name: studentData.college_name,
-          major: studentData.major, batch: studentData.batch,
+          full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
+          university_number: String(pendingStudent.university_number || '').trim().slice(0, 40),
+          university_name: String(pendingStudent.university_name || '').trim().slice(0, 140),
+          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
+          major: String(pendingStudent.major || '').trim().slice(0, 120),
+          batch: String(pendingStudent.batch || '').trim().slice(0, 40),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
-        await batch.commit();
       }
       clearPendingRecord(PENDING_STUDENT_KEY, user.uid);
     } catch (err) {
@@ -4130,15 +4135,20 @@ async function completeStudentProfile(e) {
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
-    batch.set(doc(db, 'academic_submissions', user.uid), {
-      user_id: user.uid, student_id: user.uid,
-      full_name: fullName, university_number: universityNumber,
-      university_name: universityName, college_name: collegeName,
-      major, batch: batchName, status: 'pending',
-      created_at: serverTimestamp(), updated_at: serverTimestamp()
-    });
     await batch.commit();
-    notify('تم حفظ وتثبيت بيانات الطالب وإنشاء رمز QR بنجاح.', 'good');
+    try {
+      await setDoc(doc(db, 'academic_submissions', user.uid), {
+        user_id: user.uid, student_id: user.uid,
+        full_name: fullName, university_number: universityNumber,
+        university_name: universityName, college_name: collegeName,
+        major, batch: batchName, status: 'pending',
+        created_at: serverTimestamp(), updated_at: serverTimestamp()
+      });
+      notify('تم حفظ بيانات الطالب وإنشاء رمز QR وإرسال بياناته الأكاديمية للمراجعة.', 'good');
+    } catch (submissionError) {
+      console.error('Student saved but academic submission failed:', submissionError);
+      notify('تم حفظ حساب الطالب ورمز QR، لكن تعذر إرسال بياناته الأكاديمية للمراجعة. أبلغ الإدارة بهذه الرسالة.', 'warn');
+    }
     await afterLogin(user);
   } catch (error) {
     const msg = String(error?.message || '').toLowerCase();
