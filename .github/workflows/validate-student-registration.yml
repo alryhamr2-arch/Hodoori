@@ -21,6 +21,10 @@ on:
     paths:
       - 'firestore.rules'
       - 'index.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'privacy.html'
+      - 'firebase.json'
       - 'tests/student-registration.rules.test.mjs'
       - '.github/workflows/validate-student-registration.yml'
   workflow_dispatch:
@@ -62,6 +66,6 @@ jobs:
           if count == 0:
               raise SystemExit('No inline JavaScript found')
           PY
-          for file in /tmp/hodoori-inline-*.js; do node --check "$file"; done
+          for file in /tmp/hodoori-inline-*.mjs; do node --check "$file"; done
       - name: Test registration rules in Firestore Emulator
         run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/student-registration.rules.test.mjs"
