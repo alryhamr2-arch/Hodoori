@@ -4425,9 +4425,8 @@ async function logout() {
 async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
+    const docs = await getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
     const dl = $('universitiesDatalist');
     if (dl) {
       dl.innerHTML = [...new Set(list.map(u => u.name).filter(Boolean))]
@@ -4442,9 +4441,8 @@ async function loadUniversitiesDatalist() {
 async function loadSpecializationsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
+    const docs = await getAllDocsPaged('specializations', [where('is_active', '==', true), where('is_archived', '==', false)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
     const dl = $('specializationsDatalist');
     if (dl) {
       dl.innerHTML = [...new Set(list.map(s => s.name).filter(Boolean))]
@@ -4459,9 +4457,8 @@ async function loadSpecializationsDatalist() {
 async function loadDepartmentsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'departments'), where('is_active', '==', true), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !isArchived(d));
+    const docs = await getAllDocsPaged('departments', [where('is_active', '==', true)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !isArchived(d));
     const codes = new Set(['A', 'B']);
     list.forEach(d => { if (d.code) codes.add(d.code); });
     const opts = '<option value="">اختر القسم</option>' + [...codes].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
@@ -4741,14 +4738,15 @@ function populateStudentHierarchy(prefix, selected = {}) {
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
   try {
-    const [uSnap, cSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(200))),
-      getDocs(query(collection(db, 'colleges'), where('is_active', '==', true), where('is_archived', '==', false), limit(500))),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800)))
+    const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
+    const [universityDocs, collegeDocs, specializationDocs] = await Promise.all([
+      getAllDocsPaged('universities', activeConstraints),
+      getAllDocsPaged('colleges', activeConstraints),
+      getAllDocsPaged('specializations', activeConstraints)
     ]);
-    universities = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    colleges = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    specializations = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    universities = universityDocs.map(d => ({ id: d.id, ...d.data() }));
+    colleges = collegeDocs.map(d => ({ id: d.id, ...d.data() }));
+    specializations = specializationDocs.map(d => ({ id: d.id, ...d.data() }));
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
     populateHeadRequestCatalogs();
   } catch (error) {
@@ -6571,8 +6569,12 @@ async function recordAttendance(token, lectureId) {
       studentSnap = await getDocs(sq);
     } catch (err) {
       if (roleIsHead()) {
-        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250)));
-        const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
+        const fallbackDocs = await getAllDocsPaged('students', [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]);
+        const matched = fallbackDocs.find(d => d.data().qr_token === token);
         studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
       } else {
         handleFirestoreError(err, OperationType.LIST, 'students');
@@ -7497,8 +7499,12 @@ async function recordHeadAttendance(token, lectureId) {
         query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
       );
     } catch {
-      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300)));
-      const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
+      const fallbackDocs = await getAllDocsPaged('students', [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ]);
+      const matched = fallbackDocs.find(d => d.data().qr_token === token);
       studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
     }
 
