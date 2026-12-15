@@ -943,8 +943,8 @@ th{background:#eaf3ee;color:#214e3e}
             <form id="headRequestForm">
               <div class="field"><label>الاسم الكامل</label><input id="headApplicantName" maxlength="120" required></div>
               <div class="grid">
-                <div class="field"><label>الجامعة</label><input id="headApplicantUni" maxlength="140" list="universitiesDatalist" required placeholder="أدخل اسم الجامعة"></div>
-                <div class="field"><label>التخصص المطلوب</label><input id="headApplicantMajor" maxlength="120" list="specializationsDatalist" required placeholder="مثال: علوم الحاسوب"></div>
+                <div class="field"><label>الجامعة</label><select id="headApplicantUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+                <div class="field"><label>التخصص المطلوب</label><select id="headApplicantMajor" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="headApplicantEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="headApplicantPassword" type="password" minlength="6" required></div>
@@ -1089,8 +1089,8 @@ th{background:#eaf3ee;color:#214e3e}
       <form id="loggedHeadRequestForm">
         <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required></div>
         <div class="grid">
-          <div class="field"><label>الجامعة</label><input id="loggedHeadUni" maxlength="140" required placeholder="أدخل اسم الجامعة" list="universitiesDatalist"></div>
-          <div class="field"><label>التخصص المطلوب</label><input id="loggedHeadMajor" maxlength="120" required placeholder="مثال: علوم الحاسوب" list="specializationsDatalist"></div>
+          <div class="field"><label>الجامعة</label><select id="loggedHeadUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+          <div class="field"><label>التخصص المطلوب</label><select id="loggedHeadMajor" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
         </div>
         <button class="btn full" type="submit">إرسال الطلب للمراجعة</button>
       </form>
@@ -3262,27 +3262,27 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
   return true;
 }
 
-async function resolveUniversityAndSpec(uniNameInput, majorInput) {
-  let uniId = '';
+async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdInput = '', specializationIdInput = '') {
+  let uniId = String(universityIdInput || '').trim();
   let uniName = String(uniNameInput || '').trim().slice(0, 140);
-  let specId = '';
+  let specId = String(specializationIdInput || '').trim();
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
     const [uSnap, sSnap] = await Promise.all([
       getDocs(query(collection(db, 'universities'), where('is_active', '==', true), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), limit(150))).catch(() => null)
+      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), limit(800))).catch(() => null)
     ]);
     if (uSnap) {
-      const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
-      const matchedU = activeUnis.find(u => u.name === uniName || u.code === uniName);
+      const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
+      const matchedU = (uniId ? activeUnis.find(u => u.id === uniId) : null) || activeUnis.find(u => u.name === uniName || u.code === uniName);
       if (matchedU) {
         uniId = matchedU.id;
         uniName = matchedU.name;
       }
     }
     if (sSnap) {
-      const activeSpecs = sSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
-      const matchedS = activeSpecs.find(s => s.name === major && (!uniId || !s.university_id || s.university_id === uniId));
+      const activeSpecs = sSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
+      const matchedS = (specId ? activeSpecs.find(s => s.id === specId && s.university_id === uniId) : null) || activeSpecs.find(s => s.name === major && s.university_id === uniId);
       if (matchedS) {
         specId = matchedS.id;
         if (!uniId && matchedS.university_id) {
@@ -3308,14 +3308,21 @@ async function flushPendingRegistrations(user) {
       if (!existingSnap.exists()) {
         const universityNumber = String(pendingStudent.university_number || '').trim().slice(0, 40);
         const lockId = await computeStudentLockId(universityNumber);
+        const lockRef = doc(db, 'student_locks', lockId);
+        const existingLockSnap = await getDoc(lockRef);
+        if (existingLockSnap.exists() && existingLockSnap.data().user_id !== user.uid) {
+          throw new Error('الرقم الجامعي مرتبط بحساب آخر ولا يمكن تكرار التسجيل به.');
+        }
         const batch = writeBatch(db);
-        batch.set(doc(db, 'student_locks', lockId), {
-          user_id: user.uid,
-          university_number: universityNumber,
-          is_archived: false,
-          created_at: serverTimestamp(),
-          updated_at: serverTimestamp()
-        });
+        if (!existingLockSnap.exists()) {
+          batch.set(lockRef, {
+            user_id: user.uid,
+            university_number: universityNumber,
+            is_archived: false,
+            created_at: serverTimestamp(),
+            updated_at: serverTimestamp()
+          });
+        }
         const studentData = {
           user_id: user.uid,
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
@@ -3391,7 +3398,11 @@ async function flushPendingRegistrations(user) {
       const reqRef = doc(db, 'head_requests', user.uid);
       const existingReq = await getDoc(reqRef);
       if (!existingReq.exists()) {
-        const resolved = await resolveUniversityAndSpec(pendingHead.university_name, pendingHead.major);
+        const resolved = await resolveUniversityAndSpec(pendingHead.university_name, pendingHead.major, pendingHead.university_id, pendingHead.specialization_id);
+        if (!resolved.uniId || !resolved.specId) {
+          notify('لم يُرسل طلب رئيس التخصص لأن الجامعة أو التخصص غير موجود في السجل المعتمد. أضف التخصص من لوحة الجامعة ثم أعد المحاولة.', 'warn');
+          return;
+        }
         await setDoc(reqRef, {
           user_id: user.uid,
           full_name: String(pendingHead.full_name || '').trim().slice(0, 120),
@@ -3421,7 +3432,8 @@ async function showHeadApplicantPortal(user, reqDoc) {
   mountPortalTemplate('tpl-head-applicant-portal', 'head_applicant');
   $('welcomeLine').textContent = 'حالة طلب رئاسة التخصص';
   if ($('loggedHeadName')) $('loggedHeadName').value = user?.displayName || '';
-  await Promise.all([loadUniversitiesDatalist(), loadSpecializationsDatalist()]);
+  await loadPublicAcademicCatalogs();
+  populateHeadRequestCatalogs();
 
   const badge = $('headApplicantBadge');
   if (reqDoc) {
@@ -4042,8 +4054,10 @@ async function headLogin(e) {
   }
 }
 
+let studentSignupInFlight = false;
 async function studentSignup(e) {
   e.preventDefault();
+  if (studentSignupInFlight) return;
   if (!requireDb()) return;
   if (platformSettings.allow_student_self_signup === false) {
     notify('التسجيل الذاتي للطلاب متوقف مؤقتاً من إعدادات المنصة.', 'error');
@@ -4064,6 +4078,9 @@ async function studentSignup(e) {
     return;
   }
 
+  studentSignupInFlight = true;
+  const signupButton = $('studentSignupForm')?.querySelector('button[type="submit"]');
+  if (signupButton) signupButton.disabled = true;
   suppressAuthListener = true;
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -4083,11 +4100,15 @@ async function studentSignup(e) {
     notify('تعذر إنشاء حساب الطالب: ' + friendlyError(err), 'error');
   } finally {
     suppressAuthListener = false;
+    studentSignupInFlight = false;
+    if (signupButton) signupButton.disabled = false;
   }
 }
 
+let studentProfileSubmitInFlight = false;
 async function completeStudentProfile(e) {
   e.preventDefault();
+  if (studentProfileSubmitInFlight) return;
   if (!requireDb()) return;
   const user = auth.currentUser;
   if (!user) return;
@@ -4103,6 +4124,9 @@ async function completeStudentProfile(e) {
     return;
   }
 
+  studentProfileSubmitInFlight = true;
+  const profileSubmitButton = $('completeStudentForm')?.querySelector('button[type="submit"]');
+  if (profileSubmitButton) profileSubmitButton.disabled = true;
   try {
     const existingSnap = await getDoc(doc(db, 'students', user.uid));
     if (existingSnap.exists()) {
@@ -4111,14 +4135,23 @@ async function completeStudentProfile(e) {
       return;
     }
     const lockId = await computeStudentLockId(universityNumber);
+    const lockRef = doc(db, 'student_locks', lockId);
+    const existingLockSnap = await getDoc(lockRef);
+    if (existingLockSnap.exists() && existingLockSnap.data().user_id !== user.uid) {
+      notify('هذا الرقم الجامعي مرتبط بتسجيل سابق. راجع الرقم أو تواصل مع إدارة المنصة إذا كان التسجيل السابق يخصك.', 'error');
+      return;
+    }
     const batch = writeBatch(db);
-    batch.set(doc(db, 'student_locks', lockId), {
-      user_id: user.uid,
-      university_number: universityNumber,
-      is_archived: false,
-      created_at: serverTimestamp(),
-      updated_at: serverTimestamp()
-    });
+    // Reuse a lock already owned by this account; never overwrite another user's lock.
+    if (!existingLockSnap.exists()) {
+      batch.set(lockRef, {
+        user_id: user.uid,
+        university_number: universityNumber,
+        is_archived: false,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp()
+      });
+    }
     batch.set(doc(db, 'students', user.uid), {
       user_id: user.uid,
       full_name: fullName,
@@ -4167,6 +4200,9 @@ async function completeStudentProfile(e) {
     } catch (wrapped) {
       notify('تعذر حفظ بيانات الطالب: ' + friendlyError(wrapped), 'error');
     }
+  } finally {
+    studentProfileSubmitInFlight = false;
+    if (profileSubmitButton) profileSubmitButton.disabled = false;
   }
 }
 
@@ -4181,10 +4217,14 @@ async function headRequestSignup(e) {
   const email = $('headApplicantEmail').value.trim();
   const password = $('headApplicantPassword').value;
   const name = $('headApplicantName').value.trim().slice(0, 120);
-  const uniName = $('headApplicantUni').value.trim().slice(0, 140);
-  const major = $('headApplicantMajor').value.trim().slice(0, 120);
-  if (!name || !uniName || !major) {
-    notify('أدخل الاسم والجامعة والتخصص المطلوب.', 'error');
+  const universityId = $('headApplicantUni').value;
+  const specializationId = $('headApplicantMajor').value;
+  const selectedUniversity = universities.find(u => u.id === universityId && isActiveRecord(u));
+  const selectedSpecialization = specializations.find(sp => sp.id === specializationId && sp.university_id === universityId && isActiveRecord(sp));
+  const uniName = selectedUniversity?.name || '';
+  const major = selectedSpecialization?.name || '';
+  if (!name || !selectedUniversity || !selectedSpecialization) {
+    notify('اختر جامعة نشطة وتخصصاً معتمداً تابعاً لها قبل إرسال الطلب.', 'error');
     return;
   }
   suppressAuthListener = true;
@@ -4193,7 +4233,9 @@ async function headRequestSignup(e) {
     await updateProfile(cred.user, { displayName: name });
     writePendingRecord(PENDING_HEAD_KEY, cred.user.uid, {
       full_name: name,
+      university_id: universityId,
       university_name: uniName,
+      specialization_id: specializationId,
       major
     });
     await sendEmailVerification(cred.user);
@@ -4213,13 +4255,21 @@ async function submitLoggedHeadRequest(e) {
   const user = auth.currentUser;
   if (!user) return;
   const fullName = $('loggedHeadName').value.trim().slice(0, 120);
-  const uniInput = $('loggedHeadUni').value.trim().slice(0, 140);
-  const major = $('loggedHeadMajor').value.trim().slice(0, 120);
-  if (!fullName || !uniInput || !major) {
-    notify('أدخل الاسم والجامعة والتخصص المطلوب.', 'error');
+  const universityId = $('loggedHeadUni').value;
+  const specializationId = $('loggedHeadMajor').value;
+  const selectedUniversity = universities.find(u => u.id === universityId && isActiveRecord(u));
+  const selectedSpecialization = specializations.find(sp => sp.id === specializationId && sp.university_id === universityId && isActiveRecord(sp));
+  const uniInput = selectedUniversity?.name || '';
+  const major = selectedSpecialization?.name || '';
+  if (!fullName || !selectedUniversity || !selectedSpecialization) {
+    notify('اختر جامعة نشطة وتخصصاً معتمداً تابعاً لها قبل إرسال الطلب.', 'error');
     return;
   }
-  const resolved = await resolveUniversityAndSpec(uniInput, major);
+  const resolved = await resolveUniversityAndSpec(uniInput, major, universityId, specializationId);
+  if (!resolved.uniId || !resolved.specId) {
+    notify('تعذر مطابقة الجامعة والتخصص مع السجل الأكاديمي المعتمد. حدّث الصفحة وحاول مجدداً.', 'error');
+    return;
+  }
   try {
     await setDoc(doc(db, 'head_requests', user.uid), {
       user_id: user.uid,
@@ -4234,6 +4284,7 @@ async function submitLoggedHeadRequest(e) {
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
+    clearPendingRecord(PENDING_HEAD_KEY, user.uid);
     await afterLogin(user);
     notify('تم إرسال طلب رئاسة التخصص وهو الآن قيد مراجعة مدير الجامعة المختص.', 'good');
   } catch (error) {
@@ -4640,12 +4691,47 @@ async function loadPublicAcademicCatalogs() {
     colleges = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     specializations = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+    populateHeadRequestCatalogs();
   } catch (error) {
     console.warn('Academic catalog could not be loaded:', error);
     ['signupStudentUniversityId','completeStudentUniversityId','studentUniId'].forEach(id => {
       const el = $(id);
       if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات؛ أعد تحميل الصفحة</option>';
     });
+  }
+}
+
+function populateHeadRequestCatalogs() {
+  const pairs = [
+    { universityId: 'headApplicantUni', specializationId: 'headApplicantMajor' },
+    { universityId: 'loggedHeadUni', specializationId: 'loggedHeadMajor' }
+  ];
+  const activeUniversities = universities.filter(u => isActiveRecord(u));
+  const activeSpecializations = specializations.filter(sp => isActiveRecord(sp) && sp.university_id);
+  for (const pair of pairs) {
+    const universityEl = $(pair.universityId);
+    const specializationEl = $(pair.specializationId);
+    if (!universityEl || !specializationEl) continue;
+    const previousUniversity = universityEl.value;
+    universityEl.innerHTML = '<option value="">اختر الجامعة</option>' + activeUniversities.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+    if (previousUniversity && activeUniversities.some(u => u.id === previousUniversity)) universityEl.value = previousUniversity;
+    const fillSpecializations = () => {
+      const universityId = universityEl.value;
+      const previousSpecialization = specializationEl.value;
+      const options = activeSpecializations.filter(sp => sp.university_id === universityId);
+      specializationEl.innerHTML = !universityId
+        ? '<option value="">اختر الجامعة أولاً</option>'
+        : options.length
+          ? '<option value="">اختر التخصص المعتمد</option>' + options.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}${sp.college_name ? ' — ' + esc(sp.college_name) : ''}</option>`).join('')
+          : '<option value="">لا توجد تخصصات معتمدة لهذه الجامعة بعد</option>';
+      specializationEl.disabled = !universityId || options.length === 0;
+      if (previousSpecialization && options.some(sp => sp.id === previousSpecialization)) specializationEl.value = previousSpecialization;
+    };
+    if (!universityEl.dataset.headCatalogBound) {
+      universityEl.addEventListener('change', fillSpecializations);
+      universityEl.dataset.headCatalogBound = '1';
+    }
+    fillSpecializations();
   }
 }
 
@@ -5528,11 +5614,17 @@ async function loadUniversityManagerRequests() {
 
 function renderUniversityManagerRequests() {
   const pending = universityManagerRequests.filter(r => r.status === 'pending' && !isArchived(r));
-  const renderRows = rows => rows.length ? rows.map(r => `<div class="item">
+  const renderRows = rows => rows.length ? rows.map(r => {
+    const activeUniversities = universities.filter(u => isActiveRecord(u));
+    const requestedName = String(r.university_name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('ar');
+    const exactMatches = activeUniversities.filter(u => String(u.name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('ar') === requestedName);
+    const suggestedId = exactMatches.length === 1 ? exactMatches[0].id : '';
+    return `<div class="item">
     <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
-    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">اختر الجامعة</option>${universities.filter(u => isActiveRecord(u)).map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></div>` : ''}</div>
+    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">${activeUniversities.length ? 'اختر الجامعة' : 'لا توجد جامعة نشطة مسجلة'}</option>${activeUniversities.map(u => `<option value="${esc(u.id)}" ${u.id === suggestedId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>${activeUniversities.length ? '' : '<small class="hint">أضف الجامعة أولاً من صفحة الجامعات ثم أعد مراجعة الطلب.</small>'}</div>` : ''}</div>
     <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد وربط الحساب</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
-  </div>`).join('') : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
+  </div>`;
+  }).join('') : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
   if ($('universityManagerRequestsList')) $('universityManagerRequestsList').innerHTML = renderRows(pending);
   if ($('universityManagerRequestsPageList')) $('universityManagerRequestsPageList').innerHTML = renderRows(universityManagerRequests.filter(r => !isArchived(r)));
 }
@@ -5544,10 +5636,13 @@ async function reviewUniversityManagerRequest(id, status) {
   try {
     const batch = writeBatch(db);
     if (status === 'approved') {
+      const activeUniversities = universities.filter(u => isActiveRecord(u));
       const universityId = $('manager-university-' + id)?.value || '';
-      const university = universities.find(u => u.id === universityId && isActiveRecord(u));
+      const university = activeUniversities.find(u => u.id === universityId);
       if (!university) {
-        notify('اختر جامعة معتمدة ونشطة أولاً حتى يتم ربط حساب المدير بها.', 'error');
+        notify(activeUniversities.length
+          ? 'اختر الجامعة النشطة المطابقة لطلب المدير من القائمة أولاً.'
+          : 'لا توجد جامعة نشطة في سجلات المنصة. أضف الجامعة واعتمدها من صفحة الجامعات أولاً.', 'error');
         return;
       }
       const profileRef = doc(db, 'profiles', req.user_id);
