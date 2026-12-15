@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#167447">
-<title>حضوري | وزارة التربية والتعليم العالي</title>
-<meta name="description" content="منصة حضوري لمتابعة حضور الطلاب وإدارة المحاضرات برموز QR - وزارة التربية والتعليم العالي">
-<meta property="og:title" content="حضوري | وزارة التربية والتعليم العالي">
-<meta property="og:description" content="بوابة الطالب ورئيس التخصص ومدير النظام لإدارة الحضور الجامعي بفاعلية وأمان">
+<title>حضوري | منصة إدارة الحضور الجامعي</title>
+<meta name="description" content="حضوري منصة مستقلة لإدارة الحضور الجامعي والمحاضرات والتقارير باستخدام رموز QR.">
+<meta property="og:title" content="حضوري | منصة إدارة الحضور الجامعي">
+<meta property="og:description" content="بوابات الطالب ورئيس التخصص ومدير الجامعة والإدارة المركزية لإدارة الحضور الجامعي.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
@@ -2113,7 +2113,7 @@ th{background:#eaf3ee;color:#214e3e}
     </article>
   </div>
 
-  <div class="footer">حضوري · وزارة التربية والتعليم العالي</div>
+  <div class="footer">حضوري · منصة مستقلة لإدارة الحضور الجامعي · <a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
 </main>
 
 <script type="module">
@@ -2147,7 +2147,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 const BOOTSTRAP_ADMIN_EMAILS = ['omerabdelmoniem511@gmail.com'];
-const INSTITUTIONAL_TITLE = 'وزارة التربية والتعليم العالي';
+const INSTITUTIONAL_TITLE = 'غير محددة';
 const PENDING_STUDENT_KEY = 'hodoori_pending_student_v1';
 const PENDING_HEAD_KEY = 'hodoori_pending_head_v1';
 const PENDING_UNI_MANAGER_KEY = 'hodoori_pending_uni_manager_v1';
@@ -2573,7 +2573,7 @@ function setPage(name) {
   const page = $('page-' + name);
   if (page) page.classList.remove('hidden');
   document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
-  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests()]);
+  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests(), loadAcademicSubmissions()]);
   if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
@@ -3826,10 +3826,8 @@ async function loadAllWorkspaceData() {
     loadLectures(),
     loadHeadRequests(),
     loadUniversityManagerRequests(),
-    loadAcademicSubmissions(),
     loadStaffProfiles(),
     loadAttendanceSummary(),
-    loadUserDevices(),
     loadAuditLogs()
   ]);
   updateDashboardStats();
@@ -7863,9 +7861,15 @@ const INPUT_FILTER_HANDLERS = {
   headLectureArchiveFilter: renderHeadLectures
 };
 
+let inputRenderFrame = 0;
 document.addEventListener('input', e => {
   const fn = INPUT_FILTER_HANDLERS[e.target?.id];
-  if (fn) fn();
+  if (!fn) return;
+  if (inputRenderFrame) cancelAnimationFrame(inputRenderFrame);
+  inputRenderFrame = requestAnimationFrame(() => {
+    inputRenderFrame = 0;
+    fn();
+  });
 });
 
 document.addEventListener('change', e => {
@@ -8057,6 +8061,22 @@ img,svg,canvas,video{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+</style>
+
+
+<style id="hodoori-release-polish">
+/* Release polish: restrained surfaces, clearer hierarchy and touch feedback */
+:root{--radius:22px;--shadow:0 12px 32px rgba(16,62,39,.065)}
+body{background:linear-gradient(180deg,#f1f7f3 0,#f8faf8 360px,#f4f7f5 100%)}
+.card{border-color:#dce9e0;box-shadow:0 10px 28px rgba(18,67,42,.055)}
+.card h2{letter-spacing:-.15px}
+.btn,.welcome-role,.shortcut-card,.nav button{touch-action:manipulation}
+.btn:focus-visible,.welcome-role:focus-visible,.shortcut-card:focus-visible,.nav button:focus-visible{outline:3px solid rgba(38,145,91,.35);outline-offset:3px}
+.footer{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:22px 14px 30px;color:#75877b;font-size:11px}
+.footer a{color:#176d43;font-weight:800;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+@media(min-width:900px){.wrap{padding-top:24px}.welcome-view{margin-top:30px}.welcome-panel{min-height:450px}}
+@media(prefers-reduced-motion:reduce){.btn,.welcome-role,.shortcut-card,.nav button{transition:none!important}}
 </style>
 
 </body>
