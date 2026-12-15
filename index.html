@@ -3346,7 +3346,7 @@ async function flushPendingRegistrations(user) {
         if (!existingLockSnap.exists()) {
           batch.set(lockRef, {
             user_id: user.uid,
-            university_number: universityNumber,
+            university_number: universityNumber.toLowerCase(),
             is_archived: false,
             created_at: serverTimestamp(),
             updated_at: serverTimestamp()
@@ -4218,7 +4218,7 @@ async function completeStudentProfile(e) {
     if (!existingLockSnap.exists()) {
       batch.set(lockRef, {
         user_id: user.uid,
-        university_number: universityNumber,
+        university_number: universityNumber.toLowerCase(),
         is_archived: false,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp()
@@ -5478,7 +5478,7 @@ async function addStudent(e) {
     const batch = writeBatch(db);
     batch.set(lockRef, {
       user_id: studentRef.id,
-      university_number: universityNumber,
+      university_number: universityNumber.toLowerCase(),
       is_archived: false,
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
@@ -5565,7 +5565,7 @@ async function saveEditStudent(e) {
     if (!lockSnap.exists()) {
       batch.set(lockRef, {
         user_id: id,
-        university_number: universityNumber,
+        university_number: universityNumber.toLowerCase(),
         is_archived: archived,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp()
