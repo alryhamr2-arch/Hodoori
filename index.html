@@ -4198,6 +4198,9 @@ async function submitLoggedHeadRequest(e) {
 async function checkEmailVerification() {
   const user = auth?.currentUser;
   if (!user) return;
+
+  // Keep email verification errors separate from failures in device binding,
+  // pending-registration persistence, or portal initialization.
   try {
     await user.reload();
     if (!user.emailVerified) {
@@ -4207,19 +4210,29 @@ async function checkEmailVerification() {
     await user.getIdToken(true);
     const tokenResult = await user.getIdTokenResult(true);
     if (tokenResult?.claims?.email_verified !== true) {
-      notify('تم تأكيد البريد، لكن الجلسة تحتاج لتسجيل الدخول مجدداً لتحديث الرمز.', 'error');
+      notify('تم تأكيد البريد، لكن جلسة الدخول لم تتحدث بعد. سجّل الخروج ثم ادخل مجدداً.', 'error');
       return;
     }
-    await afterLogin(user);
-    notify(
-      roleIsAdmin()
-        ? 'تم التحقق من البريد الإلكتروني وتفعيل صلاحيات مدير النظام بنجاح.'
-        : 'تم التحقق من البريد الإلكتروني بنجاح.',
-      'good'
-    );
   } catch (err) {
-    notify('تعذر التحقق من حالة البريد: ' + friendlyError(err), 'error');
+    console.error('Email verification refresh failed:', err);
+    notify('تعذر تحديث حالة تأكيد البريد: ' + friendlyError(err), 'error');
+    return;
   }
+
+  try {
+    await afterLogin(user);
+  } catch (err) {
+    console.error('Post-verification account initialization failed:', err);
+    notify('تم تأكيد البريد الإلكتروني، لكن تعذر إكمال تهيئة الحساب أو حفظ بيانات الطالب: ' + friendlyError(err), 'error');
+    return;
+  }
+
+  notify(
+    roleIsAdmin()
+      ? 'تم التحقق من البريد الإلكتروني وتفعيل صلاحيات مدير النظام بنجاح.'
+      : 'تم التحقق من البريد الإلكتروني بنجاح.',
+    'good'
+  );
 }
 
 async function resendVerificationEmail() {
@@ -4679,20 +4692,37 @@ async function addCollege(e) {
     notify('اكتب اسم جامعة مسجلة ونشطة بنفس الاسم، ثم أدخل اسم الكلية.', 'error');
     return;
   }
+  let collegeRef;
   try {
-    const ref = await addDoc(collection(db, 'colleges'), {
+    collegeRef = await addDoc(collection(db, 'colleges'), {
       university_id: uni.id, university_name: uni.name, name, code, description,
       is_active: true, is_archived: false,
-      created_by: profile.id, created_at: serverTimestamp(), updated_at: serverTimestamp()
+      created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
-    await writeAuditLog('create_college', 'colleges', ref.id, name, `إضافة كلية إلى ${uni.name}`, uni.id);
-    $('collegeForm').reset();
-    notify('تمت إضافة الكلية.', 'good');
-    await loadColleges();
-    await loadAuditLogs();
   } catch (error) {
-    notify('تعذر إضافة الكلية: ' + friendlyError(error), 'error');
+    console.error('College document creation failed:', {
+      code: error?.code || null,
+      message: error?.message || String(error),
+      uid: auth?.currentUser?.uid || null,
+      emailVerified: auth?.currentUser?.emailVerified ?? null,
+      profileRole: profile?.role || null,
+      profileActive: profile?.is_active ?? null,
+      universityId: uni.id,
+      universityActive: uni.is_active,
+      universityArchived: uni.is_archived
+    }, error);
+    notify('تعذر إنشاء سجل الكلية في Firestore: ' + friendlyError(error) +
+      '. تحقق من نشر قواعد Firestore على قاعدة البيانات المحددة ومن أن حسابك مدير نظام معتمد والجامعة نشطة.', 'error');
+    return;
   }
+
+  // The college is already saved. Audit or list refresh failures must not
+  // be reported as if the create operation itself failed.
+  $('collegeForm').reset();
+  notify('تمت إضافة الكلية.', 'good');
+  await writeAuditLog('create_college', 'colleges', collegeRef.id, name, `إضافة كلية إلى ${uni.name}`, uni.id);
+  await loadColleges();
+  await loadAuditLogs();
 }
 
 function openEditCollege(id) {
