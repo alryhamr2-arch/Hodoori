@@ -79,6 +79,9 @@ service cloud.firestore {
         myProfile().university_id.size() >= 1 &&
         myProfile().specialization_id is string &&
         myProfile().specialization_id.size() >= 1 &&
+        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false &&
         exists(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)) &&
         get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.university_id == myProfile().university_id &&
         get(/databases/$(database)/documents/specializations/$(myProfile().specialization_id)).data.name == myProfile().major &&
