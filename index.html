@@ -2435,7 +2435,12 @@ function roleIsAdmin() {
 }
 
 function roleIsHead() {
-  return Boolean(auth?.currentUser?.emailVerified) && profile?.role === 'head' && isActiveRecord(profile) && Boolean(String(profile?.major || '').trim());
+  return Boolean(auth?.currentUser?.emailVerified) &&
+    profile?.role === 'head' &&
+    isActiveRecord(profile) &&
+    Boolean(String(profile?.university_id || '').trim()) &&
+    Boolean(String(profile?.specialization_id || '').trim()) &&
+    Boolean(String(profile?.major || '').trim());
 }
 
 function roleIsUniversityAdmin() {
@@ -5799,10 +5804,27 @@ async function updateHeadRequest(id, status) {
   if (!req) return;
   try {
     const batch = writeBatch(db);
-    const matchedSpec = specializations.find(s => s.name === req.major);
-    const resolvedUniId = req.university_id || matchedSpec?.university_id || '';
-    const resolvedUniName = req.university_name || matchedSpec?.university_name || '';
-    const resolvedSpecId = req.specialization_id || matchedSpec?.id || '';
+    let resolvedUniId = String(req.university_id || '').trim();
+    let resolvedUniName = String(req.university_name || '').trim();
+    let resolvedSpecId = String(req.specialization_id || '').trim();
+    let matchedSpec = null;
+    if (status === 'approved') {
+      const matchedUniversity = universities.find(u => u.id === resolvedUniId && isActiveRecord(u));
+      const matchingSpecs = specializations.filter(s =>
+        s.university_id === resolvedUniId &&
+        s.name === req.major &&
+        isActiveRecord(s)
+      );
+      matchedSpec = resolvedSpecId
+        ? matchingSpecs.find(s => s.id === resolvedSpecId)
+        : (matchingSpecs.length === 1 ? matchingSpecs[0] : null);
+      if (!matchedUniversity || !matchedSpec) {
+        notify('لا يمكن اعتماد الطلب: الجامعة أو التخصص غير نشط، أو أن التخصص لا يتبع الجامعة المحددة. حدّث بيانات الطلب ثم أعد المحاولة.', 'error');
+        return;
+      }
+      resolvedUniName = matchedUniversity.name;
+      resolvedSpecId = matchedSpec.id;
+    }
     batch.update(doc(db, 'head_requests', id), {
       status,
       reviewed_by: profile.id,
@@ -5821,7 +5843,7 @@ async function updateHeadRequest(id, status) {
         university_id: resolvedUniId,
         university_name: resolvedUniName,
         specialization_id: resolvedSpecId,
-        major: String(req.major || '').slice(0, 120),
+        major: matchedSpec.name,
         updated_at: serverTimestamp()
       };
       if (existingProf.exists()) {
