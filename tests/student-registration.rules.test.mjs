@@ -177,3 +177,58 @@ test('unassigned student cannot read university lectures by matching major name'
   }).firestore();
   await assertFails(getDoc(doc(db, 'lectures/lecture_a')));
 });
+
+
+// A head profile must be tied to an active specialization within the same university.
+test('admin cannot approve a head profile linked to a specialization from another university', async () => {
+  const db = env.authenticatedContext('admin_a', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(db, 'profiles/head_b'), {
+    id: 'head_b',
+    full_name: 'Head B',
+    email: 'headb@example.test',
+    role: 'head',
+    is_primary_admin: false,
+    is_active: true,
+    is_archived: false,
+    university_id: 'uni_b',
+    university_name: 'جامعة ب',
+    specialization_id: 'spec_a',
+    major: 'علوم الحاسوب',
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp()
+  }));
+});
+
+test('admin can create a head profile with a matching active university and specialization', async () => {
+  const db = env.authenticatedContext('admin_a', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, 'profiles/head_b'), {
+    id: 'head_b',
+    full_name: 'Head B',
+    email: 'headb@example.test',
+    role: 'head',
+    is_primary_admin: false,
+    is_active: true,
+    is_archived: false,
+    university_id: 'uni_b',
+    university_name: 'جامعة ب',
+    specialization_id: 'spec_b',
+    major: 'علوم الحاسوب',
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp()
+  }));
+});
+
+test('head student list query must include university, specialization and major constraints', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertFails(getDocs(query(
+    collection(db, 'students'),
+    where('university_id', '==', 'uni_a'),
+    where('specialization_id', '==', 'spec_a')
+  )));
+});
