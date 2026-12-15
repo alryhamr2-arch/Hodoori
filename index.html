@@ -2144,6 +2144,7 @@ import {
   collection,
   query,
   where,
+  orderBy,
   limit,
   startAfter,
   writeBatch,
@@ -2972,7 +2973,7 @@ function resetPortalsToLogin() {
   lectures = [];
   attendanceCache = [];
   attendanceCount = 0;
-  headRequests = []
+  headRequests = [];
   universityManagerRequests = [];
   auditLogs = [];
   userDevices = [];
@@ -6953,7 +6954,7 @@ async function saveSettings(e) {
 async function loadAuditLogs() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'audit_logs'), limit(200)));
+    const snap = await getDocs(query(collection(db, 'audit_logs'), orderBy('created_at', 'desc'), limit(200)));
     auditLogs = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => {
@@ -7017,8 +7018,8 @@ const ACTION_LABELS = {
 async function loadUserDevices() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'user_devices'), limit(400)));
-    userDevices = snap.docs
+    const docs = await getAllDocsPaged('user_devices');
+    userDevices = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => {
         const ta = a.last_seen_at?.toMillis ? a.last_seen_at.toMillis() : 0;
