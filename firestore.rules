@@ -194,18 +194,19 @@ service cloud.firestore {
            get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_active == true &&
            get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_archived == false)) &&
         (data.role != 'head' ||
-          (data.university_id is string && isValidId(data.university_id) &&
-           data.specialization_id is string && isValidId(data.specialization_id) &&
-           data.major is string && data.major.size() >= 1 &&
-           data.university_name is string && data.university_name.size() >= 1 &&
-           exists(/databases/$(database)/documents/universities/$(data.university_id)) &&
-           get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_archived == false &&
-           exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
-           get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == data.university_id &&
-           get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.name == data.major &&
-           get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_archived == false)) &&
+          (!isEnabled(data) || !isNotArchived(data) ||
+           (data.university_id is string && isValidId(data.university_id) &&
+            data.specialization_id is string && isValidId(data.specialization_id) &&
+            data.major is string && data.major.size() >= 1 &&
+            data.university_name is string && data.university_name.size() >= 1 &&
+            exists(/databases/$(database)/documents/universities/$(data.university_id)) &&
+            get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/universities/$(data.university_id)).data.is_archived == false &&
+            exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == data.university_id &&
+            get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.name == data.major &&
+            get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_archived == false))) &&
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
