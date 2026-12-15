@@ -3310,8 +3310,12 @@ async function flushPendingRegistrations(user) {
         const lockId = await computeStudentLockId(universityNumber);
         const lockRef = doc(db, 'student_locks', lockId);
         const existingLockSnap = await getDoc(lockRef);
-        if (existingLockSnap.exists() && existingLockSnap.data().user_id !== user.uid) {
-          throw new Error('الرقم الجامعي مرتبط بحساب آخر ولا يمكن تكرار التسجيل به.');
+        if (existingLockSnap.exists() && (
+          existingLockSnap.data().user_id !== user.uid ||
+          existingLockSnap.data().university_number !== universityNumber ||
+          existingLockSnap.data().is_archived === true
+        )) {
+          throw new Error('الرقم الجامعي مرتبط بحساب آخر أو بقفل غير نشط ولا يمكن تكرار التسجيل به.');
         }
         const batch = writeBatch(db);
         if (!existingLockSnap.exists()) {
@@ -4151,8 +4155,12 @@ async function completeStudentProfile(e) {
     const lockId = await computeStudentLockId(universityNumber);
     const lockRef = doc(db, 'student_locks', lockId);
     const existingLockSnap = await getDoc(lockRef);
-    if (existingLockSnap.exists() && existingLockSnap.data().user_id !== user.uid) {
-      notify('هذا الرقم الجامعي مرتبط بتسجيل سابق. راجع الرقم أو تواصل مع إدارة المنصة إذا كان التسجيل السابق يخصك.', 'error');
+    if (existingLockSnap.exists() && (
+      existingLockSnap.data().user_id !== user.uid ||
+      existingLockSnap.data().university_number !== universityNumber ||
+      existingLockSnap.data().is_archived === true
+    )) {
+      notify('هذا الرقم الجامعي مرتبط بتسجيل سابق أو بقفل غير نشط. راجع الرقم أو تواصل مع إدارة المنصة إذا كان التسجيل السابق يخصك.', 'error');
       return;
     }
     const batch = writeBatch(db);
