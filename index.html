@@ -6904,7 +6904,7 @@ async function generateReport() {
 
 async function generateMajorSummaryReport() {
   if (!requireDb()) return;
-  const activeStudents = studentsCache.filter(s => !isArchived(s) && (!roleIsAdmin() || matchesGlobalUni(s)));
+  const activeStudents = studentsCache.filter(s => isActiveRecord(s) && (!roleIsAdmin() || matchesGlobalUni(s)));
   const activeLectures = lectures.filter(l => !isArchived(l) && (!roleIsAdmin() || matchesGlobalUni(l)));
   const attendanceConstraints = roleIsAdmin() && selectedUniFilter()
     ? [where('university_id', '==', selectedUniFilter())]
@@ -7744,7 +7744,7 @@ async function generateHeadReport() {
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
+      .filter(s => isActiveRecord(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
     const attendanceConstraints = [
@@ -7792,7 +7792,7 @@ async function generateHeadReport() {
 async function generateHeadMajorSummaryReport() {
   if (!requireDb() || !roleIsHead()) return;
   const major = String(profile.major || '').trim();
-  const activeStu = studentsCache.filter(s => s.major === major && !isArchived(s));
+  const activeStu = studentsCache.filter(s => s.major === major && isActiveRecord(s));
   const activeLec = lectures.filter(l => l.major === major && !isArchived(l));
   const attendanceDocs = await getAllDocsPaged('attendance', [
     where('university_id', '==', profile.university_id),
