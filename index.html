@@ -6420,13 +6420,29 @@ async function setLectureArchive(id, archive) {
 
 // ==================== ATTENDANCE (QR + MANUAL + ARCHIVE) ====================
 async function getActiveCount(collectionName, constraints = []) {
-  const allQuery = query(collection(db, collectionName), ...constraints);
-  const archivedQuery = query(collection(db, collectionName), ...constraints, where('is_archived', '==', true));
-  const [allCount, archivedCount] = await Promise.all([
+  const base = collection(db, collectionName);
+  const allQuery = query(base, ...constraints);
+  const archivedQuery = query(base, ...constraints, where('is_archived', '==', true));
+  // Preserve legacy records where is_active is absent as active, matching isActiveRecord().
+  const inactiveQuery = query(base, ...constraints, where('is_active', '==', false));
+  const archivedInactiveQuery = query(
+    base, ...constraints,
+    where('is_archived', '==', true),
+    where('is_active', '==', false)
+  );
+  const [allCount, archivedCount, inactiveCount, archivedInactiveCount] = await Promise.all([
     getCountFromServer(allQuery),
-    getCountFromServer(archivedQuery)
+    getCountFromServer(archivedQuery),
+    getCountFromServer(inactiveQuery),
+    getCountFromServer(archivedInactiveQuery)
   ]);
-  return Math.max(0, allCount.data().count - archivedCount.data().count);
+  return Math.max(
+    0,
+    allCount.data().count -
+      archivedCount.data().count -
+      inactiveCount.data().count +
+      archivedInactiveCount.data().count
+  );
 }
 
 async function loadStudentSummaryCount() {
