@@ -2963,7 +2963,8 @@ function resetPortalsToLogin() {
   staffProfiles = [];
   lectures = [];
   attendanceCache = [];
-  headRequests = [];
+  attendanceCount = 0;
+  headRequests = []
   universityManagerRequests = [];
   auditLogs = [];
   userDevices = [];
@@ -7140,7 +7141,7 @@ function updateHeadDashboardStats() {
   const activeLec = lectures.filter(l => !isArchived(l) && l.major === major);
   const activeAttCount = attendanceCount;
   const expected = activeStu.length * activeLec.length;
-  const avgRate = expected > 0 ? Math.min(100, Math.round((activeAtt.length / expected) * 100)) : 0;
+  const avgRate = expected > 0 ? Math.min(100, Math.round((activeAttCount / expected) * 100)) : 0;
 
   $('headStatStudents').textContent = String(activeStu.length);
   $('headStatLectures').textContent = String(activeLec.length);
