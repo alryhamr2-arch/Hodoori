@@ -785,12 +785,23 @@ service cloud.firestore {
         (
           !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id', 'is_archived']) ||
           (
+            !('lock_id' in incoming()) &&
+            !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id'])
+          ) ||
+          (
             'lock_id' in incoming() &&
-            incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
             existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
             getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == studentId &&
             getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
-            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == (!('is_archived' in incoming()) || incoming().is_archived == false)
+            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == (!('is_archived' in incoming()) || incoming().is_archived == false) &&
+            (
+              (('lock_id' in existing()) && incoming().lock_id == existing().lock_id) ||
+              (
+                incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
+                (!('lock_id' in existing()) ||
+                  getAfter(/databases/$(database)/documents/student_locks/$(existing().lock_id)).data.is_archived == true)
+              )
+            )
           )
         );
       allow delete: if false;
