@@ -3436,6 +3436,14 @@ async function showHeadApplicantPortal(user, reqDoc) {
   populateHeadRequestCatalogs();
 
   const badge = $('headApplicantBadge');
+  if (!reqDoc) {
+    const pendingHead = readPendingRecord(PENDING_HEAD_KEY, user?.uid);
+    if (pendingHead?.university_id && $('loggedHeadUni')) {
+      $('loggedHeadUni').value = pendingHead.university_id;
+      populateHeadRequestCatalogs();
+      if (pendingHead.specialization_id && $('loggedHeadMajor')) $('loggedHeadMajor').value = pendingHead.specialization_id;
+    }
+  }
   if (reqDoc) {
     $('loggedHeadRequestForm')?.classList.add('hidden');
     const statusBox = $('loggedHeadStatus');
@@ -3756,7 +3764,13 @@ async function afterLogin(passedUser = null) {
     $('studentCompleteCard')?.classList.remove('hidden');
     $('studentMainCard')?.classList.add('hidden');
     $('studentHistoryCard')?.classList.add('hidden');
-    if ($('completeStudentName')) $('completeStudentName').value = user.displayName || '';
+    const pendingStudent = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
+    if ($('completeStudentName')) $('completeStudentName').value = pendingStudent?.full_name || user.displayName || '';
+    if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
+    if ($('completeStudentUniversityName')) $('completeStudentUniversityName').value = pendingStudent?.university_name || '';
+    if ($('completeStudentCollegeName')) $('completeStudentCollegeName').value = pendingStudent?.college_name || '';
+    if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
+    if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
     await Promise.all([loadSpecializationsDatalist(), loadDepartmentsDatalist()]);
   };
 
