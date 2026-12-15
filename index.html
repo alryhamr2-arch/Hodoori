@@ -5616,8 +5616,8 @@ function renderUniversityManagerRequests() {
   const pending = universityManagerRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const renderRows = rows => rows.length ? rows.map(r => {
     const activeUniversities = universities.filter(u => isActiveRecord(u));
-    const requestedName = String(r.university_name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('ar');
-    const exactMatches = activeUniversities.filter(u => String(u.name || '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('ar') === requestedName);
+    const requestedName = String(r.university_name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+    const exactMatches = activeUniversities.filter(u => String(u.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === requestedName);
     const suggestedId = exactMatches.length === 1 ? exactMatches[0].id : '';
     return `<div class="item">
     <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
