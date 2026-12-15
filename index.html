@@ -4948,7 +4948,12 @@ async function loadSpecializations() {
   try {
     const q = roleIsAdmin()
       ? query(collection(db, 'specializations'), limit(200))
-      : query(collection(db, 'specializations'), where('is_active', '==', true), limit(200));
+      : query(
+          collection(db, 'specializations'),
+          where('is_active', '==', true),
+          where('is_archived', '==', false),
+          limit(200)
+        );
     const snap = await getDocs(q);
     specializations = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
