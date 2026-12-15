@@ -2586,8 +2586,12 @@ function setPage(name) {
   if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
-  if (name === 'attendance') { loadStudents(); fillLectureSelects(); loadLectureAttendance(); }
-  if (name === 'reports') { loadStudents(); loadLectures(); fillLectureSelects(); }
+  if (name === 'attendance') {
+    loadStudents().then(() => { fillLectureSelects(); return loadLectureAttendance(); });
+  }
+  if (name === 'reports') {
+    Promise.all([loadStudents(), loadLectures()]).then(fillLectureSelects);
+  }
   if (name === 'heads') { loadHeadRequests(); loadStaffProfiles(); }
   if (name === 'lectures') loadLectures();
   if (name === 'devices') loadUserDevices();
@@ -2640,7 +2644,9 @@ function setHeadPage(name) {
   if (name === 'students') loadStudents();
   if (name === 'lectures') loadLectures();
   if (name === 'attendance') { fillHeadLectureSelects(); loadHeadLectureAttendance(); }
-  if (name === 'reports') { loadStudents(); loadLectures(); fillHeadLectureSelects(); }
+  if (name === 'reports') {
+    Promise.all([loadStudents(), loadLectures()]).then(fillHeadLectureSelects);
+  }
 }
 
 function applyUniversityAdminPortal() {
@@ -3835,7 +3841,6 @@ async function loadAllWorkspaceData() {
     loadDepartments(),
     loadLectures(),
     loadHeadRequests(),
-    loadUniversityManagerRequests(),
     loadStaffProfiles(),
     loadStudentSummaryCount(),
     loadAttendanceSummary(),
@@ -5349,6 +5354,7 @@ async function loadStudents() {
     studentsCache = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
+    studentCount = studentsCache.filter(s => !isArchived(s) && (roleIsHead() || matchesGlobalUni(s))).length;
     populateDepartmentAndMajorSelects();
     if (roleIsHead()) {
       renderHeadStudents();
