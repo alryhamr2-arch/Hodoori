@@ -3927,9 +3927,15 @@ async function loadStudentHistory(stOrUid) {
       .filter(a => !isArchived(a));
 
     let majorLectures = [];
-    if (st?.major) {
+    // Student lecture reads must prove the same university and specialization tenant
+    // required by Firestore rules; matching a major name alone is not sufficient.
+    if (st?.major && st?.university_id && st?.specialization_id) {
       try {
-        const lectureDocs = await getAllDocsPaged('lectures', [where('major', '==', st.major)]);
+        const lectureDocs = await getAllDocsPaged('lectures', [
+          where('university_id', '==', st.university_id),
+          where('specialization_id', '==', st.specialization_id),
+          where('major', '==', st.major)
+        ]);
         majorLectures = lectureDocs
           .map(d => ({ id: d.id, ...d.data() }))
           .filter(l => !isArchived(l) && (!l.department || !st.department || l.department === st.department));
