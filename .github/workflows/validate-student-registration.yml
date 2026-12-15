@@ -71,7 +71,9 @@ jobs:
         run: |
           python3 - <<'PY'
           html = open('index.html', encoding='utf-8').read()
+          service_worker = open('sw.js', encoding='utf-8').read()
           checks = {
+              'service worker shell cache version is refreshed': "hodoori-shell-v26" in service_worker,
               'student list excludes inactive records': "mode === 'active' && !isActiveRecord(s)" in html,
               'head student list excludes inactive records': "s.major !== major || !isActiveRecord(s)" in html,
               'manual attendance excludes inactive students': "studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major)" in html,
