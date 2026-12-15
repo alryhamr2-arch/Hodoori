@@ -3631,8 +3631,29 @@ async function afterLogin(passedUser = null) {
     }
 
     if (staffProfile?.role === 'head' && userEmail !== 'omerskills0@gmail.com') {
-      if (!isActiveRecord(staffProfile) || !String(staffProfile.major || '').trim()) {
-        notify('تم تعطيل أو أرشفة صلاحيات رئيس التخصص أو لم يُسند التخصص بعد. تواصل مع مدير النظام.', 'error');
+      if (!isActiveRecord(staffProfile) ||
+          !String(staffProfile.university_id || '').trim() ||
+          !String(staffProfile.specialization_id || '').trim() ||
+          !String(staffProfile.major || '').trim()) {
+        notify('تعذر فتح بوابة رئيس التخصص: ربط الحساب بالجامعة والتخصص غير مكتمل. اطلب من مدير النظام مراجعة واعتماد التخصص الصحيح.', 'error');
+        await signOut(auth);
+        return;
+      }
+      try {
+        const assignedSpecSnap = await getDoc(doc(db, 'specializations', staffProfile.specialization_id));
+        const assignedSpec = assignedSpecSnap.exists() ? assignedSpecSnap.data() : null;
+        if (!assignedSpec ||
+            assignedSpec.university_id !== staffProfile.university_id ||
+            assignedSpec.name !== staffProfile.major ||
+            assignedSpec.is_active !== true ||
+            assignedSpec.is_archived !== false) {
+          notify('تعذر فتح بوابة رئيس التخصص: التخصص المرتبط بالحساب غير موجود أو غير نشط أو لا يتبع الجامعة المحددة. راجع بيانات الاعتماد من حساب المدير.', 'error');
+          await signOut(auth);
+          return;
+        }
+      } catch (headAccessError) {
+        console.error('Head specialization authorization check failed:', headAccessError);
+        notify('تعذر التحقق من صلاحية رئيس التخصص. تحقق من ربط الجامعة والتخصص وقواعد Firestore ثم أعد المحاولة.', 'error');
         await signOut(auth);
         return;
       }
@@ -5828,6 +5849,12 @@ async function updateHeadRequest(id, status) {
     batch.update(doc(db, 'head_requests', id), {
       status,
       reviewed_by: profile.id,
+      ...(status === 'approved' ? {
+        university_id: resolvedUniId,
+        university_name: resolvedUniName,
+        specialization_id: resolvedSpecId,
+        major: matchedSpec.name
+      } : {}),
       updated_at: serverTimestamp()
     });
     if (status === 'approved') {
