@@ -4147,7 +4147,12 @@ async function completeStudentProfile(e) {
       notify('تم حفظ بيانات الطالب وإنشاء رمز QR وإرسال بياناته الأكاديمية للمراجعة.', 'good');
     } catch (submissionError) {
       console.error('Student saved but academic submission failed:', submissionError);
-      notify('تم حفظ حساب الطالب ورمز QR، لكن تعذر إرسال بياناته الأكاديمية للمراجعة. أبلغ الإدارة بهذه الرسالة.', 'warn');
+      writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
+        full_name: fullName, university_number: universityNumber,
+        university_name: universityName, college_name: collegeName,
+        major, batch: batchName
+      });
+      notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال المقترح حالياً. سنعيد محاولة إرساله عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
     }
     await afterLogin(user);
   } catch (error) {
