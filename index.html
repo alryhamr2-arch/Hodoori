@@ -899,7 +899,7 @@ th{background:#eaf3ee;color:#214e3e}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك كما تعرفهما. سيجمع حضوري التسجيلات المتشابهة لحصر الطلاب، ثم تُراجع البيانات وتُعتمد إدارياً لاحقاً.
+              <strong>التسجيل الأكاديمي الذاتي:</strong> أدخل اسم الجامعة والكلية والتخصص والدفعة. ستصل البيانات إلى الإدارة العامة ولوحة الجامعة المعنية للمراجعة، ولن تُعتمد رسمياً إلا بعد التحقق.
             </div>
             <form id="studentSignupForm">
               <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
@@ -1028,7 +1028,7 @@ th{background:#eaf3ee;color:#214e3e}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>التسجيل الأولي:</strong> اكتب اسم جامعتك وكليتك بنفسك. ستُجمع التسجيلات المتشابهة للمراجعة والاعتماد لاحقاً.
+          <strong>التسجيل الأكاديمي الذاتي:</strong> أدخل بيانات جامعتك وكليتك وتخصصك والدفعة. ستصل للمراجعة في الإدارة العامة والجامعة المعنية.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم الكامل</label><input id="completeStudentName" maxlength="120" required></div>
@@ -1152,6 +1152,11 @@ th{background:#eaf3ee;color:#214e3e}
         <div class="card stat-card"><strong id="uniAdminStatAttendance">—</strong><span>سجلات الحضور</span></div>
       </div>
 
+      <div class="card">
+        <div class="section-title"><h2>بيانات الطلاب المقترحة لجامعتك</h2><span class="pill">مراجعة فقط</span></div>
+        <p class="hint">هذه البيانات أدخلها الطلاب عند التسجيل، وتظل مقترحات حتى تعتمدها الإدارة المركزية.</p>
+        <div id="uniAdminAcademicSubmissions" class="list"><div class="empty">جارٍ تحميل البيانات…</div></div>
+      </div>
       <div class="card">
         <div class="section-title"><h2>إدارة الكليات</h2><span class="pill">جامعتك فقط</span></div>
         <form id="uniAdminCollegeForm" class="form-grid">
@@ -1525,6 +1530,14 @@ th{background:#eaf3ee;color:#214e3e}
         <div class="section-title"><h2>طلبات مديري الجامعات</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
         <p class="hint">اعتماد الطلب هنا لا يمنح الصلاحية تلقائياً؛ بعد الموافقة عيّن الحساب مديراً للجامعة من إدارة الطاقم واربطه بالجامعة الصحيحة.</p>
         <div id="universityManagerRequestsPageList" class="empty">جارٍ تحميل الطلبات…</div>
+      </div>
+      <div class="card">
+        <div class="section-title">
+          <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
+          <button class="btn secondary small" type="button" data-action="refresh-academic-submissions">تحديث</button>
+        </div>
+        <p class="hint">تُجمع اقتراحات الطلاب حسب الجامعة والكلية والتخصص. لا تتحول هذه البيانات إلى سجلات أكاديمية معتمدة ولا تمنح صلاحيات مدير جامعة إلا بعد مراجعة الإدارة.</p>
+        <div id="academicSubmissionsList" class="list"><div class="empty">جارٍ تحميل اقتراحات الطلاب…</div></div>
       </div>
       <div class="card">
         <div class="section-title">
@@ -2171,6 +2184,7 @@ let lectures = [];
 let attendanceCache = [];
 let headRequests = [];
 let universityManagerRequests = [];
+let academicSubmissions = [];
 let auditLogs = [];
 let userDevices = [];
 let cachedLocalDevice = null;
@@ -2631,7 +2645,7 @@ async function loadUniversityAdminData() {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const universityId = String(profile.university_id);
   try {
-    const [uniSnap, collegeSnap, specSnap, studentSnap, lectureSnap, attendanceSnap, profilesSnap, headRequestsSnap] = await Promise.all([
+    const [uniSnap, collegeSnap, specSnap, studentSnap, lectureSnap, attendanceSnap, profilesSnap, headRequestsSnap, academicSnap] = await Promise.all([
       getDoc(doc(db, 'universities', universityId)),
       getDocs(query(collection(db, 'colleges'), where('university_id', '==', universityId), limit(300))),
       getDocs(query(collection(db, 'specializations'), where('university_id', '==', universityId), limit(300))),
@@ -2639,7 +2653,8 @@ async function loadUniversityAdminData() {
       getDocs(query(collection(db, 'lectures'), where('university_id', '==', universityId), limit(300))),
       getDocs(query(collection(db, 'attendance'), where('university_id', '==', universityId), limit(500))),
       getDocs(query(collection(db, 'profiles'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'head_requests'), where('university_id', '==', universityId), limit(200)))
+      getDocs(query(collection(db, 'head_requests'), where('university_id', '==', universityId), limit(200))),
+      getDocs(query(collection(db, 'academic_submissions'), where('university_name', '==', String(profile.university_name || '')), limit(500)))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -2652,7 +2667,8 @@ async function loadUniversityAdminData() {
       lectures: lectureSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       attendance: attendanceSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       profiles: profilesSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      headRequests: headRequestsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      headRequests: headRequestsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+      academicSubmissions: academicSnap.docs.map(d => ({ id: d.id, ...d.data() }))
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
@@ -2662,7 +2678,8 @@ async function loadUniversityAdminData() {
     $('uniAdminStatLectures').textContent = String(universityAdminCache.lectures.filter(isActiveRecord).length);
     $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendance.filter(a => !isArchived(a)).length);
     renderUniversityAdminCatalogs();
-    $('uniAdminDataNotice').textContent = 'تم تحميل السجلات التي تحمل معرّف جامعتك فقط. سجلات قديمة لا تحمل university_id لن تظهر حتى تتم مراجعتها وترحيلها بأمان.';
+    renderUniversityAdminAcademicSubmissions();
+    $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
     $('uniAdminDataNotice').className = 'notice good';
   } catch (error) {
     console.error('University admin scoped load failed:', error);
@@ -2671,7 +2688,7 @@ async function loadUniversityAdminData() {
   }
 }
 
-let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], attendance: [], profiles: [], headRequests: [] };
+let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], attendance: [], profiles: [], headRequests: [], academicSubmissions: [] };
 
 function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
@@ -3299,7 +3316,7 @@ async function flushPendingRegistrations(user) {
           created_at: serverTimestamp(),
           updated_at: serverTimestamp()
         });
-        batch.set(studentDocRef, {
+        const studentData = {
           user_id: user.uid,
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: universityNumber,
@@ -3314,6 +3331,16 @@ async function flushPendingRegistrations(user) {
           created_by: user.uid,
           created_at: serverTimestamp(),
           updated_at: serverTimestamp()
+        };
+        batch.set(studentDocRef, studentData);
+        batch.set(doc(db, 'academic_submissions', user.uid), {
+          user_id: user.uid, student_id: user.uid,
+          full_name: studentData.full_name,
+          university_number: studentData.university_number,
+          university_name: studentData.university_name,
+          college_name: studentData.college_name,
+          major: studentData.major, batch: studentData.batch,
+          status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
         await batch.commit();
       }
@@ -3731,6 +3758,7 @@ async function loadAllWorkspaceData() {
     loadLectures(),
     loadHeadRequests(),
     loadUniversityManagerRequests(),
+    loadAcademicSubmissions(),
     loadStaffProfiles(),
     loadAttendanceSummary(),
     loadUserDevices(),
@@ -4101,6 +4129,13 @@ async function completeStudentProfile(e) {
       created_by: user.uid,
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
+    });
+    batch.set(doc(db, 'academic_submissions', user.uid), {
+      user_id: user.uid, student_id: user.uid,
+      full_name: fullName, university_number: universityNumber,
+      university_name: universityName, college_name: collegeName,
+      major, batch: batchName, status: 'pending',
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
     await batch.commit();
     notify('تم حفظ وتثبيت بيانات الطالب وإنشاء رمز QR بنجاح.', 'good');
@@ -5372,6 +5407,95 @@ async function viewStudentDetailHistory(id) {
 }
 
 // ==================== HEAD REQUESTS & STAFF PROFILES ====================
+async function loadAcademicSubmissions() {
+  if (!db) return;
+  try {
+    if (roleIsAdmin()) {
+      const snap = await getDocs(query(collection(db, 'academic_submissions'), limit(1000)));
+      academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAcademicSubmissions();
+    } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
+      const snap = await getDocs(query(collection(db, 'academic_submissions'),
+        where('university_name', '==', String(profile.university_name || '')), limit(500)));
+      universityAdminCache.academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderUniversityAdminAcademicSubmissions();
+    }
+  } catch (error) {
+    console.error('Academic submissions load failed:', error);
+    ['academicSubmissionsList','uniAdminAcademicSubmissions'].forEach(id => {
+      const el = $(id); if (el) el.textContent = 'تعذر تحميل مقترحات الطلاب: ' + friendlyError(error);
+    });
+  }
+}
+
+function renderAcademicSubmissionRows(rows, allowReview) {
+  if (!rows.length) return '<div class="empty">لا توجد بيانات طلاب مقترحة حالياً.</div>';
+  return rows.map(s => {
+    const label = s.status === 'pending' ? 'بانتظار المراجعة' : s.status === 'reviewed' ? 'تمت المراجعة' : 'مرفوض';
+    const cls = s.status === 'pending' ? 'warn' : s.status === 'rejected' ? 'danger' : 'neutral';
+    return '<div class="item"><div class="item-main"><strong>' + esc(s.full_name) + '</strong><small>' +
+      esc(s.university_name) + ' · ' + esc(s.college_name) + ' · ' + esc(s.major) +
+      ' · الدفعة: ' + esc(s.batch) + ' · الرقم الجامعي: ' + esc(s.university_number) +
+      '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
+      (allowReview && s.status === 'pending'
+        ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">تمت المراجعة</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
+        : '') + '</div></div>';
+  }).join('');
+}
+
+function renderAcademicSubmissions() {
+  const el = $('academicSubmissionsList');
+  if (!el) return;
+  if (!academicSubmissions.length) {
+    el.innerHTML = '<div class="empty">لا توجد اقتراحات أكاديمية حتى الآن. ستظهر بعد تأكيد الطلاب لبريدهم وتثبيت بياناتهم.</div>';
+    return;
+  }
+  const groups = new Map();
+  academicSubmissions.forEach(s => {
+    const key = String(s.university_name || 'جامعة غير محددة').trim().toLocaleLowerCase('ar');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(s);
+  });
+  el.innerHTML = [...groups.values()].map(rows => {
+    const name = rows[0].university_name || 'جامعة غير محددة';
+    const pending = rows.filter(s => s.status === 'pending').length;
+    const colleges = new Set(rows.map(s => s.college_name).filter(Boolean)).size;
+    const majors = new Set(rows.map(s => s.major).filter(Boolean)).size;
+    return '<div class="card" style="margin:10px 0"><div class="section-title"><div><h3>' + esc(name) +
+      '</h3><small>' + rows.length + ' طالب · ' + colleges + ' كلية مقترحة · ' + majors +
+      ' تخصص مقترح</small></div><span class="pill ' + (pending ? 'warn' : 'neutral') + '">' +
+      pending + ' بانتظار المراجعة</span></div>' + renderAcademicSubmissionRows(rows, true) + '</div>';
+  }).join('');
+}
+
+function renderUniversityAdminAcademicSubmissions() {
+  const el = $('uniAdminAcademicSubmissions');
+  if (!el) return;
+  const rows = universityAdminCache.academicSubmissions || [];
+  el.innerHTML = rows.length ? renderAcademicSubmissionRows(rows, false)
+    : '<div class="empty">لا توجد بيانات طلاب مقترحة لهذه الجامعة حتى الآن.</div>';
+}
+
+async function reviewAcademicSubmission(id, status) {
+  if (!requireDb() || !roleIsAdmin() || !['reviewed', 'rejected'].includes(status)) return;
+  const row = academicSubmissions.find(s => s.id === id);
+  if (!row) return;
+  try {
+    await updateDoc(doc(db, 'academic_submissions', id), {
+      status, reviewed_by: auth.currentUser.uid,
+      reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    await writeAuditLog(status === 'reviewed' ? 'review_academic_submission' : 'reject_academic_submission',
+      'academic_submissions', id, row.full_name,
+      'مراجعة البيانات الأكاديمية المقترحة للطالب في ' + row.university_name, '');
+    await loadAcademicSubmissions();
+    notify(status === 'reviewed' ? 'تم تسجيل مراجعة بيانات الطالب.' : 'تم رفض مقترح البيانات الأكاديمية.', 'good');
+  } catch (error) {
+    console.error('Academic submission review failed:', error);
+    notify('تعذرت مراجعة بيانات الطالب: ' + friendlyError(error), 'error');
+  }
+}
+
 async function loadUniversityManagerRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
@@ -7388,6 +7512,8 @@ document.addEventListener('click', async e => {
 
     // Universities
     else if (a === 'refresh-universities') await loadUniversities();
+    else if (a === 'refresh-academic-submissions') await loadAcademicSubmissions();
+    else if (a === 'review-academic-submission') await reviewAcademicSubmission(b.dataset.id, b.dataset.status);
     else if (a === 'refresh-colleges') await loadColleges();
     else if (a === 'edit-college') openEditCollege(b.dataset.id);
     else if (a === 'toggle-college') await setCollegeStatus(b.dataset.id, { toggleActive: true });
