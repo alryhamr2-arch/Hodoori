@@ -67,5 +67,9 @@ jobs:
               raise SystemExit('No inline JavaScript found')
           PY
           for file in /tmp/hodoori-inline-*.mjs; do node --check "$file"; done
+      - name: Check service worker and web app manifest
+        run: |
+          node --check sw.js
+          python3 -c "import json; json.load(open('manifest.webmanifest', encoding='utf-8'))"
       - name: Test registration rules in Firestore Emulator
         run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/student-registration.rules.test.mjs"
