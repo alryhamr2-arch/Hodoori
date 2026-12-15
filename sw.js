@@ -1,5 +1,5 @@
-const CACHE_NAME = 'hodoori-shell-v22';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'hodoori-shell-v23';
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
