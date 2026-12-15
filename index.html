@@ -2137,6 +2137,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  getCountFromServer,
   setDoc,
   addDoc,
   updateDoc,
@@ -2188,6 +2189,7 @@ const STUDENT_LIST_PAGE_SIZE = 40;
 let staffProfiles = [];
 let lectures = [];
 let attendanceCache = [];
+let attendanceCount = 0;
 let headRequests = [];
 let universityManagerRequests = [];
 let academicSubmissions = [];
@@ -3860,7 +3862,7 @@ function updateDashboardStats() {
   const activeHeads = staffProfiles.filter(p => p.role === 'head' && isActiveRecord(p) && matchesGlobalUni(p));
   const pendingReqs = headRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const activeLectures = lectures.filter(l => !isArchived(l) && matchesGlobalUni(l));
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && matchesGlobalUni(a));
+  const activeAttCount = attendanceCount;
 
   if ($('statUniversities')) $('statUniversities').textContent = String(activeUnis.length);
   if ($('statSpecs')) $('statSpecs').textContent = String(activeSpecs.length);
@@ -3869,7 +3871,7 @@ function updateDashboardStats() {
   if ($('statHeads')) $('statHeads').textContent = String(activeHeads.length);
   if ($('statPendingHeads')) $('statPendingHeads').textContent = String(pendingReqs.length);
   if ($('statLectures')) $('statLectures').textContent = String(activeLectures.length);
-  if ($('statAttendance')) $('statAttendance').textContent = String(activeAtt.length);
+  if ($('statAttendance')) $('statAttendance').textContent = String(activeAttCount);
 }
 
 function renderStudentPortal(st) {
@@ -6339,13 +6341,21 @@ async function loadAttendanceSummary() {
           where('specialization_id', '==', profile.specialization_id),
           where('major', '==', profile.major)
         ]
-      : [];
-    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
-    attendanceCache = attendanceDocs.map(d => ({ id: d.id, ...d.data() }));
+      : selectedUniFilter()
+        ? [where('university_id', '==', selectedUniFilter())]
+        : [];
+    const allQuery = query(collection(db, 'attendance'), ...constraints);
+    const archivedQuery = query(collection(db, 'attendance'), ...constraints, where('is_archived', '==', true));
+    const [allCount, archivedCount] = await Promise.all([
+      getCountFromServer(allQuery),
+      getCountFromServer(archivedQuery)
+    ]);
+    attendanceCount = Math.max(0, allCount.data().count - archivedCount.data().count);
+    attendanceCache = [];
     if (roleIsHead()) updateHeadDashboardStats();
     else if (roleIsAdmin()) updateDashboardStats();
   } catch (err) {
-    console.warn('Attendance summary warning:', err);
+    console.warn('Attendance aggregate summary warning:', err);
   }
 }
 
@@ -6750,7 +6760,11 @@ async function generateMajorSummaryReport() {
   if (!requireDb()) return;
   const activeStudents = studentsCache.filter(s => !isArchived(s) && (!roleIsAdmin() || matchesGlobalUni(s)));
   const activeLectures = lectures.filter(l => !isArchived(l) && (!roleIsAdmin() || matchesGlobalUni(l)));
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && (!roleIsAdmin() || matchesGlobalUni(a)));
+  const attendanceConstraints = roleIsAdmin() && selectedUniFilter()
+    ? [where('university_id', '==', selectedUniFilter())]
+    : [];
+  const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+  const activeAtt = attendanceDocs.map(d => d.data()).filter(a => !isArchived(a));
 
   const majors = [...new Set([...activeStudents.map(s => s.major), ...activeLectures.map(l => l.major)].filter(Boolean))].sort();
   const rows = majors.map((m, i) => {
@@ -7124,13 +7138,13 @@ function updateHeadDashboardStats() {
   const major = String(profile.major || '').trim();
   const activeStu = studentsCache.filter(s => !isArchived(s) && s.major === major);
   const activeLec = lectures.filter(l => !isArchived(l) && l.major === major);
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && a.major === major);
+  const activeAttCount = attendanceCount;
   const expected = activeStu.length * activeLec.length;
   const avgRate = expected > 0 ? Math.min(100, Math.round((activeAtt.length / expected) * 100)) : 0;
 
   $('headStatStudents').textContent = String(activeStu.length);
   $('headStatLectures').textContent = String(activeLec.length);
-  $('headStatAttendance').textContent = String(activeAtt.length);
+  $('headStatAttendance').textContent = String(activeAttCount);
   $('headStatRate').textContent = avgRate + '%';
 }
 
@@ -7634,7 +7648,12 @@ async function generateHeadMajorSummaryReport() {
   const major = String(profile.major || '').trim();
   const activeStu = studentsCache.filter(s => s.major === major && !isArchived(s));
   const activeLec = lectures.filter(l => l.major === major && !isArchived(l));
-  const activeAtt = attendanceCache.filter(a => a.major === major && !isArchived(a));
+  const attendanceDocs = await getAllDocsPaged('attendance', [
+    where('university_id', '==', profile.university_id),
+    where('specialization_id', '==', profile.specialization_id),
+    where('major', '==', major)
+  ]);
+  const activeAtt = attendanceDocs.map(d => d.data()).filter(a => a.major === major && !isArchived(a));
 
   const rows = activeLec.map((l, i) => {
     const presentCount = activeAtt.filter(a => a.lecture_id === l.id).length;
@@ -7984,6 +8003,7 @@ document.addEventListener('change', e => {
     renderStaffProfiles();
     renderLectures();
     fillLectureSelects();
+    loadAttendanceSummary();
   }
 });
 
