@@ -2435,7 +2435,12 @@ function roleIsAdmin() {
 }
 
 function roleIsHead() {
-  return Boolean(auth?.currentUser?.emailVerified) && profile?.role === 'head' && isActiveRecord(profile) && Boolean(String(profile?.major || '').trim());
+  return Boolean(auth?.currentUser?.emailVerified) &&
+    profile?.role === 'head' &&
+    isActiveRecord(profile) &&
+    Boolean(String(profile?.university_id || '').trim()) &&
+    Boolean(String(profile?.specialization_id || '').trim()) &&
+    Boolean(String(profile?.major || '').trim());
 }
 
 function roleIsUniversityAdmin() {
@@ -3269,8 +3274,8 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
     const [uSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), limit(800))).catch(() => null)
+      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150))).catch(() => null),
+      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800))).catch(() => null)
     ]);
     if (uSnap) {
       const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
@@ -3626,8 +3631,36 @@ async function afterLogin(passedUser = null) {
     }
 
     if (staffProfile?.role === 'head' && userEmail !== 'omerskills0@gmail.com') {
-      if (!isActiveRecord(staffProfile) || !String(staffProfile.major || '').trim()) {
-        notify('تم تعطيل أو أرشفة صلاحيات رئيس التخصص أو لم يُسند التخصص بعد. تواصل مع مدير النظام.', 'error');
+      if (!isActiveRecord(staffProfile) ||
+          !String(staffProfile.university_id || '').trim() ||
+          !String(staffProfile.specialization_id || '').trim() ||
+          !String(staffProfile.major || '').trim()) {
+        notify('تعذر فتح بوابة رئيس التخصص: ربط الحساب بالجامعة والتخصص غير مكتمل. اطلب من مدير النظام مراجعة واعتماد التخصص الصحيح.', 'error');
+        await signOut(auth);
+        return;
+      }
+      try {
+        const [assignedUniversitySnap, assignedSpecSnap] = await Promise.all([
+          getDoc(doc(db, 'universities', staffProfile.university_id)),
+          getDoc(doc(db, 'specializations', staffProfile.specialization_id))
+        ]);
+        const assignedUniversity = assignedUniversitySnap.exists() ? assignedUniversitySnap.data() : null;
+        const assignedSpec = assignedSpecSnap.exists() ? assignedSpecSnap.data() : null;
+        if (!assignedUniversity ||
+            assignedUniversity.is_active !== true ||
+            assignedUniversity.is_archived !== false ||
+            !assignedSpec ||
+            assignedSpec.university_id !== staffProfile.university_id ||
+            assignedSpec.name !== staffProfile.major ||
+            assignedSpec.is_active !== true ||
+            assignedSpec.is_archived !== false) {
+          notify('تعذر فتح بوابة رئيس التخصص: التخصص المرتبط بالحساب غير موجود أو غير نشط أو لا يتبع الجامعة المحددة. راجع بيانات الاعتماد من حساب المدير.', 'error');
+          await signOut(auth);
+          return;
+        }
+      } catch (headAccessError) {
+        console.error('Head specialization authorization check failed:', headAccessError);
+        notify('تعذر التحقق من صلاحية رئيس التخصص. تحقق من ربط الجامعة والتخصص وقواعد Firestore ثم أعد المحاولة.', 'error');
         await signOut(auth);
         return;
       }
@@ -4388,7 +4421,7 @@ async function logout() {
 async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'universities'), where('is_active', '==', true), limit(150));
+    const q = query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
     const snap = await getDocs(q);
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
     const dl = $('universitiesDatalist');
@@ -4405,7 +4438,7 @@ async function loadUniversitiesDatalist() {
 async function loadSpecializationsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'specializations'), where('is_active', '==', true), limit(150));
+    const q = query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
     const snap = await getDocs(q);
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
     const dl = $('specializationsDatalist');
@@ -4948,7 +4981,12 @@ async function loadSpecializations() {
   try {
     const q = roleIsAdmin()
       ? query(collection(db, 'specializations'), limit(200))
-      : query(collection(db, 'specializations'), where('is_active', '==', true), limit(200));
+      : query(
+          collection(db, 'specializations'),
+          where('is_active', '==', true),
+          where('is_archived', '==', false),
+          limit(200)
+        );
     const snap = await getDocs(q);
     specializations = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -5292,14 +5330,26 @@ async function setDeptStatus(id, { toggleActive = false, archive = null }) {
 async function loadStudents() {
   if (!db || !profile) return;
   try {
-    const q = roleIsHead()
-      ? query(
-          collection(db, 'students'),
-          where('university_id', '==', profile.university_id),
-          where('specialization_id', '==', profile.specialization_id),
-          limit(300)
-        )
-      : query(collection(db, 'students')); // Admin census must include every registered student.
+    let q;
+    if (roleIsHead()) {
+      // Firestore Security Rules are not filters: every tenant field checked by
+      // headTenantMatches() must be constrained by the query itself.
+      const universityId = String(profile.university_id || '').trim();
+      const specializationId = String(profile.specialization_id || '').trim();
+      const major = String(profile.major || '').trim();
+      if (!universityId || !specializationId || !major) {
+        throw new Error('بيانات صلاحيات رئيس التخصص غير مكتملة. راجع ربط الجامعة والتخصص قبل تحميل الطلاب.');
+      }
+      q = query(
+        collection(db, 'students'),
+        where('university_id', '==', universityId),
+        where('specialization_id', '==', specializationId),
+        where('major', '==', major),
+        limit(300)
+      );
+    } else {
+      q = query(collection(db, 'students')); // Admin census must include every registered student.
+    }
     const snap = await getDocs(q);
     studentsCache = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -5782,13 +5832,59 @@ async function updateHeadRequest(id, status) {
   if (!req) return;
   try {
     const batch = writeBatch(db);
-    const matchedSpec = specializations.find(s => s.name === req.major);
-    const resolvedUniId = req.university_id || matchedSpec?.university_id || '';
-    const resolvedUniName = req.university_name || matchedSpec?.university_name || '';
-    const resolvedSpecId = req.specialization_id || matchedSpec?.id || '';
+    let resolvedUniId = String(req.university_id || '').trim();
+    let resolvedUniName = String(req.university_name || '').trim();
+    let resolvedSpecId = String(req.specialization_id || '').trim();
+    let matchedSpec = null;
+    if (status === 'approved') {
+      let matchedUniversity = null;
+      if (resolvedUniId) {
+        const universitySnap = await getDoc(doc(db, 'universities', resolvedUniId));
+        if (universitySnap.exists()) {
+          matchedUniversity = { id: universitySnap.id, ...universitySnap.data() };
+        }
+      }
+      if (resolvedSpecId) {
+        const specializationSnap = await getDoc(doc(db, 'specializations', resolvedSpecId));
+        if (specializationSnap.exists()) {
+          matchedSpec = { id: specializationSnap.id, ...specializationSnap.data() };
+        }
+      } else if (resolvedUniId) {
+        const candidatesSnap = await getDocs(query(
+          collection(db, 'specializations'),
+          where('university_id', '==', resolvedUniId),
+          where('name', '==', String(req.major || '').trim()),
+          limit(5)
+        ));
+        const candidates = candidatesSnap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .filter(isActiveRecord);
+        if (candidates.length === 1) matchedSpec = candidates[0];
+      }
+      const validUniversity = matchedUniversity &&
+        matchedUniversity.is_active === true &&
+        matchedUniversity.is_archived === false;
+      const validSpecialization = matchedSpec &&
+        matchedSpec.university_id === resolvedUniId &&
+        matchedSpec.name === req.major &&
+        matchedSpec.is_active === true &&
+        matchedSpec.is_archived === false;
+      if (!validUniversity || !validSpecialization) {
+        notify('لا يمكن اعتماد الطلب: الجامعة أو التخصص غير نشط، أو أن التخصص لا يتبع الجامعة المحددة. حدّث بيانات الطلب ثم أعد المحاولة.', 'error');
+        return;
+      }
+      resolvedUniName = matchedUniversity.name;
+      resolvedSpecId = matchedSpec.id;
+    }
     batch.update(doc(db, 'head_requests', id), {
       status,
       reviewed_by: profile.id,
+      ...(status === 'approved' ? {
+        university_id: resolvedUniId,
+        university_name: resolvedUniName,
+        specialization_id: resolvedSpecId,
+        major: matchedSpec.name
+      } : {}),
       updated_at: serverTimestamp()
     });
     if (status === 'approved') {
@@ -5804,7 +5900,7 @@ async function updateHeadRequest(id, status) {
         university_id: resolvedUniId,
         university_name: resolvedUniName,
         specialization_id: resolvedSpecId,
-        major: String(req.major || '').slice(0, 120),
+        major: matchedSpec.name,
         updated_at: serverTimestamp()
       };
       if (existingProf.exists()) {
