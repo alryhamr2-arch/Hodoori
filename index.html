@@ -1589,7 +1589,7 @@ th{background:#eaf3ee;color:#214e3e}
         <div id="collegeFormWrap">
           <form id="collegeForm">
             <div class="grid">
-              <div class="field"><label>اسم الجامعة</label><input id="collegeUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة كما سُجل"></div>
+              <div class="field"><label>الجامعة</label><select id="collegeUniversityId" required><option value="">اختر الجامعة</option></select></div>
               <div class="field"><label>اسم الكلية</label><input id="collegeNameNew" maxlength="140" required placeholder="مثال: كلية الهندسة"></div>
             </div>
             <div class="grid">
@@ -3321,8 +3321,8 @@ async function flushPendingRegistrations(user) {
     } catch (err) {
       const msg = String(err?.message || '').toLowerCase();
       if (msg.includes('permission') || err?.code === 'permission-denied') {
-        clearPendingRecord(PENDING_STUDENT_KEY, user.uid);
-        notify('الرقم الجامعي مسجل مسبقاً في حساب طالب آخر. لا يُسمح بإنشاء أكثر من حساب أو رمز لنفس الرقم الجامعي.', 'error');
+        console.warn('Student registration was rejected by Firestore rules; pending data was retained for retry.', err);
+        notify('رفضت قواعد Firestore تثبيت بيانات الطالب. احتفظنا ببيانات التسجيل على هذا الجهاز؛ قد يكون الرقم الجامعي مستخدماً أو تحتاج قواعد student_locks وstudents إلى مراجعة. أعد المحاولة بعد معالجة السبب.', 'error');
       } else {
         handleFirestoreError(err, OperationType.WRITE, `students/${user.uid}`);
       }
@@ -4108,7 +4108,8 @@ async function completeStudentProfile(e) {
   } catch (error) {
     const msg = String(error?.message || '').toLowerCase();
     if (msg.includes('permission') || error?.code === 'permission-denied') {
-      notify('الرقم الجامعي مسجل مسبقاً في حساب طالب آخر. لا يُسمح بإنشاء أكثر من حساب أو رمز لنفس الرقم الجامعي.', 'error');
+      console.warn('Student profile write was rejected by Firestore rules.', error);
+      notify('رفضت قواعد Firestore حفظ بيانات الطالب. راجع صلاحيات students وstudent_locks أو تحقق من أن الرقم الجامعي غير مستخدم. بيانات النموذج ما زالت ظاهرة ويمكن إعادة المحاولة.', 'error');
       return;
     }
     try {
@@ -4605,6 +4606,13 @@ function populateCollegeUniversitySelects() {
     .filter(u => isActiveRecord(u))
     .map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.code || '')})</option>`).join('');
 
+  const collegeUniversity = $('collegeUniversityId');
+  if (collegeUniversity) {
+    const prev = collegeUniversity.value;
+    collegeUniversity.innerHTML = opts;
+    if (prev && universities.some(u => u.id === prev && isActiveRecord(u))) collegeUniversity.value = prev;
+  }
+
   const filter = $('collegeUniFilter');
   if (filter) {
     const prev = filter.value;
@@ -4663,8 +4671,7 @@ function renderColleges() {
 async function addCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
-  const universityName = $('collegeUniversityName').value.trim().slice(0, 140);
-  const uni = findAcademicRecordByName(universities, universityName);
+  const uni = findUniversityById($('collegeUniversityId').value);
   const name = $('collegeNameNew').value.trim().slice(0, 140);
   const code = $('collegeCodeNew').value.trim().slice(0, 30);
   const description = $('collegeDescriptionNew').value.trim().slice(0, 300);
