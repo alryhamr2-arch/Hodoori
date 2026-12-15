@@ -3290,20 +3290,20 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
   let specId = String(specializationIdInput || '').trim();
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
-    const [uSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800))).catch(() => null)
+    const [universityDocs, specializationDocs] = await Promise.all([
+      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null),
+      getAllDocsPaged('specializations', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null)
     ]);
-    if (uSnap) {
-      const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
+    if (universityDocs) {
+      const activeUnis = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
       const matchedU = (uniId ? activeUnis.find(u => u.id === uniId) : null) || activeUnis.find(u => u.name === uniName || u.code === uniName);
       if (matchedU) {
         uniId = matchedU.id;
         uniName = matchedU.name;
       }
     }
-    if (sSnap) {
-      const activeSpecs = sSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
+    if (specializationDocs) {
+      const activeSpecs = specializationDocs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
       const matchedS = (specId ? activeSpecs.find(s => s.id === specId && s.university_id === uniId) : null) || activeSpecs.find(s => s.name === major && s.university_id === uniId);
       if (matchedS) {
         specId = matchedS.id;
