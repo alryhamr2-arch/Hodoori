@@ -2656,30 +2656,30 @@ async function loadUniversityAdminData() {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const universityId = String(profile.university_id);
   try {
-    const [uniSnap, collegeSnap, specSnap, studentSnap, lectureSnap, attendanceSnap, profilesSnap, headRequestsSnap, academicSnap] = await Promise.all([
-      getDoc(doc(db, 'universities', universityId)),
-      getDocs(query(collection(db, 'colleges'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'specializations'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'students'), where('university_id', '==', universityId), limit(500))),
-      getDocs(query(collection(db, 'lectures'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'attendance'), where('university_id', '==', universityId), limit(500))),
-      getDocs(query(collection(db, 'profiles'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'head_requests'), where('university_id', '==', universityId), limit(200))),
-      getDocs(query(collection(db, 'academic_submissions'), where('university_name', '==', String(profile.university_name || '')), limit(500)))
+    const uniSnap = await getDoc(doc(db, 'universities', universityId));
+    const [collegeDocs, specDocs, studentDocs, lectureDocs, attendanceDocs, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
+      getAllDocsPaged('colleges', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('specializations', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('students', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('lectures', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('attendance', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('profiles', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('head_requests', [where('university_id', '==', universityId)]),
+      getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))])
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
     }
     universityAdminCache = {
       university: { id: uniSnap.id, ...uniSnap.data() },
-      colleges: collegeSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      specializations: specSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      students: studentSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      lectures: lectureSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      attendance: attendanceSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      profiles: profilesSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      headRequests: headRequestsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      academicSubmissions: academicSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
+      specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
+      students: studentDocs.map(d => ({ id: d.id, ...d.data() })),
+      lectures: lectureDocs.map(d => ({ id: d.id, ...d.data() })),
+      attendance: attendanceDocs.map(d => ({ id: d.id, ...d.data() })),
+      profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
+      headRequests: headRequestDocs.map(d => ({ id: d.id, ...d.data() })),
+      academicSubmissions: academicDocs.map(d => ({ id: d.id, ...d.data() }))
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
@@ -4544,8 +4544,8 @@ function populateDepartmentAndMajorSelects() {
 async function loadUniversities() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'universities'), limit(150)));
-    universities = snap.docs
+    const docs = await getAllDocsPaged('universities');
+    universities = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateUniversitySelects();
@@ -4834,8 +4834,8 @@ function populateCollegeUniversitySelects() {
 async function loadColleges() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'colleges'), limit(300)));
-    colleges = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const docs = await getAllDocsPaged('colleges');
+    colleges = docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateCollegeUniversitySelects();
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
@@ -4983,16 +4983,11 @@ async function setCollegeStatus(id, { toggleActive = false, archive = null } = {
 async function loadSpecializations() {
   if (!requireDb()) return;
   try {
-    const q = roleIsAdmin()
-      ? query(collection(db, 'specializations'), limit(200))
-      : query(
-          collection(db, 'specializations'),
-          where('is_active', '==', true),
-          where('is_archived', '==', false),
-          limit(200)
-        );
-    const snap = await getDocs(q);
-    specializations = snap.docs
+    const constraints = roleIsAdmin()
+      ? []
+      : [where('is_active', '==', true), where('is_archived', '==', false)];
+    const docs = await getAllDocsPaged('specializations', constraints);
+    specializations = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
@@ -5163,11 +5158,9 @@ async function setSpecStatus(id, { toggleActive = false, archive = null }) {
 async function loadDepartments() {
   if (!db || !profile) return;
   try {
-    const q = roleIsAdmin()
-      ? query(collection(db, 'departments'), limit(200))
-      : query(collection(db, 'departments'), where('is_active', '==', true), limit(200));
-    const snap = await getDocs(q);
-    departments = snap.docs
+    const constraints = roleIsAdmin() ? [] : [where('is_active', '==', true)];
+    const docs = await getAllDocsPaged('departments', constraints);
+    departments = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateDepartmentAndMajorSelects();
@@ -5591,13 +5584,14 @@ async function loadAcademicSubmissions() {
   if (!db) return;
   try {
     if (roleIsAdmin()) {
-      const snap = await getDocs(query(collection(db, 'academic_submissions'), limit(1000)));
-      academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = await getAllDocsPaged('academic_submissions');
+      academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderAcademicSubmissions();
     } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
-      const snap = await getDocs(query(collection(db, 'academic_submissions'),
-        where('university_name', '==', String(profile.university_name || '')), limit(500)));
-      universityAdminCache.academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = await getAllDocsPaged('academic_submissions', [
+        where('university_name', '==', String(profile.university_name || ''))
+      ]);
+      universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderUniversityAdminAcademicSubmissions();
     }
   } catch (error) {
@@ -5679,8 +5673,8 @@ async function reviewAcademicSubmission(id, status) {
 async function loadUniversityManagerRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'university_manager_requests'), limit(150)));
-    universityManagerRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = await getAllDocsPaged('university_manager_requests');
+    universityManagerRequests = docs.map(d => ({ id: d.id, ...d.data() }));
     renderUniversityManagerRequests();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.LIST, 'university_manager_requests'); }
@@ -5766,8 +5760,8 @@ async function reviewUniversityManagerRequest(id, status) {
 async function loadHeadRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'head_requests'), limit(150)));
-    headRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = await getAllDocsPaged('head_requests');
+    headRequests = docs.map(d => ({ id: d.id, ...d.data() }));
     renderDashboardHeadRequests();
     renderHeadsPageRequests();
     updateDashboardStats();
@@ -5958,8 +5952,8 @@ async function setHeadRequestArchive(id, archive) {
 async function loadStaffProfiles() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'profiles'), limit(150)));
-    staffProfiles = snap.docs
+    const docs = await getAllDocsPaged('profiles');
+    staffProfiles = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (isProtectedAdmin(b) ? 1 : 0) - (isProtectedAdmin(a) ? 1 : 0));
     renderStaffProfiles();
