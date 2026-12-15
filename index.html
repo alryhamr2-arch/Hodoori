@@ -961,7 +961,7 @@ th{background:#eaf3ee;color:#214e3e}
           <h2>بوابة مدير النظام</h2>
           <span class="pill shield">الإدارة المركزية</span>
         </div>
-        <div class="notice good" id="firebaseStatusNotice">متصل بخدمة Firebase (hodoori-4f344)</div>
+        
         <button class="btn full" type="button" data-action="google-admin-login" style="margin-bottom:12px">دخول مدير النظام بحساب Google</button>
         <form id="adminLoginForm">
           <div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" required></div>
@@ -2906,20 +2906,8 @@ async function testConnection() {
   if (!db) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    const statusEl = $('firebaseStatusNotice');
-    if (statusEl) {
-      statusEl.textContent = 'متصل بنجاح بمشروع Firebase (hodoori-4f344) وقاعدة البيانات المحددة.';
-      statusEl.className = 'notice good';
-    }
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      const statusEl = $('firebaseStatusNotice');
-      if (statusEl) {
-        statusEl.textContent = 'تعذر الاتصال بخادم Cloud Firestore. تحقق من الاتصال وإعدادات المشروع.';
-        statusEl.className = 'notice error';
-      }
-    }
+    console.warn('تعذر التحقق من الاتصال حالياً؛ ستظل المحاولة متاحة عند الحاجة.', error);
   }
 }
 
@@ -2954,8 +2942,8 @@ async function initDb() {
       }
     });
   } catch (e) {
-    console.error(e);
-    notify('تعذر تهيئة Firebase: ' + friendlyError(e), 'error');
+    console.error('Application initialization failed:', e);
+    notify('تعذر تشغيل المنصة حالياً. تحقق من اتصال الإنترنت ثم أعد المحاولة.', 'error');
   }
 }
 
@@ -4756,23 +4744,34 @@ function populateStudentHierarchy(prefix, selected = {}) {
 
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
-  try {
-    const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
-    const [universityDocs, collegeDocs, specializationDocs] = await Promise.all([
-      getAllDocsPaged('universities', activeConstraints),
-      getAllDocsPaged('colleges', activeConstraints),
-      getAllDocsPaged('specializations', activeConstraints)
-    ]);
-    universities = universityDocs.map(d => ({ id: d.id, ...d.data() }));
-    colleges = collegeDocs.map(d => ({ id: d.id, ...d.data() }));
-    specializations = specializationDocs.map(d => ({ id: d.id, ...d.data() }));
-    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
-    populateHeadRequestCatalogs();
-  } catch (error) {
-    console.warn('Academic catalog could not be loaded:', error);
-    ['signupStudentUniversityId','completeStudentUniversityId','studentUniId'].forEach(id => {
+  const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
+  const results = await Promise.allSettled([
+    getAllDocsPaged('universities', activeConstraints),
+    getAllDocsPaged('colleges', activeConstraints),
+    getAllDocsPaged('specializations', activeConstraints)
+  ]);
+  const [universityResult, collegeResult, specializationResult] = results;
+  universities = universityResult.status === 'fulfilled'
+    ? universityResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+  colleges = collegeResult.status === 'fulfilled'
+    ? collegeResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+  specializations = specializationResult.status === 'fulfilled'
+    ? specializationResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+
+  if (universityResult.status === 'rejected') console.warn('University catalog unavailable:', universityResult.reason);
+  if (collegeResult.status === 'rejected') console.warn('College catalog unavailable:', collegeResult.reason);
+  if (specializationResult.status === 'rejected') console.warn('Specialization catalog unavailable:', specializationResult.reason);
+
+  ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+  populateHeadRequestCatalogs();
+
+  if (universityResult.status === 'rejected') {
+    ['signupStudentUniversityId','completeStudentUniversityId','studentUniId','headApplicantUni','loggedHeadUni'].forEach(id => {
       const el = $(id);
-      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات؛ أعد تحميل الصفحة</option>';
+      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات حالياً؛ أعد المحاولة لاحقاً</option>';
     });
   }
 }
@@ -4799,7 +4798,7 @@ function populateHeadRequestCatalogs() {
         ? '<option value="">اختر الجامعة أولاً</option>'
         : options.length
           ? '<option value="">اختر التخصص المعتمد</option>' + options.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}${sp.college_name ? ' — ' + esc(sp.college_name) : ''}</option>`).join('')
-          : '<option value="">لا توجد تخصصات معتمدة لهذه الجامعة بعد</option>';
+          : '<option value="">لا توجد تخصصات معتمدة لهذه الجامعة — أضف التخصص من بوابة مدير الجامعة</option>';
       specializationEl.disabled = !universityId || options.length === 0;
       if (previousSpecialization && options.some(sp => sp.id === previousSpecialization)) specializationEl.value = previousSpecialization;
     };
