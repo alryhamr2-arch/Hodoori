@@ -168,7 +168,8 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const activeStudents = studentsSnap.docs.filter(d => {
     const student = d.data();
     return student.is_active !== false && student.is_archived !== true && student.major === lecture.major &&
-      (!lecture.college_id || student.college_id === lecture.college_id);
+      (!lecture.college_id || student.college_id === lecture.college_id) &&
+      (!lecture.department || lecture.department === 'الكل' || student.department === lecture.department);
   });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
