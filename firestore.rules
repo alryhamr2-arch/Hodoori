@@ -47,6 +47,15 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
     }
 
+    function canReadExam(data) {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+        data.university_name == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name &&
+        data.college_name == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name
+      );
+    }
+
     function isNotArchived(data) {
       return !('is_archived' in data) || data.is_archived == false;
     }
@@ -1031,21 +1040,36 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // General examination schedule. Only verified users can read public exam notices;
-    // only the central administrator can publish or archive them.
+    // Examination notices are visible only to students in the matching university and college.
+    // The central administrator can manage schedules across all institutions.
     match /exams/{examId} {
-      allow get, list: if isVerifiedUser() && isValidId(examId);
+      allow get, list: if isValidId(examId) && resource != null && canReadExam(resource.data);
       allow create: if isAdmin() &&
         isValidId(examId) &&
         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
         incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-        incoming().audience == 'all' &&
+        incoming().audience == 'college' &&
+        incoming().university_id is string && incoming().university_name is string &&
+        incoming().college_id is string && incoming().college_name is string &&
+        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name == incoming().university_name &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
         incoming().created_by == request.auth.uid &&
         incoming().is_active == true &&
         incoming().is_archived == false &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
-        incoming().keys().hasOnly(['title', 'exam_date', 'note', 'audience', 'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at']);
+        incoming().keys().hasOnly([
+          'title', 'exam_date', 'note', 'audience', 'university_id', 'university_name',
+          'college_id', 'college_name', 'is_active', 'is_archived', 'created_by',
+          'created_at', 'updated_at'
+        ]);
       allow update: if isAdmin() &&
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
