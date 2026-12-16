@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#167447">
-<title>حضوري | وزارة التربية والتعليم العالي</title>
-<meta name="description" content="منصة حضوري لمتابعة حضور الطلاب وإدارة المحاضرات برموز QR - وزارة التربية والتعليم العالي">
-<meta property="og:title" content="حضوري | وزارة التربية والتعليم العالي">
-<meta property="og:description" content="بوابة الطالب ورئيس التخصص ومدير النظام لإدارة الحضور الجامعي بفاعلية وأمان">
+<title>حضوري | منصة إدارة الحضور الجامعي</title>
+<meta name="description" content="حضوري منصة مستقلة لإدارة الحضور الجامعي والمحاضرات والتقارير باستخدام رموز QR.">
+<meta property="og:title" content="حضوري | منصة إدارة الحضور الجامعي">
+<meta property="og:description" content="بوابات الطالب ورئيس التخصص ومدير الجامعة والإدارة المركزية لإدارة الحضور الجامعي.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
@@ -961,7 +961,7 @@ th{background:#eaf3ee;color:#214e3e}
           <h2>بوابة مدير النظام</h2>
           <span class="pill shield">الإدارة المركزية</span>
         </div>
-        <div class="notice good" id="firebaseStatusNotice">متصل بخدمة Firebase (hodoori-4f344)</div>
+        
         <button class="btn full" type="button" data-action="google-admin-login" style="margin-bottom:12px">دخول مدير النظام بحساب Google</button>
         <form id="adminLoginForm">
           <div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" required></div>
@@ -1298,6 +1298,7 @@ th{background:#eaf3ee;color:#214e3e}
           <select id="headStudentDeptFilter"><option value="">كل الأقسام</option><option value="A">A</option><option value="B">B</option></select>
         </div>
         <div id="headStudentsList" class="empty">جارٍ التحميل…</div>
+        <div id="headStudentsPagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
       </div>
     </section>
 
@@ -1824,6 +1825,7 @@ th{background:#eaf3ee;color:#214e3e}
         </div>
         <div id="studentInstitutionSummary" class="grid" style="margin-bottom:14px"></div>
         <div id="studentsList" class="empty">جارٍ التحميل…</div>
+        <div id="studentsPagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
       </div>
     </section>
 
@@ -2043,7 +2045,7 @@ th{background:#eaf3ee;color:#214e3e}
           <form id="settingsForm">
             <div class="grid">
               <div class="field"><label>اسم المنصة</label><input id="settingPlatformName" maxlength="120" required value="حضوري"></div>
-              <div class="field"><label>الهوية المؤسسية الافتراضية</label><input id="settingDefaultUni" maxlength="140" value="وزارة التربية والتعليم العالي"></div>
+              <div class="field"><label>الهوية المؤسسية الافتراضية</label><input id="settingDefaultUni" maxlength="140" value="غير محددة"></div>
             </div>
             <div class="grid">
               <div class="field"><label>العام الدراسي</label><input id="settingAcademicYear" maxlength="40" placeholder="مثال: 2026 - 2027"></div>
@@ -2113,7 +2115,7 @@ th{background:#eaf3ee;color:#214e3e}
     </article>
   </div>
 
-  <div class="footer">حضوري · وزارة التربية والتعليم العالي</div>
+  <div class="footer">حضوري · منصة مستقلة لإدارة الحضور الجامعي · <a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
 </main>
 
 <script type="module">
@@ -2135,19 +2137,22 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  getCountFromServer,
   setDoc,
   addDoc,
   updateDoc,
   collection,
   query,
   where,
+  orderBy,
   limit,
+  startAfter,
   writeBatch,
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 const BOOTSTRAP_ADMIN_EMAILS = ['omerabdelmoniem511@gmail.com'];
-const INSTITUTIONAL_TITLE = 'وزارة التربية والتعليم العالي';
+const INSTITUTIONAL_TITLE = 'غير محددة';
 const PENDING_STUDENT_KEY = 'hodoori_pending_student_v1';
 const PENDING_HEAD_KEY = 'hodoori_pending_head_v1';
 const PENDING_UNI_MANAGER_KEY = 'hodoori_pending_uni_manager_v1';
@@ -2179,9 +2184,14 @@ let colleges = [];
 let specializations = [];
 let departments = [];
 let studentsCache = [];
+let studentCount = 0;
+let studentListPage = 1;
+let headStudentListPage = 1;
+const STUDENT_LIST_PAGE_SIZE = 40;
 let staffProfiles = [];
 let lectures = [];
 let attendanceCache = [];
+let attendanceCount = 0;
 let headRequests = [];
 let universityManagerRequests = [];
 let academicSubmissions = [];
@@ -2573,14 +2583,18 @@ function setPage(name) {
   const page = $('page-' + name);
   if (page) page.classList.remove('hidden');
   document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
-  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests()]);
+  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests(), loadAcademicSubmissions()]);
   if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
+  if (name === 'attendance') {
+    loadStudents().then(() => { fillLectureSelects(); return loadLectureAttendance(); });
+  }
+  if (name === 'reports') {
+    Promise.all([loadStudents(), loadLectures()]).then(fillLectureSelects);
+  }
   if (name === 'heads') { loadHeadRequests(); loadStaffProfiles(); }
   if (name === 'lectures') loadLectures();
-  if (name === 'attendance') { fillLectureSelects(); loadLectureAttendance(); }
-  if (name === 'reports') fillLectureSelects();
   if (name === 'devices') loadUserDevices();
   if (name === 'settings') { loadSettings(); loadAuditLogs(); }
 }
@@ -2631,7 +2645,9 @@ function setHeadPage(name) {
   if (name === 'students') loadStudents();
   if (name === 'lectures') loadLectures();
   if (name === 'attendance') { fillHeadLectureSelects(); loadHeadLectureAttendance(); }
-  if (name === 'reports') fillHeadLectureSelects();
+  if (name === 'reports') {
+    Promise.all([loadStudents(), loadLectures()]).then(fillHeadLectureSelects);
+  }
 }
 
 function applyUniversityAdminPortal() {
@@ -2650,38 +2666,39 @@ async function loadUniversityAdminData() {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const universityId = String(profile.university_id);
   try {
-    const [uniSnap, collegeSnap, specSnap, studentSnap, lectureSnap, attendanceSnap, profilesSnap, headRequestsSnap, academicSnap] = await Promise.all([
-      getDoc(doc(db, 'universities', universityId)),
-      getDocs(query(collection(db, 'colleges'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'specializations'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'students'), where('university_id', '==', universityId), limit(500))),
-      getDocs(query(collection(db, 'lectures'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'attendance'), where('university_id', '==', universityId), limit(500))),
-      getDocs(query(collection(db, 'profiles'), where('university_id', '==', universityId), limit(300))),
-      getDocs(query(collection(db, 'head_requests'), where('university_id', '==', universityId), limit(200))),
-      getDocs(query(collection(db, 'academic_submissions'), where('university_name', '==', String(profile.university_name || '')), limit(500)))
+    const uniSnap = await getDoc(doc(db, 'universities', universityId));
+    const universityConstraint = where('university_id', '==', universityId);
+    const [collegeDocs, specDocs, studentCount, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
+      getAllDocsPaged('colleges', [universityConstraint]),
+      getAllDocsPaged('specializations', [universityConstraint]),
+      getActiveCount('students', [universityConstraint]),
+      getActiveCount('lectures', [universityConstraint]),
+      getActiveCount('attendance', [universityConstraint]),
+      getAllDocsPaged('profiles', [universityConstraint]),
+      getAllDocsPaged('head_requests', [universityConstraint]),
+      getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))])
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
     }
     universityAdminCache = {
       university: { id: uniSnap.id, ...uniSnap.data() },
-      colleges: collegeSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      specializations: specSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      students: studentSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      lectures: lectureSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      attendance: attendanceSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      profiles: profilesSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      headRequests: headRequestsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
-      academicSubmissions: academicSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+      colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
+      specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
+      studentCount,
+      lectureCount,
+      attendanceCount,
+      profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
+      headRequests: headRequestDocs.map(d => ({ id: d.id, ...d.data() })),
+      academicSubmissions: academicDocs.map(d => ({ id: d.id, ...d.data() }))
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
     $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
-    $('uniAdminStatStudents').textContent = String(universityAdminCache.students.filter(isActiveRecord).length);
+    $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
     $('uniAdminStatHeads').textContent = String(universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p)).length);
-    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectures.filter(isActiveRecord).length);
-    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendance.filter(a => !isArchived(a)).length);
+    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
+    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
     renderUniversityAdminCatalogs();
     renderUniversityAdminAcademicSubmissions();
     $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
@@ -2693,7 +2710,7 @@ async function loadUniversityAdminData() {
   }
 }
 
-let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], attendance: [], profiles: [], headRequests: [], academicSubmissions: [] };
+let universityAdminCache = { university: null, colleges: [], specializations: [], studentCount: 0, lectureCount: 0, attendanceCount: 0, profiles: [], headRequests: [], academicSubmissions: [] };
 
 function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
@@ -2889,20 +2906,8 @@ async function testConnection() {
   if (!db) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    const statusEl = $('firebaseStatusNotice');
-    if (statusEl) {
-      statusEl.textContent = 'متصل بنجاح بمشروع Firebase (hodoori-4f344) وقاعدة البيانات المحددة.';
-      statusEl.className = 'notice good';
-    }
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-      const statusEl = $('firebaseStatusNotice');
-      if (statusEl) {
-        statusEl.textContent = 'تعذر الاتصال بخادم Cloud Firestore. تحقق من الاتصال وإعدادات المشروع.';
-        statusEl.className = 'notice error';
-      }
-    }
+    console.warn('تعذر التحقق من الاتصال حالياً؛ ستظل المحاولة متاحة عند الحاجة.', error);
   }
 }
 
@@ -2937,8 +2942,8 @@ async function initDb() {
       }
     });
   } catch (e) {
-    console.error(e);
-    notify('تعذر تهيئة Firebase: ' + friendlyError(e), 'error');
+    console.error('Application initialization failed:', e);
+    notify('تعذر تشغيل المنصة حالياً. تحقق من اتصال الإنترنت ثم أعد المحاولة.', 'error');
   }
 }
 
@@ -2952,9 +2957,11 @@ function resetPortalsToLogin() {
   specializations = [];
   departments = [];
   studentsCache = [];
+  studentCount = 0;
   staffProfiles = [];
   lectures = [];
   attendanceCache = [];
+  attendanceCount = 0;
   headRequests = [];
   universityManagerRequests = [];
   auditLogs = [];
@@ -3007,9 +3014,10 @@ async function sha256HexFromBytes(bytes) {
 
 async function computeStudentLockId(universityNumber) {
   const normalized = String(universityNumber || '').trim().toLowerCase();
-  const bytes = new TextEncoder().encode('hodoori_num_lock_v1:' + normalized);
-  const hex = await sha256HexFromBytes(bytes);
-  return 'sl_' + hex.slice(0, 40);
+  if (!/^[a-z0-9_-]{1,40}$/.test(normalized)) {
+    throw new Error('يجب أن يتكون الرقم الجامعي من حروف إنجليزية أو أرقام أو شرطة أو شرطة سفلية فقط.');
+  }
+  return 'sl_' + normalized;
 }
 
 function getInformationalDeviceLabel() {
@@ -3273,20 +3281,20 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
   let specId = String(specializationIdInput || '').trim();
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
-    const [uSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150))).catch(() => null),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800))).catch(() => null)
+    const [universityDocs, specializationDocs] = await Promise.all([
+      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null),
+      getAllDocsPaged('specializations', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null)
     ]);
-    if (uSnap) {
-      const activeUnis = uSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
+    if (universityDocs) {
+      const activeUnis = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
       const matchedU = (uniId ? activeUnis.find(u => u.id === uniId) : null) || activeUnis.find(u => u.name === uniName || u.code === uniName);
       if (matchedU) {
         uniId = matchedU.id;
         uniName = matchedU.name;
       }
     }
-    if (sSnap) {
-      const activeSpecs = sSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
+    if (specializationDocs) {
+      const activeSpecs = specializationDocs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
       const matchedS = (specId ? activeSpecs.find(s => s.id === specId && s.university_id === uniId) : null) || activeSpecs.find(s => s.name === major && s.university_id === uniId);
       if (matchedS) {
         specId = matchedS.id;
@@ -3317,7 +3325,7 @@ async function flushPendingRegistrations(user) {
         const existingLockSnap = await getDoc(lockRef);
         if (existingLockSnap.exists() && (
           existingLockSnap.data().user_id !== user.uid ||
-          existingLockSnap.data().university_number !== universityNumber ||
+          String(existingLockSnap.data().university_number || '').toLowerCase() !== universityNumber.toLowerCase() ||
           existingLockSnap.data().is_archived === true
         )) {
           throw new Error('الرقم الجامعي مرتبط بحساب آخر أو بقفل غير نشط ولا يمكن تكرار التسجيل به.');
@@ -3326,7 +3334,7 @@ async function flushPendingRegistrations(user) {
         if (!existingLockSnap.exists()) {
           batch.set(lockRef, {
             user_id: user.uid,
-            university_number: universityNumber,
+            university_number: universityNumber.toLowerCase(),
             is_archived: false,
             created_at: serverTimestamp(),
             updated_at: serverTimestamp()
@@ -3822,14 +3830,11 @@ async function loadAllWorkspaceData() {
     loadColleges(),
     loadSpecializations(),
     loadDepartments(),
-    loadStudents(),
     loadLectures(),
     loadHeadRequests(),
-    loadUniversityManagerRequests(),
-    loadAcademicSubmissions(),
     loadStaffProfiles(),
+    loadStudentSummaryCount(),
     loadAttendanceSummary(),
-    loadUserDevices(),
     loadAuditLogs()
   ]);
   updateDashboardStats();
@@ -3840,8 +3845,8 @@ async function loadHeadPortalData() {
   await Promise.all([
     loadSpecializations(),
     loadDepartments(),
-    loadStudents(),
     loadLectures(),
+    loadStudentSummaryCount(),
     loadAttendanceSummary()
   ]);
   updateHeadDashboardStats();
@@ -3852,20 +3857,20 @@ function updateDashboardStats() {
   const activeUnis = universities.filter(isActiveRecord);
   const activeSpecs = specializations.filter(s => !isArchived(s) && matchesGlobalUni(s));
   const activeDepts = departments.filter(d => !isArchived(d) && matchesGlobalUni(d));
-  const activeStudents = studentsCache.filter(s => !isArchived(s) && matchesGlobalUni(s));
+  const activeStudentCount = studentCount;
   const activeHeads = staffProfiles.filter(p => p.role === 'head' && isActiveRecord(p) && matchesGlobalUni(p));
   const pendingReqs = headRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const activeLectures = lectures.filter(l => !isArchived(l) && matchesGlobalUni(l));
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && matchesGlobalUni(a));
+  const activeAttCount = attendanceCount;
 
   if ($('statUniversities')) $('statUniversities').textContent = String(activeUnis.length);
   if ($('statSpecs')) $('statSpecs').textContent = String(activeSpecs.length);
   if ($('statDepartments')) $('statDepartments').textContent = String(activeDepts.length);
-  if ($('statStudents')) $('statStudents').textContent = String(activeStudents.length);
+  if ($('statStudents')) $('statStudents').textContent = String(activeStudentCount);
   if ($('statHeads')) $('statHeads').textContent = String(activeHeads.length);
   if ($('statPendingHeads')) $('statPendingHeads').textContent = String(pendingReqs.length);
   if ($('statLectures')) $('statLectures').textContent = String(activeLectures.length);
-  if ($('statAttendance')) $('statAttendance').textContent = String(activeAtt.length);
+  if ($('statAttendance')) $('statAttendance').textContent = String(activeAttCount);
 }
 
 function renderStudentPortal(st) {
@@ -3904,16 +3909,22 @@ async function loadStudentHistory(stOrUid) {
   const listEl = $('studentHistoryList');
   if (!listEl || !uid) return;
   try {
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('student_uid', '==', uid), limit(200)));
-    const attItems = attSnap.docs
+    const attDocs = await getAllDocsPaged('attendance', [where('student_uid', '==', uid)]);
+    const attItems = attDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => !isArchived(a));
 
     let majorLectures = [];
-    if (st?.major) {
+    // Student lecture reads must prove the same university and specialization tenant
+    // required by Firestore rules; matching a major name alone is not sufficient.
+    if (st?.major && st?.university_id && st?.specialization_id) {
       try {
-        const lecSnap = await getDocs(query(collection(db, 'lectures'), where('major', '==', st.major), limit(250)));
-        majorLectures = lecSnap.docs
+        const lectureDocs = await getAllDocsPaged('lectures', [
+          where('university_id', '==', st.university_id),
+          where('specialization_id', '==', st.specialization_id),
+          where('major', '==', st.major)
+        ]);
+        majorLectures = lectureDocs
           .map(d => ({ id: d.id, ...d.data() }))
           .filter(l => !isArchived(l) && (!l.department || !st.department || l.department === st.department));
       } catch (lecErr) {
@@ -4190,7 +4201,7 @@ async function completeStudentProfile(e) {
     const existingLockSnap = await getDoc(lockRef);
     if (existingLockSnap.exists() && (
       existingLockSnap.data().user_id !== user.uid ||
-      existingLockSnap.data().university_number !== universityNumber ||
+      String(existingLockSnap.data().university_number || '').toLowerCase() !== universityNumber.toLowerCase() ||
       existingLockSnap.data().is_archived === true
     )) {
       notify('هذا الرقم الجامعي مرتبط بتسجيل سابق أو بقفل غير نشط. راجع الرقم أو تواصل مع إدارة المنصة إذا كان التسجيل السابق يخصك.', 'error');
@@ -4201,7 +4212,7 @@ async function completeStudentProfile(e) {
     if (!existingLockSnap.exists()) {
       batch.set(lockRef, {
         user_id: user.uid,
-        university_number: universityNumber,
+        university_number: universityNumber.toLowerCase(),
         is_archived: false,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp()
@@ -4421,9 +4432,8 @@ async function logout() {
 async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
+    const docs = await getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
     const dl = $('universitiesDatalist');
     if (dl) {
       dl.innerHTML = [...new Set(list.map(u => u.name).filter(Boolean))]
@@ -4438,9 +4448,8 @@ async function loadUniversitiesDatalist() {
 async function loadSpecializationsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
+    const docs = await getAllDocsPaged('specializations', [where('is_active', '==', true), where('is_archived', '==', false)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(s => !isArchived(s));
     const dl = $('specializationsDatalist');
     if (dl) {
       dl.innerHTML = [...new Set(list.map(s => s.name).filter(Boolean))]
@@ -4455,9 +4464,8 @@ async function loadSpecializationsDatalist() {
 async function loadDepartmentsDatalist() {
   if (!db) return;
   try {
-    const q = query(collection(db, 'departments'), where('is_active', '==', true), limit(150));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !isArchived(d));
+    const docs = await getAllDocsPaged('departments', [where('is_active', '==', true)]);
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !isArchived(d));
     const codes = new Set(['A', 'B']);
     list.forEach(d => { if (d.code) codes.add(d.code); });
     const opts = '<option value="">اختر القسم</option>' + [...codes].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
@@ -4540,8 +4548,8 @@ function populateDepartmentAndMajorSelects() {
 async function loadUniversities() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'universities'), limit(150)));
-    universities = snap.docs
+    const docs = await getAllDocsPaged('universities');
+    universities = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateUniversitySelects();
@@ -4736,22 +4744,34 @@ function populateStudentHierarchy(prefix, selected = {}) {
 
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
-  try {
-    const [uSnap, cSnap, sSnap] = await Promise.all([
-      getDocs(query(collection(db, 'universities'), where('is_active', '==', true), where('is_archived', '==', false), limit(200))),
-      getDocs(query(collection(db, 'colleges'), where('is_active', '==', true), where('is_archived', '==', false), limit(500))),
-      getDocs(query(collection(db, 'specializations'), where('is_active', '==', true), where('is_archived', '==', false), limit(800)))
-    ]);
-    universities = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    colleges = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    specializations = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
-    populateHeadRequestCatalogs();
-  } catch (error) {
-    console.warn('Academic catalog could not be loaded:', error);
-    ['signupStudentUniversityId','completeStudentUniversityId','studentUniId'].forEach(id => {
+  const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
+  const results = await Promise.allSettled([
+    getAllDocsPaged('universities', activeConstraints),
+    getAllDocsPaged('colleges', activeConstraints),
+    getAllDocsPaged('specializations', activeConstraints)
+  ]);
+  const [universityResult, collegeResult, specializationResult] = results;
+  universities = universityResult.status === 'fulfilled'
+    ? universityResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+  colleges = collegeResult.status === 'fulfilled'
+    ? collegeResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+  specializations = specializationResult.status === 'fulfilled'
+    ? specializationResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
+    : [];
+
+  if (universityResult.status === 'rejected') console.warn('University catalog unavailable:', universityResult.reason);
+  if (collegeResult.status === 'rejected') console.warn('College catalog unavailable:', collegeResult.reason);
+  if (specializationResult.status === 'rejected') console.warn('Specialization catalog unavailable:', specializationResult.reason);
+
+  ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+  populateHeadRequestCatalogs();
+
+  if (universityResult.status === 'rejected') {
+    ['signupStudentUniversityId','completeStudentUniversityId','studentUniId','headApplicantUni','loggedHeadUni'].forEach(id => {
       const el = $(id);
-      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات؛ أعد تحميل الصفحة</option>';
+      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات حالياً؛ أعد المحاولة لاحقاً</option>';
     });
   }
 }
@@ -4778,7 +4798,7 @@ function populateHeadRequestCatalogs() {
         ? '<option value="">اختر الجامعة أولاً</option>'
         : options.length
           ? '<option value="">اختر التخصص المعتمد</option>' + options.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}${sp.college_name ? ' — ' + esc(sp.college_name) : ''}</option>`).join('')
-          : '<option value="">لا توجد تخصصات معتمدة لهذه الجامعة بعد</option>';
+          : '<option value="">لا توجد تخصصات معتمدة لهذه الجامعة — أضف التخصص من بوابة مدير الجامعة</option>';
       specializationEl.disabled = !universityId || options.length === 0;
       if (previousSpecialization && options.some(sp => sp.id === previousSpecialization)) specializationEl.value = previousSpecialization;
     };
@@ -4830,8 +4850,8 @@ function populateCollegeUniversitySelects() {
 async function loadColleges() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'colleges'), limit(300)));
-    colleges = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    const docs = await getAllDocsPaged('colleges');
+    colleges = docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateCollegeUniversitySelects();
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
@@ -4979,16 +4999,11 @@ async function setCollegeStatus(id, { toggleActive = false, archive = null } = {
 async function loadSpecializations() {
   if (!requireDb()) return;
   try {
-    const q = roleIsAdmin()
-      ? query(collection(db, 'specializations'), limit(200))
-      : query(
-          collection(db, 'specializations'),
-          where('is_active', '==', true),
-          where('is_archived', '==', false),
-          limit(200)
-        );
-    const snap = await getDocs(q);
-    specializations = snap.docs
+    const constraints = roleIsAdmin()
+      ? []
+      : [where('is_active', '==', true), where('is_archived', '==', false)];
+    const docs = await getAllDocsPaged('specializations', constraints);
+    specializations = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
@@ -5159,11 +5174,9 @@ async function setSpecStatus(id, { toggleActive = false, archive = null }) {
 async function loadDepartments() {
   if (!db || !profile) return;
   try {
-    const q = roleIsAdmin()
-      ? query(collection(db, 'departments'), limit(200))
-      : query(collection(db, 'departments'), where('is_active', '==', true), limit(200));
-    const snap = await getDocs(q);
-    departments = snap.docs
+    const constraints = roleIsAdmin() ? [] : [where('is_active', '==', true)];
+    const docs = await getAllDocsPaged('departments', constraints);
+    departments = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateDepartmentAndMajorSelects();
@@ -5330,30 +5343,26 @@ async function setDeptStatus(id, { toggleActive = false, archive = null }) {
 async function loadStudents() {
   if (!db || !profile) return;
   try {
-    let q;
+    let constraints = [];
     if (roleIsHead()) {
-      // Firestore Security Rules are not filters: every tenant field checked by
-      // headTenantMatches() must be constrained by the query itself.
+      // Security rules are not filters: every tenant field must be constrained in the query.
       const universityId = String(profile.university_id || '').trim();
       const specializationId = String(profile.specialization_id || '').trim();
       const major = String(profile.major || '').trim();
       if (!universityId || !specializationId || !major) {
         throw new Error('بيانات صلاحيات رئيس التخصص غير مكتملة. راجع ربط الجامعة والتخصص قبل تحميل الطلاب.');
       }
-      q = query(
-        collection(db, 'students'),
+      constraints = [
         where('university_id', '==', universityId),
         where('specialization_id', '==', specializationId),
-        where('major', '==', major),
-        limit(300)
-      );
-    } else {
-      q = query(collection(db, 'students')); // Admin census must include every registered student.
+        where('major', '==', major)
+      ];
     }
-    const snap = await getDocs(q);
-    studentsCache = snap.docs
+    const studentDocs = await getAllDocsPaged('students', constraints);
+    studentsCache = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
+    studentCount = studentsCache.filter(s => isActiveRecord(s) && (roleIsHead() || matchesGlobalUni(s))).length;
     populateDepartmentAndMajorSelects();
     if (roleIsHead()) {
       renderHeadStudents();
@@ -5373,7 +5382,7 @@ function renderStudentInstitutionSummary() {
   const target = $('studentInstitutionSummary');
   if (!target || !roleIsAdmin()) return;
   const groups = new Map();
-  studentsCache.filter(s => !isArchived(s)).forEach(s => {
+  studentsCache.filter(s => isActiveRecord(s)).forEach(s => {
     const university = String(s.university_name || 'لم يكتب اسم الجامعة').trim() || 'لم يكتب اسم الجامعة';
     const college = String(s.college_name || 'كلية غير محددة').trim() || 'كلية غير محددة';
     if (!groups.has(university)) groups.set(university, { count: 0, colleges: new Map() });
@@ -5402,7 +5411,7 @@ function renderStudents() {
 
   const rows = studentsCache.filter(s => {
     const arch = isArchived(s);
-    if (mode === 'active' && arch) return false;
+    if (mode === 'active' && !isActiveRecord(s)) return false;
     if (mode === 'archived' && !arch) return false;
     if (admin && !matchesGlobalUni(s)) return false;
     if (majorFilter && s.major !== majorFilter) return false;
@@ -5413,8 +5422,11 @@ function renderStudents() {
 
   const listEl = $('studentsList');
   if (!listEl) return;
-  listEl.innerHTML = rows.length
-    ? rows.map(s => {
+  const pageCount = Math.max(1, Math.ceil(rows.length / STUDENT_LIST_PAGE_SIZE));
+  studentListPage = Math.min(Math.max(1, studentListPage), pageCount);
+  const pageRows = rows.slice((studentListPage - 1) * STUDENT_LIST_PAGE_SIZE, studentListPage * STUDENT_LIST_PAGE_SIZE);
+  listEl.innerHTML = pageRows.length
+    ? pageRows.map(s => {
         const arch = isArchived(s);
         const badge = arch ? '<span class="pill danger">مؤرشف</span>' : '<span class="pill">نشط</span>';
         return `<div class="item">
@@ -5431,6 +5443,7 @@ function renderStudents() {
         </div>`;
       }).join('')
     : '<div class="empty">لا يوجد طلاب مطابقون.</div>';
+  renderListPagination('studentsPagination', studentListPage, pageCount, rows.length, 'student');
 }
 
 async function addStudent(e) {
@@ -5449,7 +5462,33 @@ async function addStudent(e) {
   }
 
   try {
-    const ref = await addDoc(collection(db, 'students'), {
+    const lockId = await computeStudentLockId(universityNumber);
+    const lockRef = doc(db, 'student_locks', lockId);
+    const existingLock = await getDoc(lockRef);
+    if (existingLock.exists()) {
+      notify('هذا الرقم الجامعي مسجل أو محجوز مسبقاً على مستوى المنصة.', 'error');
+      return;
+    }
+    const normalizedNumber = universityNumber.toLowerCase();
+    if (studentsCache.some(student => String(student.university_number || '').trim().toLowerCase() === normalizedNumber)) {
+      notify('هذا الرقم الجامعي موجود بالفعل في سجلات الطلاب بجامعة أخرى أو في الجامعة نفسها.', 'error');
+      return;
+    }
+    const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(1)));
+    if (!duplicateSnap.empty) {
+      notify('هذا الرقم الجامعي موجود بالفعل في سجلات الطلاب.', 'error');
+      return;
+    }
+    const studentRef = doc(collection(db, 'students'));
+    const batch = writeBatch(db);
+    batch.set(lockRef, {
+      user_id: studentRef.id,
+      university_number: universityNumber.toLowerCase(),
+      is_archived: false,
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+    batch.set(studentRef, {
       user_id: '',
       full_name: fullName,
       university_number: universityNumber,
@@ -5459,6 +5498,7 @@ async function addStudent(e) {
       college_id: college.id,
       college_name: college.name,
       specialization_id: spec.id,
+      lock_id: lockId,
       qr_token: crypto.randomUUID(),
       is_active: true,
       is_archived: false,
@@ -5466,6 +5506,8 @@ async function addStudent(e) {
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
+    await batch.commit();
+    const ref = studentRef;
     await writeAuditLog('create_student', 'students', ref.id, fullName, `تسجيل طالب (${universityNumber} - ${major})`, uni?.id || '');
     notify('تم حفظ الطالب وإنشاء رمز QR بنجاح.', 'good');
     $('studentForm').reset();
@@ -5507,15 +5549,52 @@ async function saveEditStudent(e) {
   const uni = findUniversityById($('editStudentUniId').value);
   if (!id || !fullName || !universityNumber || !major || !department) return;
   try {
-    await updateDoc(doc(db, 'students', id), {
+    const currentStudent = studentsCache.find(student => student.id === id);
+    if (!currentStudent) throw new Error('تعذر العثور على سجل الطالب الحالي. حدّث القائمة ثم حاول مجدداً.');
+    const lockId = await computeStudentLockId(universityNumber);
+    const lockRef = doc(db, 'student_locks', lockId);
+    const oldLockId = String(currentStudent.lock_id || '');
+    const lockSnap = await getDoc(lockRef);
+    if (lockSnap.exists() && lockSnap.data().user_id !== id) {
+      throw new Error('الرقم الجامعي الجديد محجوز لطالب آخر.');
+    }
+    if (studentsCache.some(student => student.id !== id && String(student.university_number || '').trim().toLowerCase() === universityNumber.toLowerCase())) {
+      throw new Error('الرقم الجامعي الجديد مستخدم في سجل طالب آخر.');
+    }
+    const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(2)));
+    if (duplicateSnap.docs.some(studentDoc => studentDoc.id !== id)) {
+      throw new Error('الرقم الجامعي الجديد مستخدم في سجل طالب آخر.');
+    }
+    const batch = writeBatch(db);
+    const archived = isArchived(currentStudent);
+    if (!lockSnap.exists()) {
+      batch.set(lockRef, {
+        user_id: id,
+        university_number: universityNumber.toLowerCase(),
+        is_archived: archived,
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp()
+      });
+    } else if (lockSnap.data().is_archived !== archived) {
+      batch.update(lockRef, { is_archived: archived, updated_at: serverTimestamp() });
+    }
+    if (oldLockId && oldLockId !== lockId) {
+      batch.update(doc(db, 'student_locks', oldLockId), {
+        is_archived: true,
+        updated_at: serverTimestamp()
+      });
+    }
+    batch.update(doc(db, 'students', id), {
       full_name: fullName,
       university_number: universityNumber,
       major,
       department,
       university_id: uni?.id || '',
       university_name: uni?.name || '',
+      lock_id: lockId,
       updated_at: serverTimestamp()
     });
+    await batch.commit();
     await writeAuditLog('update_student', 'students', id, fullName, `تعديل بيانات الطالب (${universityNumber})`, uni?.id || '');
     $('studentEditModal').classList.add('hidden');
     notify('تم تحديث بيانات الطالب مع الحفاظ على رمز QR الحالي.', 'good');
@@ -5532,13 +5611,22 @@ async function setStudentArchive(id, archive) {
   const s = studentsCache.find(x => x.id === id);
   if (!s) return;
   try {
-    await updateDoc(doc(db, 'students', id), {
+    const studentRef = doc(db, 'students', id);
+    const batch = writeBatch(db);
+    batch.update(studentRef, {
       is_archived: archive,
       is_active: !archive,
       archived_at: archive ? serverTimestamp() : null,
       archived_by: archive ? profile.id : '',
       updated_at: serverTimestamp()
     });
+    if (s.lock_id) {
+      batch.update(doc(db, 'student_locks', s.lock_id), {
+        is_archived: archive,
+        updated_at: serverTimestamp()
+      });
+    }
+    await batch.commit();
     await writeAuditLog(
       archive ? 'archive_student' : 'restore_student',
       'students', id, s.full_name,
@@ -5561,11 +5649,15 @@ async function viewStudentDetailHistory(id) {
   $('studentDetailModal').classList.remove('hidden');
   $('studentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300))
-      : query(collection(db, 'attendance'), where('student_id', '==', s.id), limit(150));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('student_id', '==', s.id)];
+    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.student_id === s.id && !isArchived(a))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
@@ -5584,13 +5676,14 @@ async function loadAcademicSubmissions() {
   if (!db) return;
   try {
     if (roleIsAdmin()) {
-      const snap = await getDocs(query(collection(db, 'academic_submissions'), limit(1000)));
-      academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = await getAllDocsPaged('academic_submissions');
+      academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderAcademicSubmissions();
     } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
-      const snap = await getDocs(query(collection(db, 'academic_submissions'),
-        where('university_name', '==', String(profile.university_name || '')), limit(500)));
-      universityAdminCache.academicSubmissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = await getAllDocsPaged('academic_submissions', [
+        where('university_name', '==', String(profile.university_name || ''))
+      ]);
+      universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderUniversityAdminAcademicSubmissions();
     }
   } catch (error) {
@@ -5672,8 +5765,8 @@ async function reviewAcademicSubmission(id, status) {
 async function loadUniversityManagerRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'university_manager_requests'), limit(150)));
-    universityManagerRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = await getAllDocsPaged('university_manager_requests');
+    universityManagerRequests = docs.map(d => ({ id: d.id, ...d.data() }));
     renderUniversityManagerRequests();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.LIST, 'university_manager_requests'); }
@@ -5759,8 +5852,8 @@ async function reviewUniversityManagerRequest(id, status) {
 async function loadHeadRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'head_requests'), limit(150)));
-    headRequests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const docs = await getAllDocsPaged('head_requests');
+    headRequests = docs.map(d => ({ id: d.id, ...d.data() }));
     renderDashboardHeadRequests();
     renderHeadsPageRequests();
     updateDashboardStats();
@@ -5951,8 +6044,8 @@ async function setHeadRequestArchive(id, archive) {
 async function loadStaffProfiles() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'profiles'), limit(150)));
-    staffProfiles = snap.docs
+    const docs = await getAllDocsPaged('profiles');
+    staffProfiles = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (isProtectedAdmin(b) ? 1 : 0) - (isProtectedAdmin(a) ? 1 : 0));
     renderStaffProfiles();
@@ -6131,11 +6224,15 @@ async function setStaffStatus(id, { toggleActive = false, archive = null }) {
 async function loadLectures() {
   if (!db || !profile) return;
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'lectures'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250))
-      : query(collection(db, 'lectures'), limit(300));
-    const snap = await getDocs(q);
-    lectures = snap.docs
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [];
+    const lectureDocs = await getAllDocsPaged('lectures', constraints);
+    lectures = lectureDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
     if (roleIsHead()) {
@@ -6327,18 +6424,83 @@ async function setLectureArchive(id, archive) {
 }
 
 // ==================== ATTENDANCE (QR + MANUAL + ARCHIVE) ====================
-async function loadAttendanceSummary() {
+async function getActiveCount(collectionName, constraints = []) {
+  const base = collection(db, collectionName);
+  const allQuery = query(base, ...constraints);
+  const archivedQuery = query(base, ...constraints, where('is_archived', '==', true));
+  // Preserve legacy records where is_active is absent as active, matching isActiveRecord().
+  const inactiveQuery = query(base, ...constraints, where('is_active', '==', false));
+  const archivedInactiveQuery = query(
+    base, ...constraints,
+    where('is_archived', '==', true),
+    where('is_active', '==', false)
+  );
+  const [allCount, archivedCount, inactiveCount, archivedInactiveCount] = await Promise.all([
+    getCountFromServer(allQuery),
+    getCountFromServer(archivedQuery),
+    getCountFromServer(inactiveQuery),
+    getCountFromServer(archivedInactiveQuery)
+  ]);
+  return Math.max(
+    0,
+    allCount.data().count -
+      archivedCount.data().count -
+      inactiveCount.data().count +
+      archivedInactiveCount.data().count
+  );
+}
+
+async function loadStudentSummaryCount() {
   if (!db || !profile) return;
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
-      : query(collection(db, 'attendance'), limit(600));
-    const snap = await getDocs(q);
-    attendanceCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (roleIsHead()) {
+      const constraints = [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ];
+      studentCount = await getActiveCount('students', constraints);
+    } else if (selectedUniFilter()) {
+      // Preserve the census rule: unassigned student records remain visible under a university filter.
+      // Aggregate queries on university_id alone would omit those records and disagree with the list.
+      const docs = await getAllDocsPaged('students');
+      studentCount = docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(student => isActiveRecord(student) && matchesGlobalUni(student)).length;
+    } else {
+      studentCount = await getActiveCount('students');
+    }
     if (roleIsHead()) updateHeadDashboardStats();
     else if (roleIsAdmin()) updateDashboardStats();
   } catch (err) {
-    console.warn('Attendance summary warning:', err);
+    console.warn('Student aggregate summary warning:', err);
+  }
+}
+
+async function loadAttendanceSummary() {
+  if (!db || !profile) return;
+  try {
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : selectedUniFilter()
+        ? [where('university_id', '==', selectedUniFilter())]
+        : [];
+    const allQuery = query(collection(db, 'attendance'), ...constraints);
+    const archivedQuery = query(collection(db, 'attendance'), ...constraints, where('is_archived', '==', true));
+    const [allCount, archivedCount] = await Promise.all([
+      getCountFromServer(allQuery),
+      getCountFromServer(archivedQuery)
+    ]);
+    attendanceCount = Math.max(0, allCount.data().count - archivedCount.data().count);
+    attendanceCache = [];
+    if (roleIsHead()) updateHeadDashboardStats();
+    else if (roleIsAdmin()) updateDashboardStats();
+  } catch (err) {
+    console.warn('Attendance aggregate summary warning:', err);
   }
 }
 
@@ -6354,7 +6516,7 @@ async function loadLectureAttendance() {
   if (!lecture) return;
 
   if (roleIsAdmin()) {
-    const eligibleStudents = studentsCache.filter(s => !isArchived(s) && s.major === lecture.major);
+    const eligibleStudents = studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major);
     const sel = $('manualStudentSelect');
     if (sel) {
       sel.innerHTML = '<option value="">اختر طالباً لتسجيل حضوره يدوياً</option>' +
@@ -6363,12 +6525,16 @@ async function loadLectureAttendance() {
   }
 
   try {
-    const q = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400))
-      : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(400));
-    const snap = await getDocs(q);
+    const constraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('lecture_id', '==', lectureId)];
+    const attendanceDocs = await getAllDocsPaged('attendance', constraints);
     const mode = roleIsAdmin() ? ($('attArchiveFilter')?.value || 'active') : 'active';
-    const items = snap.docs
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId)
       .filter(a => mode === 'all' ? true : mode === 'archived' ? isArchived(a) : !isArchived(a))
@@ -6558,8 +6724,12 @@ async function recordAttendance(token, lectureId) {
       studentSnap = await getDocs(sq);
     } catch (err) {
       if (roleIsHead()) {
-        const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(250)));
-        const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
+        const fallbackDocs = await getAllDocsPaged('students', [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]);
+        const matched = fallbackDocs.find(d => d.data().qr_token === token);
         studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
       } else {
         handleFirestoreError(err, OperationType.LIST, 'students');
@@ -6634,6 +6804,21 @@ async function recordAttendance(token, lectureId) {
 }
 
 // ==================== REPORTS ====================
+// Read large result sets in bounded Firestore pages instead of silently truncating at one limit.
+async function getAllDocsPaged(collectionName, constraints = [], pageSize = 400) {
+  const results = [];
+  let lastDoc = null;
+  while (true) {
+    const pageConstraints = [...constraints, limit(pageSize)];
+    if (lastDoc) pageConstraints.push(startAfter(lastDoc));
+    const snap = await getDocs(query(collection(db, collectionName), ...pageConstraints));
+    results.push(...snap.docs);
+    if (snap.size < pageSize) break;
+    lastDoc = snap.docs[snap.docs.length - 1];
+  }
+  return results;
+}
+
 async function generateReport() {
   if (!requireDb()) return;
   const lectureId = $('reportLecture').value;
@@ -6646,17 +6831,34 @@ async function generateReport() {
     const lecture = lectures.find(l => l.id === lectureId);
     if (!lecture) throw new Error('المحاضرة غير موجودة');
 
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('major', '==', lecture.major), limit(500)));
-    const students = studentsSnap.docs
+    if (!roleIsHead() && !lecture.university_id) {
+      throw new Error('لا يمكن إنشاء التقرير لأن المحاضرة غير مرتبطة بمعرّف الجامعة. راجع بيانات المحاضرة أولاً.');
+    }
+    const studentConstraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('university_id', '==', lecture.university_id)];
+    const studentDocs = await getAllDocsPaged('students', studentConstraints);
+    const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
+      .filter(s => isActiveRecord(s) &&
+        s.major === lecture.major &&
+        (roleIsHead() || !lecture.specialization_id || s.specialization_id === lecture.specialization_id) &&
+        (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attQuery = roleIsHead()
-      ? query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500))
-      : query(collection(db, 'attendance'), where('lecture_id', '==', lectureId), limit(500));
-    const attSnap = await getDocs(attQuery);
-    const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
+    const attendanceConstraints = roleIsHead()
+      ? [
+          where('university_id', '==', profile.university_id),
+          where('specialization_id', '==', profile.specialization_id),
+          where('major', '==', profile.major)
+        ]
+      : [where('lecture_id', '==', lectureId)];
+    const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+    const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
 
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({
@@ -6701,9 +6903,13 @@ async function generateReport() {
 
 async function generateMajorSummaryReport() {
   if (!requireDb()) return;
-  const activeStudents = studentsCache.filter(s => !isArchived(s) && (!roleIsAdmin() || matchesGlobalUni(s)));
+  const activeStudents = studentsCache.filter(s => isActiveRecord(s) && (!roleIsAdmin() || matchesGlobalUni(s)));
   const activeLectures = lectures.filter(l => !isArchived(l) && (!roleIsAdmin() || matchesGlobalUni(l)));
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && (!roleIsAdmin() || matchesGlobalUni(a)));
+  const attendanceConstraints = roleIsAdmin() && selectedUniFilter()
+    ? [where('university_id', '==', selectedUniFilter())]
+    : [];
+  const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+  const activeAtt = attendanceDocs.map(d => d.data()).filter(a => !isArchived(a));
 
   const majors = [...new Set([...activeStudents.map(s => s.major), ...activeLectures.map(l => l.major)].filter(Boolean))].sort();
   const rows = majors.map((m, i) => {
@@ -6857,7 +7063,7 @@ async function saveSettings(e) {
 async function loadAuditLogs() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'audit_logs'), limit(200)));
+    const snap = await getDocs(query(collection(db, 'audit_logs'), orderBy('created_at', 'desc'), limit(200)));
     auditLogs = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => {
@@ -6921,8 +7127,8 @@ const ACTION_LABELS = {
 async function loadUserDevices() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'user_devices'), limit(400)));
-    userDevices = snap.docs
+    const docs = await getAllDocsPaged('user_devices');
+    userDevices = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => {
         const ta = a.last_seen_at?.toMillis ? a.last_seen_at.toMillis() : 0;
@@ -7075,15 +7281,15 @@ function renderAuditLogs() {
 function updateHeadDashboardStats() {
   if (!roleIsHead()) return;
   const major = String(profile.major || '').trim();
-  const activeStu = studentsCache.filter(s => !isArchived(s) && s.major === major);
+  const activeStudentCount = studentCount;
   const activeLec = lectures.filter(l => !isArchived(l) && l.major === major);
-  const activeAtt = attendanceCache.filter(a => !isArchived(a) && a.major === major);
-  const expected = activeStu.length * activeLec.length;
-  const avgRate = expected > 0 ? Math.min(100, Math.round((activeAtt.length / expected) * 100)) : 0;
+  const activeAttCount = attendanceCount;
+  const expected = activeStudentCount * activeLec.length;
+  const avgRate = expected > 0 ? Math.min(100, Math.round((activeAttCount / expected) * 100)) : 0;
 
-  $('headStatStudents').textContent = String(activeStu.length);
+  $('headStatStudents').textContent = String(activeStudentCount);
   $('headStatLectures').textContent = String(activeLec.length);
-  $('headStatAttendance').textContent = String(activeAtt.length);
+  $('headStatAttendance').textContent = String(activeAttCount);
   $('headStatRate').textContent = avgRate + '%';
 }
 
@@ -7094,14 +7300,19 @@ function renderHeadStudents() {
   const deptFilter = $('headStudentDeptFilter')?.value || '';
 
   const rows = studentsCache.filter(s => {
-    if (s.major !== major || isArchived(s)) return false;
+    if (s.major !== major || !isActiveRecord(s)) return false;
     if (deptFilter && s.department !== deptFilter) return false;
     if (search && !`${s.full_name} ${s.university_number}`.toLowerCase().includes(search)) return false;
     return true;
   });
 
-  $('headStudentsList').innerHTML = rows.length
-    ? rows.map(s => `<div class="item">
+  const listEl = $('headStudentsList');
+  if (!listEl) return;
+  const pageCount = Math.max(1, Math.ceil(rows.length / STUDENT_LIST_PAGE_SIZE));
+  headStudentListPage = Math.min(Math.max(1, headStudentListPage), pageCount);
+  const pageRows = rows.slice((headStudentListPage - 1) * STUDENT_LIST_PAGE_SIZE, headStudentListPage * STUDENT_LIST_PAGE_SIZE);
+  listEl.innerHTML = pageRows.length
+    ? pageRows.map(s => `<div class="item">
         <div class="item-main">
           <div class="item-title-row"><strong>${esc(s.full_name)}</strong><span class="pill">نشط</span></div>
           <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}</small>
@@ -7112,6 +7323,17 @@ function renderHeadStudents() {
         </div>
       </div>`).join('')
     : '<div class="empty">لا يوجد طلاب مسجلون في هذا التخصص.</div>';
+  renderListPagination('headStudentsPagination', headStudentListPage, pageCount, rows.length, 'head-student');
+}
+
+function renderListPagination(containerId, currentPage, pageCount, total, kind) {
+  const container = $(containerId);
+  if (!container) return;
+  container.innerHTML = pageCount > 1
+    ? `<button class="btn secondary small" type="button" data-action="student-list-page" data-kind="${kind}" data-page="${Math.max(1, currentPage - 1)}" ${currentPage <= 1 ? 'disabled' : ''}>السابق</button>
+       <span class="muted">صفحة ${currentPage} من ${pageCount} · ${total} سجل</span>
+       <button class="btn secondary small" type="button" data-action="student-list-page" data-kind="${kind}" data-page="${Math.min(pageCount, currentPage + 1)}" ${currentPage >= pageCount ? 'disabled' : ''}>التالي</button>`
+    : `<span class="muted">${total} سجل</span>`;
 }
 
 function openHeadStudentQr(token, name, number = '') {
@@ -7138,9 +7360,12 @@ async function viewHeadStudentHistory(id) {
   $('headStudentDetailModal').classList.remove('hidden');
   $('headStudentDetailBody').innerHTML = 'جارٍ تحميل السجل…';
   try {
-    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const attendanceDocs = await getAllDocsPaged('attendance', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ]);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.student_id === s.id && !isArchived(a));
     const attByLecture = new Map();
@@ -7349,9 +7574,12 @@ async function loadHeadLectureAttendance() {
   const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
   if (!lecture) return;
   try {
-    const q = query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(400));
-    const snap = await getDocs(q);
-    const items = snap.docs
+    const attendanceDocs = await getAllDocsPaged('attendance', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ]);
+    const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId && !isArchived(a))
       .sort((a, b) => String(a.student_name || '').localeCompare(String(b.student_name || '')));
@@ -7430,8 +7658,12 @@ async function recordHeadAttendance(token, lectureId) {
         query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
       );
     } catch {
-      const fallbackSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(300)));
-      const matched = fallbackSnap.docs.find(d => d.data().qr_token === token);
+      const fallbackDocs = await getAllDocsPaged('students', [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ]);
+      const matched = fallbackDocs.find(d => d.data().qr_token === token);
       studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
     }
 
@@ -7503,14 +7735,24 @@ async function generateHeadReport() {
     return;
   }
   try {
-    const studentsSnap = await getDocs(query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
-    const students = studentsSnap.docs
+    const studentConstraints = [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ];
+    const studentDocs = await getAllDocsPaged('students', studentConstraints);
+    const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => !isArchived(s) && (!deptFilter || s.department === deptFilter))
+      .filter(s => isActiveRecord(s) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
-    const attSnap = await getDocs(query(collection(db, 'attendance'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), limit(500)));
-    const attDocs = attSnap.docs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
+    const attendanceConstraints = [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ];
+    const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
+    const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
     const present = new Set(attDocs.map(a => a.student_id));
     const rows = students.map((s, i) => ({ ...s, n: i + 1, status: present.has(s.id) ? 'حاضر' : 'غائب' }));
     const count = rows.filter(r => r.status === 'حاضر').length;
@@ -7549,9 +7791,14 @@ async function generateHeadReport() {
 async function generateHeadMajorSummaryReport() {
   if (!requireDb() || !roleIsHead()) return;
   const major = String(profile.major || '').trim();
-  const activeStu = studentsCache.filter(s => s.major === major && !isArchived(s));
+  const activeStu = studentsCache.filter(s => s.major === major && isActiveRecord(s));
   const activeLec = lectures.filter(l => l.major === major && !isArchived(l));
-  const activeAtt = attendanceCache.filter(a => a.major === major && !isArchived(a));
+  const attendanceDocs = await getAllDocsPaged('attendance', [
+    where('university_id', '==', profile.university_id),
+    where('specialization_id', '==', profile.specialization_id),
+    where('major', '==', major)
+  ]);
+  const activeAtt = attendanceDocs.map(d => d.data()).filter(a => a.major === major && !isArchived(a));
 
   const rows = activeLec.map((l, i) => {
     const presentCount = activeAtt.filter(a => a.lecture_id === l.id).length;
@@ -7723,6 +7970,11 @@ document.addEventListener('click', async e => {
     else if (a === 'show-head-page') setHeadPage(b.dataset.page);
     else if (a === 'head-refresh-all') await loadHeadPortalData();
     else if (a === 'head-refresh-students') await loadStudents();
+    else if (a === 'student-list-page') {
+      const page = Math.max(1, Number(b.dataset.page) || 1);
+      if (b.dataset.kind === 'head-student') { headStudentListPage = page; renderHeadStudents(); }
+      else { studentListPage = page; renderStudents(); }
+    }
     else if (a === 'head-student-qr') openHeadStudentQr(b.dataset.token, b.dataset.name, b.dataset.number);
     else if (a === 'head-student-history') await viewHeadStudentHistory(b.dataset.id);
     else if (a === 'head-refresh-lectures') await loadLectures();
@@ -7863,9 +8115,18 @@ const INPUT_FILTER_HANDLERS = {
   headLectureArchiveFilter: renderHeadLectures
 };
 
+let inputRenderFrame = 0;
 document.addEventListener('input', e => {
-  const fn = INPUT_FILTER_HANDLERS[e.target?.id];
-  if (fn) fn();
+  const filterId = e.target?.id || '';
+  const fn = INPUT_FILTER_HANDLERS[filterId];
+  if (!fn) return;
+  if (['studentSearch','studentMajorFilter','studentDeptFilter','studentArchiveFilter'].includes(filterId)) studentListPage = 1;
+  if (['headStudentSearch','headStudentDeptFilter'].includes(filterId)) headStudentListPage = 1;
+  if (inputRenderFrame) cancelAnimationFrame(inputRenderFrame);
+  inputRenderFrame = requestAnimationFrame(() => {
+    inputRenderFrame = 0;
+    fn();
+  });
 });
 
 document.addEventListener('change', e => {
@@ -7887,6 +8148,8 @@ document.addEventListener('change', e => {
     renderStaffProfiles();
     renderLectures();
     fillLectureSelects();
+    loadStudentSummaryCount();
+    loadAttendanceSummary();
   }
 });
 
@@ -8057,6 +8320,50 @@ img,svg,canvas,video{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+</style>
+
+
+<style id="hodoori-release-polish">
+:root{--radius:22px;--shadow:0 12px 32px rgba(16,62,39,.065)}
+body{background:linear-gradient(180deg,#f1f7f3 0,#f8faf8 360px,#f4f7f5 100%)}
+.card{border-color:#dce9e0;box-shadow:0 10px 28px rgba(18,67,42,.055)}
+.card h2{letter-spacing:-.15px}
+.staff-header-card{border-radius:24px;background:linear-gradient(135deg,#fff 0%,#f4faf6 100%);box-shadow:0 14px 34px rgba(18,67,42,.07)}
+.statgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.stat{border-radius:18px;background:linear-gradient(145deg,#fff,#edf7f0);box-shadow:inset 0 1px #fff}
+.dashboard-hero{min-height:154px;border-radius:25px;padding:25px 24px}
+.dashboard-hero:after{content:"";position:absolute;width:190px;height:190px;left:8%;top:-105px;border:1px solid rgba(255,255,255,.15);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 46px rgba(255,255,255,.025)}
+.dashboard-shortcuts{gap:12px}
+.shortcut-card{border-radius:20px;min-height:136px;padding:16px;box-shadow:0 9px 22px rgba(20,66,42,.05)}
+.shortcut-card.shortcut-primary{box-shadow:0 10px 24px rgba(20,115,72,.08)}
+.nav{border-radius:22px;padding:11px;gap:9px}
+.nav button{border-radius:16px;min-height:78px;font-size:12px}
+.page .card{border-radius:21px}
+.btn,.welcome-role,.shortcut-card,.nav button{touch-action:manipulation}
+.btn:focus-visible,.welcome-role:focus-visible,.shortcut-card:focus-visible,.nav button:focus-visible{outline:3px solid rgba(38,145,91,.35);outline-offset:3px}
+.footer{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:22px 14px 30px;color:#75877b;font-size:11px}
+.footer a{color:#176d43;font-weight:800;text-decoration:none}
+.footer a:hover{text-decoration:underline}
+@media(min-width:760px){
+.wrap{padding-top:24px}
+.statgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dashboard-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.admin-nav,.head-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nav button{min-height:84px}
+.welcome-view{margin-top:30px}
+.welcome-panel{min-height:450px}
+}
+@media(min-width:1100px){
+.admin-nav,.head-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dashboard-hero{padding:30px}
+.wrap{width:min(100%,1180px)}
+}
+@media(max-width:420px){
+.dashboard-hero{padding:18px 16px;min-height:unset}
+.dashboard-hero h2{font-size:18px!important}
+.shortcut-card{min-height:118px;padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.btn,.welcome-role,.shortcut-card,.nav button{transition:none!important}}
 </style>
 
 </body>

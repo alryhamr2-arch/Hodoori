@@ -96,7 +96,7 @@ test('student can register with typed university, college, specialization and ba
     major: 'علوم الحاسوب',
     batch: '2026',
     qr_token: 'qr_token_student_2026',
-    lock_id: 'lock_student_2026',
+    lock_id: 'sl_2026001',
     is_active: true,
     is_archived: false,
     created_by: uid,
@@ -104,7 +104,7 @@ test('student can register with typed university, college, specialization and ba
     updated_at: stamp
   };
   const batch = (await import('firebase/firestore')).writeBatch(db);
-  batch.set(doc(db, 'student_locks/lock_student_2026'), {
+  batch.set(doc(db, 'student_locks/sl_2026001'), {
     user_id: uid,
     university_number: '2026001',
     is_archived: false,
@@ -115,11 +115,102 @@ test('student can register with typed university, college, specialization and ba
   await assertSucceeds(batch.commit());
 });
 
+test('student cannot choose a different lock ID to bypass global number uniqueness', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_custom_2026001'), {
+    user_id: uid, university_number: '2026001',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Example', university_number: '2026001',
+    university_name: 'جامعة المثال', college_name: 'كلية الحاسوب',
+    major: 'علوم الحاسوب', batch: '2026',
+    qr_token: 'qr_token_noncanonical_lock', lock_id: 'sl_custom_2026001',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertFails(batch.commit());
+});
+
+test('admin-created student records must atomically create their canonical global number lock', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'colleges/college_a'), {
+      university_id: 'uni_a', name: 'كلية الحاسوب', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'specializations/spec_a'), {
+      university_id: 'uni_a', college_id: 'college_a', name: 'علوم الحاسوب',
+      is_active: true, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext('admin_a', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2026001'), {
+    user_id: 'admin_student_1', university_number: '2026001',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/admin_student_1'), {
+    user_id: '', full_name: 'Student Example', university_number: '2026001',
+    major: 'علوم الحاسوب', university_id: 'uni_a', university_name: 'جامعة أ',
+    college_id: 'college_a', college_name: 'كلية الحاسوب',
+    specialization_id: 'spec_a', lock_id: 'sl_2026001',
+    qr_token: 'qr_token_admin_student', is_active: true, is_archived: false,
+    created_by: 'admin_a', created_at: stamp, updated_at: stamp
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test('global university-number lock prevents a second account registering the same number at another university', async () => {
+  const lockId = 'sl_2026001';
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'student_locks/' + lockId), {
+      user_id: 'student_a',
+      university_number: '2026001',
+      is_archived: false,
+      created_at: new Date(),
+      updated_at: new Date()
+    });
+  });
+
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/' + lockId), {
+    user_id: uid,
+    university_number: '2026001',
+    is_archived: false,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid,
+    full_name: 'Student Example',
+    university_number: '2026001',
+    university_name: 'جامعة أخرى',
+    college_name: 'كلية أخرى',
+    major: 'هندسة',
+    batch: '2026',
+    qr_token: 'qr_token_global_duplicate',
+    lock_id: lockId,
+    is_active: true,
+    is_archived: false,
+    created_by: uid,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  await assertFails(batch.commit());
+});
+
 test('student cannot assign themselves a university or specialization tenant ID during open registration', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
   const batch = (await import('firebase/firestore')).writeBatch(db);
-  batch.set(doc(db, 'student_locks/lock_student_2027'), {
+  batch.set(doc(db, 'student_locks/sl_2027001'), {
     user_id: uid, university_number: '2027001',
     is_archived: false, created_at: stamp, updated_at: stamp
   });
@@ -129,7 +220,7 @@ test('student cannot assign themselves a university or specialization tenant ID 
     major: 'علوم الحاسوب', batch: '2027',
     university_id: 'self_assigned_university',
     specialization_id: 'self_assigned_specialization',
-    qr_token: 'qr_token_student_2027', lock_id: 'lock_student_2027',
+    qr_token: 'qr_token_student_2027', lock_id: 'sl_2027001',
     is_active: true, is_archived: false, created_by: uid,
     created_at: stamp, updated_at: stamp
   });
@@ -176,6 +267,26 @@ test('unassigned student cannot read university lectures by matching major name'
     email: 'studentc@example.test', email_verified: true
   }).firestore();
   await assertFails(getDoc(doc(db, 'lectures/lecture_a')));
+});
+
+test('student lecture queries must include university and specialization tenant constraints', async () => {
+  const db = env.authenticatedContext('student_a', {
+    email: 'studenta@example.test', email_verified: true
+  }).firestore();
+  const broadQuery = query(
+    collection(db, 'lectures'),
+    where('major', '==', 'علوم الحاسوب')
+  );
+  await assertFails(getDocs(broadQuery));
+
+  const scopedQuery = query(
+    collection(db, 'lectures'),
+    where('university_id', '==', 'uni_a'),
+    where('specialization_id', '==', 'spec_a'),
+    where('major', '==', 'علوم الحاسوب')
+  );
+  const result = await assertSucceeds(getDocs(scopedQuery));
+  assert.deepEqual(result.docs.map(d => d.id), ['lecture_a']);
 });
 
 

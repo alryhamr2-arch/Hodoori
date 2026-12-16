@@ -1,5 +1,5 @@
-const CACHE_NAME = 'hodoori-shell-v22';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'hodoori-shell-v26';
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -23,14 +23,18 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const isPrivacyPage = url.pathname.endsWith('/privacy.html');
+    const fallbackFile = isPrivacyPage ? './privacy.html' : './index.html';
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(fallbackFile, copy));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(request).then(cached => cached || caches.match(fallbackFile)))
     );
     return;
   }
