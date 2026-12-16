@@ -1,0 +1,23 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "exams",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_name",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_name",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "exam_date",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
