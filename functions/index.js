@@ -81,8 +81,9 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
     if (!["male", "female"].includes(req.gender)) {
       throw new HttpsError("failed-precondition", "طلب التعيين لا يحتوي تصنيفاً موثقاً للنوع؛ راجع بيانات الطلب.");
     }
-    const [userSnap, uniSnap, collegeSnap, specSnap] = await Promise.all([
+    const [userSnap, studentSnap, uniSnap, collegeSnap, specSnap] = await Promise.all([
       tx.get(db.doc(`profiles/${req.user_id}`)),
+      tx.get(db.doc(`students/${req.user_id}`)),
       tx.get(db.doc(`universities/${req.university_id}`)),
       tx.get(db.doc(`colleges/${req.college_id}`)),
       tx.get(db.doc(`specializations/${req.specialization_id}`))
@@ -108,7 +109,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       created_at: FieldValue.serverTimestamp()
     };
     tx.set(profileRef, {
-      ...baseProfile, role: "head", gender: req.gender,
+      ...baseProfile, role: "head", roles: studentSnap.exists ? ["head", "student"] : ["head"], gender: req.gender,
       university_id: req.university_id, university_name: req.university_name,
       college_id: req.college_id, college_name: req.college_name,
       specialization_id: req.specialization_id, major: req.major,
