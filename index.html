@@ -4608,6 +4608,8 @@ async function logout() {
     suppressAuthListener = false;
   }
   setSavedIntent('auto');
+  dualHeadProfile = null;
+  studentRecord = null;
   setRouteHash('');
   resetPortalsToLogin();
   $('welcomeLine').textContent = 'منصة متابعة حضور الطلاب بسهولة ودقة';
