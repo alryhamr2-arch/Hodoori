@@ -51,6 +51,7 @@ export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, asyn
     if (!snap.exists) throw new HttpsError("not-found", "طلب التعيين غير موجود.");
     const req = snap.data();
     if (req.status !== "pending" || req.is_archived === true) throw new HttpsError("failed-precondition", "تمت مراجعة الطلب مسبقاً.");
+    if (!["male", "female"].includes(req.gender)) throw new HttpsError("failed-precondition", "طلب التعيين لا يحتوي نوعاً محدداً بصورة صحيحة.");
     if (req.university_id !== manager.university_id) throw new HttpsError("permission-denied", "الطلب لا يتبع جامعتك.");
     if (req.user_id === actor.uid) throw new HttpsError("permission-denied", "لا يمكنك مراجعة طلب تعيينك.");
     tx.update(ref, {
@@ -171,7 +172,11 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
-  const byStudent = new Map(attendanceSnap.docs.filter(d => d.data().is_archived !== true).map(d => [d.data().student_id, d.data()]));
+  const byStudent = new Map(attendanceSnap.docs.filter(d => {
+    const row = d.data();
+    return row.is_archived !== true && row.university_id === actorProfile.university_id &&
+      row.specialization_id === actorProfile.specialization_id && row.major === lecture.major;
+  }).map(d => [d.data().student_id, d.data()]));
   const missing = activeStudents.filter(d => {
     const row = byStudent.get(d.id);
     return !row || !["present", "absent"].includes(row.status);
