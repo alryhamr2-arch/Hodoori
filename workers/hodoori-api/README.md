@@ -35,7 +35,7 @@ npm test
 npm run check
 ```
 
-The current tests validate the scaffold's fail-closed behavior; they are not evidence that the privileged workflows have been migrated.
+The current tests validate scaffold fail-closed behavior and Firestore credential input validation; they are not evidence that the privileged workflows have been migrated.
 
 
 ## Production migration branch
@@ -72,7 +72,7 @@ The Worker test suite now also checks:
 - missing-token rejection for session lookup; and
 - 404 behavior for unknown API paths.
 
-These are fail-closed boundary tests only. They do not prove successful Firebase token verification against live keys, Firestore reads/writes, role/tenant authorization, transaction behavior, or browser integration. The expanded suite has been committed on this branch; a CI run for this latest commit has not yet been confirmed.
+These are fail-closed boundary tests only. They do not prove successful Firebase token verification against live keys, Firestore reads/writes, role/tenant authorization, transaction behavior, or browser integration. The expanded suite and Firestore credential-parsing regressions passed GitHub Actions on commit `27554fc7742a9567483b489bc9ff40851582bff9` (16 tests total). This remains scaffold-level verification only, not live Firestore or end-to-end verification.
 
 ## Live environment re-check
 
