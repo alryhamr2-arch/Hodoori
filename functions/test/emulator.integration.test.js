@@ -24,8 +24,11 @@ async function createVerifiedUser(email) {
   const password = "Hodoori-Test-Password-2026!";
   const created = await authRequest("accounts:signUp", { email, password, returnSecureToken: true });
   await getAuth(app).updateUser(created.localId, { emailVerified: true });
+  const userRecord = await getAuth(app).getUser(created.localId);
+  assert.equal(userRecord.emailVerified, true, `Auth Admin SDK did not verify ${email}`);
   const verified = await authRequest("accounts:signInWithPassword", { email, password, returnSecureToken: true });
-  assert.equal(verified.emailVerified, true, `Auth emulator did not verify ${email}`);
+  const tokenClaims = JSON.parse(Buffer.from(verified.idToken.split(".")[1], "base64url").toString("utf8"));
+  assert.equal(tokenClaims.email_verified, true, `ID token is not verified for ${email}`);
   return { uid: verified.localId, token: verified.idToken, email };
 }
 
