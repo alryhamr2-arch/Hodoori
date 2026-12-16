@@ -3620,6 +3620,7 @@ async function afterLogin(passedUser = null) {
         return;
       }
       profile = staffProfile;
+      dualHeadProfile = null;
       studentRecord = null;
       headRequestRecord = null;
       authorizedPortal = 'admin';
@@ -3644,6 +3645,7 @@ async function afterLogin(passedUser = null) {
         return;
       }
       profile = staffProfile;
+      dualHeadProfile = null;
       studentRecord = null;
       headRequestRecord = null;
       authorizedPortal = 'university_admin';
@@ -3745,6 +3747,7 @@ async function afterLogin(passedUser = null) {
         return;
       }
       profile = null;
+      dualHeadProfile = null;
       studentRecord = st;
       headRequestRecord = null;
       authorizedPortal = 'student';
