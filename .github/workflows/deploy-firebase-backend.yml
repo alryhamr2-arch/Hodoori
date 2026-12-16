@@ -1,16 +1,13 @@
 name: Deploy Hodoori Firebase Backend
 
+# Deliberately manual-only: Cloud Functions deployment may require Google Cloud
+# APIs and a billing-enabled project. Firebase Spark deployments must not be
+# triggered automatically by ordinary source changes.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'functions/**'
-      - 'firebase.json'
   workflow_dispatch:
     inputs:
       confirm_deploy:
-        description: "Set true only when you are ready to deploy the Hodoori backend"
+        description: "Confirm that the project owner has reviewed API enablement and billing requirements"
         required: true
         type: boolean
         default: false
@@ -20,7 +17,7 @@ permissions:
 
 jobs:
   deploy-firebase-backend:
-    if: ${{ github.event_name == 'push' || inputs.confirm_deploy == true }}
+    if: ${{ inputs.confirm_deploy == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
