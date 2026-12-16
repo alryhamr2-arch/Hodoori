@@ -890,7 +890,7 @@ service cloud.firestore {
         isNotArchived(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
         isNotArchived(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) && (
           (isAdmin()) ||
-          (isHead() && incoming().status == 'present' &&
+          (isHead() &&
             isNotArchived(incoming()) &&
             headTenantMatches(incoming()) &&
             headTenantMatches(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
