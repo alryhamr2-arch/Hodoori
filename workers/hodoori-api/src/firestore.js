@@ -2,36 +2,48 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const SCOPE = "https://www.googleapis.com/auth/datastore";
 let cachedToken = null;
 let cachedUntil = 0;
+let cachedIdentity = null;
 
 function base64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
 }
 function encodeJson(value) {
   return base64url(new TextEncoder().encode(JSON.stringify(value)));
 }
 function pemToDer(pem) {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const binary = atob(body);
+  if (typeof pem !== "string" || !pem.startsWith("-----BEGIN PRIVATE KEY-----") ||
+      !pem.trimEnd().endsWith("-----END PRIVATE KEY-----")) {
+    throw new Error("Service account private key must be an unencrypted PKCS#8 PEM");
+  }
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  let binary;
+  try { binary = atob(body); } catch { throw new Error("Service account private key is malformed"); }
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 function parseServiceAccount(raw) {
   if (typeof raw !== "string" || !raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
   let account;
   try { account = JSON.parse(raw); } catch { throw new Error("Service account secret is not valid JSON"); }
-  if (typeof account.client_email !== "string" ||
-      !account.client_email.endsWith(".iam.gserviceaccount.com") ||
+  if (!account || typeof account.client_email !== "string" ||
+      !/^[^@]+@[^@]+\\.iam\\.gserviceaccount\\.com$/.test(account.client_email) ||
       typeof account.private_key !== "string" ||
-      typeof account.project_id !== "string") {
-    throw new Error("Service account secret is missing required fields");
+      typeof account.project_id !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(account.project_id)) {
+    throw new Error("Service account secret is missing valid required fields");
   }
+  // Validate the key encoding before any outbound request.
+  pemToDer(account.private_key);
   return account;
 }
 
 export async function getGoogleAccessToken(env, fetchImpl = fetch) {
-  if (cachedToken && Date.now() < cachedUntil) return cachedToken;
   const account = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  if (account.project_id !== env.FIREBASE_PROJECT_ID) {
+    throw new Error("Service account project does not match configured Firebase project");
+  }
+  const identity = account.client_email + "|" + account.project_id;
+  if (cachedToken && cachedIdentity === identity && Date.now() < cachedUntil) return cachedToken;
   const now = Math.floor(Date.now() / 1000);
   const unsigned = [
     encodeJson({ alg: "RS256", typ: "JWT" }),
@@ -53,10 +65,12 @@ export async function getGoogleAccessToken(env, fetchImpl = fetch) {
   });
   if (!response.ok) throw new Error("Google OAuth token exchange failed");
   const payload = await response.json();
-  if (typeof payload.access_token !== "string" || !Number.isFinite(payload.expires_in)) {
+  if (typeof payload.access_token !== "string" || !payload.access_token ||
+      payload.token_type !== "Bearer" || !Number.isFinite(payload.expires_in) || payload.expires_in <= 0) {
     throw new Error("Google OAuth returned an invalid token response");
   }
   cachedToken = payload.access_token;
+  cachedIdentity = identity;
   cachedUntil = Date.now() + Math.max(0, payload.expires_in - 60) * 1000;
   return cachedToken;
 }
@@ -67,16 +81,23 @@ export async function firestoreRequest(env, path, options = {}, fetchImpl = fetc
     throw new Error("Service account project does not match configured Firebase project");
   }
   const database = env.FIRESTORE_DATABASE_ID;
-  if (typeof database !== "string" || !database) throw new Error("FIRESTORE_DATABASE_ID is not configured");
+  if (typeof database !== "string" || !/^[a-zA-Z0-9_-]+$/.test(database)) {
+    throw new Error("FIRESTORE_DATABASE_ID is not configured or invalid");
+  }
+  if (typeof path !== "string" || !path.startsWith("/documents/") ||
+      path.includes("..") || path.includes("://")) {
+    throw new Error("Firestore path is invalid");
+  }
   const token = await getGoogleAccessToken(env, fetchImpl);
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/databases/${encodeURIComponent(database)}${path}`;
   const response = await fetchImpl(url, {
     ...options,
     headers: { ...(options.headers || {}), authorization: `Bearer ${token}`, "content-type": "application/json" }
   });
-  const text = await response.text();
+  const responseText = await response.text();
   let body = null;
-  try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text.slice(0, 500) }; }
+  try { body = responseText ? JSON.parse(responseText) : null; }
+  catch { body = { raw: responseText.slice(0, 500) }; }
   if (!response.ok) {
     const error = new Error(`Firestore request failed (${response.status})`);
     error.status = response.status;
