@@ -623,7 +623,7 @@ service cloud.firestore {
             incoming().updated_at == request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'full_name', 'email', 'role', 'is_primary_admin',
-              'university_id', 'university_name', 'specialization_id', 'major',
+              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
               'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
             ]) && (
               isProtectedAdminData(existing())
@@ -649,7 +649,7 @@ service cloud.firestore {
             incoming().updated_at == request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'role', 'is_primary_admin', 'university_id', 'university_name',
-              'specialization_id', 'major', 'is_active', 'is_archived', 'updated_at'
+              'college_id', 'college_name', 'specialization_id', 'major', 'is_active', 'is_archived', 'updated_at'
             ])
           )
         );
