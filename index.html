@@ -7948,7 +7948,7 @@ async function generateHeadReport() {
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => isActiveRecord(s) && (!lecture.department || lecture.department === 'الكل' || s.department === lecture.department) && (!deptFilter || s.department === deptFilter))
+      .filter(s => isActiveRecord(s) && (!lecture.department || lecture.department === 'الكل' || String(lecture.department).split(/[\\/,،|]/).map(v => v.trim()).includes(String(s.department || '').trim())) && (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
 
     const attendanceConstraints = [
