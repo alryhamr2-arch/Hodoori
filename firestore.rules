@@ -202,7 +202,7 @@ service cloud.firestore {
     function isValidProfile(data, uid) {
       return data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
-          'id', 'full_name', 'email', 'role', 'gender', 'is_primary_admin',
+          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -212,6 +212,7 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
         data.role in ['admin', 'head', 'university_admin'] &&
         (!('gender' in data) || data.gender in ['male', 'female']) &&
+        (!('roles' in data) || (data.roles is list && data.roles.hasAll([data.role]) && data.roles.hasOnly(['head', 'student']))) &&
         (data.role != 'university_admin' ||
           (data.university_id is string && data.university_id.size() >= 1 &&
            data.university_name is string && data.university_name.size() >= 1 &&
@@ -637,7 +638,7 @@ service cloud.firestore {
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'full_name', 'email', 'role', 'is_primary_admin',
+          'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
