@@ -6690,7 +6690,7 @@ async function loadLectureAttendance() {
           return `<div class="item">
             <div class="item-main">
               <div class="item-title-row"><strong>${esc(a.student_name)}</strong>${sourceBadge}${archBadge}</div>
-              <small>الرقم: ${esc(a.university_number)} · ${esc(a.major)} · ${formatDateTime(a.attended_at)}${a.note ? ' · ' + esc(a.note) : ''}</small>
+              <small>الرقم: ${esc(a.university_number)} · ${esc(a.major)} · ${a.status === 'absent' ? 'غائب' : 'حاضر'} · ${formatDateTime(a.attended_at)}${a.note ? ' · ' + esc(a.note) : ''}</small>
             </div>
             ${admin ? `<div class="item-actions"><button class="btn ${arch ? 'secondary' : 'danger'} small" data-action="${arch ? 'restore-att' : 'archive-att'}" data-id="${esc(a.id)}">${arch ? 'استرجاع' : 'أرشفة'}</button></div>` : ''}
           </div>`;
@@ -6707,6 +6707,7 @@ async function recordManualAttendance() {
   const lectureId = $('scanLecture').value;
   const studentId = $('manualStudentSelect').value;
   const note = $('manualAttendanceNote').value.trim().slice(0, 240);
+  const attendanceStatus = $('manualAttendanceStatus').value === 'absent' ? 'absent' : 'present';
   if (!lectureId || !studentId) {
     notify('اختر المحاضرة والطالب أولاً.', 'error');
     return;
@@ -6726,13 +6727,15 @@ async function recordManualAttendance() {
           archived_at: null,
           archived_by: '',
           note,
+          status: attendanceStatus,
           updated_at: serverTimestamp()
         });
         await writeAuditLog('restore_attendance', 'attendance', attId, student.full_name, `استرجاع حضور يدوي لمحاضرة (${lecture.title})`, lecture.university_id || '');
         notify('تم استرجاع سجل حضور الطالب بنجاح.', 'good');
       } else {
-        notify('حضور هذا الطالب مسجل مسبقاً في هذه المحاضرة.', 'error');
-        return;
+        await updateDoc(attRef, { status: attendanceStatus, note, updated_at: serverTimestamp() });
+        await writeAuditLog('update_attendance_status', 'attendance', attId, student.full_name, `تعديل حالة الطالب إلى ${attendanceStatus === 'present' ? 'حاضر' : 'غائب'} في محاضرة (${lecture.title})`, lecture.university_id || '');
+        notify('تم تحديث حالة الطالب بنجاح.', 'good');
       }
     } else {
       await setDoc(attRef, {
@@ -6749,6 +6752,7 @@ async function recordManualAttendance() {
         lecture_date: String(lecture.lecture_date).slice(0, 10),
         source: 'manual',
         note,
+        status: $('manualAttendanceStatus').value === 'absent' ? 'absent' : 'present',
         is_archived: false,
         recorded_by: profile.id,
         attended_at: serverTimestamp()
@@ -7003,7 +7007,7 @@ async function generateReport() {
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
     const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
 
-    const present = new Set(attDocs.map(a => a.student_id));
+    const present = new Set(attDocs.filter(a => a.status !== 'absent').map(a => a.student_id));
     const rows = students.map((s, i) => ({
       ...s,
       n: i + 1,
@@ -7868,6 +7872,21 @@ async function recordHeadAttendance(token, lectureId) {
   }
 }
 
+async function recordCounterpartHeadAttendance() {
+  if (!requireDb() || !functions || !roleIsHead()) return;
+  const lectureId = $('headScanLecture')?.value;
+  if (!lectureId) { headLocalNotice('اختر المحاضرة أولاً.', 'error'); return; }
+  try {
+    const call = httpsCallable(functions, 'recordCounterpartHeadAttendance');
+    await call({ lectureId });
+    headLocalNotice('تم تسجيل حضور الرئيس/ة المقابل بعد اكتمال حالات جميع الطلاب.', 'good');
+    await loadHeadLectureAttendance();
+  } catch (error) {
+    console.error('Counterpart head attendance failed:', error);
+    headLocalNotice('تعذر تسجيل حضور الرئيس/ة المقابل: ' + friendlyError(error), 'error');
+  }
+}
+
 async function generateHeadReport() {
   if (!requireDb() || !roleIsHead()) return;
   const lectureId = $('headReportLecture').value;
@@ -7900,7 +7919,7 @@ async function generateHeadReport() {
     ];
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
     const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
-    const present = new Set(attDocs.map(a => a.student_id));
+    const present = new Set(attDocs.filter(a => a.status !== 'absent').map(a => a.student_id));
     const rows = students.map((s, i) => ({ ...s, n: i + 1, status: present.has(s.id) ? 'حاضر' : 'غائب' }));
     const count = rows.filter(r => r.status === 'حاضر').length;
     const rate = rows.length ? Math.round((count / rows.length) * 100) : 0;
@@ -8131,6 +8150,7 @@ document.addEventListener('click', async e => {
     else if (a === 'head-start-scan') await startHeadScan();
     else if (a === 'head-stop-scan') await stopHeadScan();
     else if (a === 'head-load-lecture-attendance') await loadHeadLectureAttendance();
+    else if (a === 'head-record-counterpart') await recordCounterpartHeadAttendance();
     else if (a === 'head-generate-report') await generateHeadReport();
     else if (a === 'head-generate-major-summary') await generateHeadMajorSummaryReport();
     else if (a === 'head-print-report') printHeadReport();
