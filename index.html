@@ -4454,6 +4454,8 @@ async function completeStudentProfile(e) {
 
 async function headRequestSignup(e) {
   e.preventDefault();
+  notify('طلب رئاسة التخصص يجب أن يكون مرتبطاً بحساب طالب نشط. سجّل الدخول بحسابك الطلابي ثم قدّم الطلب من بوابة الطالب حتى تحتفظ ببوابتي الطالب والرئاسة في الحساب نفسه.', 'warn');
+  return;
   if (!requireDb()) return;
   if (platformSettings.allow_head_requests === false) {
     notify('تقديم طلبات رئاسة التخصص متوقف مؤقتاً من إعدادات المنصة.', 'error');
@@ -4522,6 +4524,21 @@ async function submitLoggedHeadRequest(e) {
   if (!['male', 'female'].includes(gender)) { notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error'); return; }
   if (!fullName || !selectedUniversity || !selectedCollege || !selectedSpecialization) {
     notify('اختر جامعة وكلية نشطتين وتخصصاً معتمداً تابعاً للكلية قبل إرسال الطلب.', 'error');
+    return;
+  }
+  try {
+    const studentSnap = await getDoc(doc(db, 'students', user.uid));
+    if (!studentSnap.exists() || !isActiveRecord(studentSnap.data())) {
+      notify('يجب أن يكون لديك سجل طالب نشط قبل طلب رئاسة التخصص.', 'warn');
+      return;
+    }
+    const student = studentSnap.data();
+    if (student.major !== major || student.university_name !== uniInput || student.college_name !== collegeName) {
+      notify('يجب أن يطابق طلب الرئاسة الجامعة والكلية والتخصص المسجل في حسابك الطلابي.', 'error');
+      return;
+    }
+  } catch (error) {
+    notify('تعذر التحقق من سجل الطالب: ' + friendlyError(error), 'error');
     return;
   }
   const resolved = await resolveUniversityAndSpec(uniInput, major, universityId, specializationId);
