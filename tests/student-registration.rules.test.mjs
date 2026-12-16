@@ -22,21 +22,31 @@ beforeEach(async () => {
     const db = context.firestore();
     await setDoc(doc(db, 'universities/uni_a'), { is_active: true, is_archived: false });
     await setDoc(doc(db, 'universities/uni_b'), { is_active: true, is_archived: false });
-    await setDoc(doc(db, 'specializations/spec_a'), { university_id: 'uni_a', name: 'علوم الحاسوب', is_active: true, is_archived: false });
-    await setDoc(doc(db, 'specializations/spec_b'), { university_id: 'uni_b', name: 'علوم الحاسوب', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'colleges/college_a'), { university_id: 'uni_a', name: 'كلية أ', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'colleges/college_b'), { university_id: 'uni_b', name: 'كلية ب', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'specializations/spec_a'), { university_id: 'uni_a', college_id: 'college_a', name: 'علوم الحاسوب', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'specializations/spec_b'), { university_id: 'uni_b', college_id: 'college_b', name: 'علوم الحاسوب', is_active: true, is_archived: false });
     await setDoc(doc(db, 'profiles/' + headUid), {
       role: 'head', major: 'علوم الحاسوب', university_id: 'uni_a',
       specialization_id: 'spec_a', is_active: true, is_archived: false
     });
+    await setDoc(doc(db, 'profiles/university_manager_a'), {
+      role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة أ',
+      is_active: true, is_archived: false
+    });
     await setDoc(doc(db, 'students/assigned_a'), {
       user_id: 'student_a', full_name: 'Student A', university_number: '1001',
       university_name: 'جامعة أ', college_name: 'كلية أ', major: 'علوم الحاسوب',
-      university_id: 'uni_a', specialization_id: 'spec_a', is_archived: false
+      university_id: 'uni_a', specialization_id: 'spec_a', qr_token: 'qr_assigned_a',
+      created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
+      is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/assigned_b'), {
       user_id: 'student_b', full_name: 'Student B', university_number: '2001',
       university_name: 'جامعة ب', college_name: 'كلية ب', major: 'علوم الحاسوب',
-      university_id: 'uni_b', specialization_id: 'spec_b', is_archived: false
+      university_id: 'uni_b', specialization_id: 'spec_b', qr_token: 'qr_assigned_b',
+      created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
+      is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/unassigned'), {
       user_id: 'student_c', full_name: 'Student C', university_number: '3001',
@@ -259,4 +269,50 @@ test('head loses tenant access when the assigned university is inactive', async 
     email: 'head@example.test', email_verified: true
   }).firestore();
   await assertFails(getDoc(doc(db, 'students/assigned_a')));
+});
+
+test('head can archive only students in the assigned university and specialization', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(db, 'students/assigned_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: headUid, updated_at: serverTimestamp()
+  }));
+  await assertFails((await import('firebase/firestore')).updateDoc(doc(db, 'students/assigned_b'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: headUid, updated_at: serverTimestamp()
+  }));
+});
+
+test('university manager can archive students in their university but not another university', async () => {
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds((await import('firebase/firestore')).updateDoc(doc(db, 'students/assigned_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'university_manager_a', updated_at: serverTimestamp()
+  }));
+  await assertFails((await import('firebase/firestore')).updateDoc(doc(db, 'students/assigned_b'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'university_manager_a', updated_at: serverTimestamp()
+  }));
+});
+
+test('head request requires an active college and a specialization belonging to that college', async () => {
+  const db = env.authenticatedContext('head_applicant', {
+    email: 'applicant@example.test', email_verified: true
+  }).firestore();
+  const valid = {
+    user_id: 'head_applicant', full_name: 'Applicant Example', email: 'applicant@example.test',
+    university_id: 'uni_a', university_name: 'جامعة أ',
+    college_id: 'college_a', college_name: 'كلية أ',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    status: 'pending', is_archived: false,
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  };
+  await assertSucceeds(setDoc(doc(db, 'head_requests/head_applicant'), valid));
+  await assertFails(setDoc(doc(db, 'head_requests/head_applicant_bad'), {
+    ...valid, user_id: 'head_applicant_bad', college_id: 'college_b', college_name: 'كلية ب'
+  }));
 });
