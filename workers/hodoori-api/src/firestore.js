@@ -28,7 +28,7 @@ function parseServiceAccount(raw) {
   let account;
   try { account = JSON.parse(raw); } catch { throw new Error("Service account secret is not valid JSON"); }
   if (!account || typeof account.client_email !== "string" ||
-      !/^[^@]+@[^@]+\\.iam\\.gserviceaccount\\.com$/.test(account.client_email) ||
+      !/^[^@]+@[^@]+\.iam\.gserviceaccount\.com$/.test(account.client_email) ||
       typeof account.private_key !== "string" ||
       typeof account.project_id !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(account.project_id)) {
     throw new Error("Service account secret is missing valid required fields");
