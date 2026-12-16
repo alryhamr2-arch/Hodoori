@@ -25,34 +25,45 @@ function corsHeaders(origin, env) {
     "vary": "Origin"
   };
 }
-async function getJwks() {
-  if (jwksCache && Date.now() < jwksExpiresAt) return jwksCache;
+async function getJwks(forceRefresh = false) {
+  if (!forceRefresh && jwksCache && Date.now() < jwksExpiresAt) return jwksCache;
   const response = await fetch(GOOGLE_JWKS_URL, { headers: { accept: "application/json" } });
   if (!response.ok) throw new Error("Firebase signing keys unavailable");
   const body = await response.json();
-  if (!Array.isArray(body.keys)) throw new Error("Invalid Firebase signing keys");
+  if (!Array.isArray(body.keys) || body.keys.length === 0) throw new Error("Invalid Firebase signing keys");
   jwksCache = body.keys;
   jwksExpiresAt = Date.now() + 30 * 60 * 1000;
   return jwksCache;
 }
 function decodeBase64Url(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("Malformed token encoding");
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
   const raw = atob(padded);
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
 function decodeJsonPart(value) {
-  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+  const parsed = JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Malformed token claims");
+  return parsed;
 }
 async function verifyFirebaseIdToken(token, projectId) {
-  if (typeof token !== "string" || token.length > 10000) throw new Error("Missing or invalid bearer token");
+  if (typeof projectId !== "string" || !projectId ||
+      typeof token !== "string" || token.length > 10000) throw new Error("Missing or invalid bearer token");
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("Malformed bearer token");
   const header = decodeJsonPart(parts[0]);
   const claims = decodeJsonPart(parts[1]);
-  if (header.alg !== "RS256" || typeof header.kid !== "string") throw new Error("Unsupported token signature");
-  const keys = await getJwks();
-  const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+    throw new Error("Unsupported token signature");
+  }
+  let keys = await getJwks();
+  let jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig" && key.n && key.e);
+  // Google rotates signing keys. Refresh once before rejecting a token with a new key id.
+  if (!jwk) {
+    keys = await getJwks(true);
+    jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig" && key.n && key.e);
+  }
   if (!jwk) throw new Error("Unknown token signing key");
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const signed = new TextEncoder().encode(parts[0] + "." + parts[1]);
@@ -62,7 +73,9 @@ async function verifyFirebaseIdToken(token, projectId) {
   if (!valid || claims.iss !== `https://securetoken.google.com/${projectId}` ||
       claims.aud !== projectId || typeof claims.sub !== "string" || !claims.sub ||
       claims.sub.length > 128 || typeof claims.exp !== "number" || claims.exp <= now ||
-      typeof claims.iat !== "number" || claims.iat > now + 60 ||
+      typeof claims.iat !== "number" || claims.iat > now + 60 || claims.iat > claims.exp ||
+      typeof claims.auth_time !== "number" || claims.auth_time > now + 60 ||
+      (claims.nbf !== undefined && (typeof claims.nbf !== "number" || claims.nbf > now)) ||
       claims.email_verified !== true) {
     throw new Error("Firebase ID token rejected");
   }
@@ -70,7 +83,7 @@ async function verifyFirebaseIdToken(token, projectId) {
 }
 function bearer(request) {
   const value = request.headers.get("authorization") || "";
-  const match = value.match(/^Bearer ([^\s]+)$/i);
+  const match = value.match(/^Bearer ([^\\s]+)$/i);
   if (!match) throw new Error("Bearer token required");
   return match[1];
 }
@@ -87,8 +100,7 @@ export default {
     }
     if (REQUIRED_ACTIONS.has(url.pathname) && request.method === "POST") {
       try {
-        const actor = await verifyFirebaseIdToken(bearer(request), env.FIREBASE_PROJECT_ID);
-        // Deliberately fail closed until the Firestore transaction handlers are ported and tested.
+        await verifyFirebaseIdToken(bearer(request), env.FIREBASE_PROJECT_ID);
         return json({ error: "not_implemented", message: "This action is not enabled until the secure Firestore handler is deployed." }, 501, cors);
       } catch {
         return json({ error: "unauthorized" }, 401, cors);
