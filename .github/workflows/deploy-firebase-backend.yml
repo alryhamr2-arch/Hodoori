@@ -1,0 +1,48 @@
+name: Deploy Hodoori Firebase Backend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'functions/**'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'firebase.json'
+      - '.github/workflows/deploy-firebase-backend.yml'
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Set true only when you are ready to deploy the Hodoori backend"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-firebase-backend:
+    if: ${{ github.event_name == 'push' || inputs.confirm_deploy == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HODOORI }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI and Cloud Functions dependencies
+        run: |
+          npm install --global firebase-tools
+          npm install --prefix functions
+
+      - name: Deploy Cloud Functions, Firestore rules, and indexes
+        run: firebase deploy --only functions,firestore:rules,firestore:indexes --project hodoori-4f344 --non-interactive
