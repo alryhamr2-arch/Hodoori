@@ -7009,7 +7009,7 @@ async function generateReport() {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => isActiveRecord(s) &&
         s.major === lecture.major &&
-        (!lecture.department || lecture.department === 'الكل' || s.department === lecture.department) &&
+        (!lecture.department || lecture.department === 'الكل' || String(lecture.department).split(/[\\/,،|]/).map(v => v.trim()).includes(String(s.department || '').trim())) &&
         (roleIsHead() || !lecture.specialization_id || s.specialization_id === lecture.specialization_id) &&
         (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
@@ -7859,7 +7859,7 @@ async function recordHeadAttendance(token, lectureId) {
       headLocalNotice(`الطالب (${student.full_name}) لا ينتمي إلى تخصص ${profile.major}.`, 'error');
       return;
     }
-    if (lecture.department && lecture.department !== 'الكل' && student.department !== lecture.department) {
+    if (lecture.department && lecture.department !== 'الكل' && !String(lecture.department).split(/[\\/,،|]/).map(v => v.trim()).includes(String(student.department || '').trim())) {
       headLocalNotice('هذا الطالب لا ينتمي إلى القسم المحدد لهذه المحاضرة.', 'error');
       return;
     }
