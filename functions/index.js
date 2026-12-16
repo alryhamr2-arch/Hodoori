@@ -169,7 +169,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     const student = d.data();
     return student.is_active !== false && student.is_archived !== true && student.major === lecture.major &&
       (!lecture.college_id || student.college_id === lecture.college_id) &&
-      (!lecture.department || lecture.department === 'الكل' || String(lecture.department).split(/[\\/,،|]/).map(v => v.trim()).includes(String(student.department || '').trim()));
+      (!lecture.department || lecture.department === 'الكل' || String(lecture.department).replaceAll('/', ' ').split(/[ ,،|]+/).map(v => v.trim()).includes(String(student.department || '').trim()));
   });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
