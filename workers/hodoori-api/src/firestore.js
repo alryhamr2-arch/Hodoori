@@ -7,7 +7,7 @@ let cachedIdentity = null;
 function base64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function encodeJson(value) {
   return base64url(new TextEncoder().encode(JSON.stringify(value)));
@@ -17,7 +17,8 @@ function pemToDer(pem) {
       !pem.trimEnd().endsWith("-----END PRIVATE KEY-----")) {
     throw new Error("Service account private key must be an unencrypted PKCS#8 PEM");
   }
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const normalizedPem = pem.replace(/\\n/g, "\n");
+  const body = normalizedPem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   let binary;
   try { binary = atob(body); } catch { throw new Error("Service account private key is malformed"); }
   return Uint8Array.from(binary, c => c.charCodeAt(0));
