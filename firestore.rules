@@ -974,8 +974,12 @@ service cloud.firestore {
         incoming().user_id == existing().user_id &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
-        incoming().status == 'rejected' &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at']);
+        (
+          (incoming().status == 'rejected' &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at'])) ||
+          (incoming().status == existing().status &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['is_archived', 'archived_at', 'archived_by', 'updated_at']))
+        );
       allow delete: if false;
     }
 
