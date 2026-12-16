@@ -444,14 +444,9 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
         data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
         data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
-        data.status in ['pending', 'university_approved', 'approved', 'rejected'] &&
+        data.status in ['pending', 'approved', 'rejected'] &&
         (!('is_archived' in data) || data.is_archived is bool) &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
-        (!('university_reviewed_by' in data) || (data.university_reviewed_by is string && data.university_reviewed_by.size() <= 128)) &&
-        (!('university_reviewed_at' in data) || data.university_reviewed_at is timestamp) &&
-        (!('university_review_note' in data) || (data.university_review_note is string && data.university_review_note.size() <= 240)) &&
-        (!('final_approved_by' in data) || (data.final_approved_by is string && data.final_approved_by.size() <= 128)) &&
-        (!('final_approved_at' in data) || data.final_approved_at is timestamp) &&
         data.created_at is timestamp && data.updated_at is timestamp;
     }
 
@@ -969,6 +964,7 @@ service cloud.firestore {
         isValidHeadRequest(incoming()) &&
         incoming().user_id == request.auth.uid &&
         incoming().status == 'pending' &&
+        incoming().gender in ['male', 'female'] &&
         incoming().college_id is string && incoming().college_id.size() >= 1 &&
         incoming().college_name is string && incoming().college_name.size() >= 1 &&
         exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
