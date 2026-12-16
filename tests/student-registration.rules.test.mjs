@@ -312,7 +312,11 @@ test('head request requires an active college and a specialization belonging to 
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   };
   await assertSucceeds(setDoc(doc(db, 'head_requests/head_applicant'), valid));
-  await assertFails(setDoc(doc(db, 'head_requests/head_applicant_bad'), {
-    ...valid, user_id: 'head_applicant_bad', college_id: 'college_b', college_name: 'كلية ب'
+  const wrongCollegeDb = env.authenticatedContext('head_applicant_bad', {
+    email: 'applicant-bad@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(wrongCollegeDb, 'head_requests/head_applicant_bad'), {
+    ...valid, user_id: 'head_applicant_bad', email: 'applicant-bad@example.test',
+    college_id: 'college_b', college_name: 'كلية ب'
   }));
 });
