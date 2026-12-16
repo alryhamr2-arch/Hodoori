@@ -189,7 +189,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     lecture_id: lectureId, target_uid: targetUid, target_name: target.full_name || "",
     recorded_by: actor.uid, recorded_by_gender: actorProfile.gender,
     university_id: actorProfile.university_id, college_id: actorProfile.college_id || null,
-    specialization_id: actorProfile.specialization_id, lecture_date: lecture.lecture_date || "",
+    specialization_id: actorProfile.specialization_id, major: actorProfile.major, lecture_date: lecture.lecture_date || "",
     status: "present", recorded_at: FieldValue.serverTimestamp()
   }).catch((error) => {
     if (error.code === 6 || error.code === "already-exists") throw new HttpsError("already-exists", "تم تسجيل حضور الرئيس المقابل لهذه المحاضرة مسبقاً.");
