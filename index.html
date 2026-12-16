@@ -1393,6 +1393,13 @@ th{background:#eaf3ee;color:#214e3e}
         <div id="headReader" class="scanarea"></div>
         <div id="headScanResult" class="notice hidden"></div>
         <div class="hint">تأكد من السماح للمتصفح باستخدام الكاميرا.</div>
+        <div class="divider"></div>
+        <h3>تسجيل الغياب</h3>
+        <p class="hint">استخدم هذا الخيار للطالب الذي لم يسجل حضوره بالـ QR. لا يمكن تغيير سجل حاضر إلى غائب من هذه البوابة.</p>
+        <div class="filter-bar">
+          <select id="headAbsentStudentSelect"><option value="">اختر طالباً لتسجيل غيابه</option></select>
+          <button class="btn secondary" type="button" data-action="head-record-absent">تسجيل غائب</button>
+        </div>
       </div>
 
       <div class="card">
@@ -7753,6 +7760,24 @@ async function loadHeadLectureAttendance() {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId && !isArchived(a))
       .sort((a, b) => String(a.student_name || '').localeCompare(String(b.student_name || '')));
+    const eligibleHeadStudents = (await getAllDocsPaged('students', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major)
+    ])).map(d => ({ id: d.id, ...d.data() })).filter(st =>
+      isActiveRecord(st) && st.is_active !== false &&
+      (!lecture.department || lecture.department === 'الكل' ||
+       String(lecture.department).replaceAll('/', ' ').split(/[ ,،|]+/).map(v => v.trim()).includes(String(st.department || '').trim()))
+    );
+    const absentSelect = $('headAbsentStudentSelect');
+    if (absentSelect) {
+      const previousStudent = absentSelect.value;
+      const alreadyRecorded = new Set(items.map(a => a.student_id));
+      absentSelect.innerHTML = '<option value="">اختر طالباً لتسجيل غيابه</option>' +
+        eligibleHeadStudents.filter(st => !alreadyRecorded.has(st.id))
+          .map(st => `<option value="${esc(st.id)}">${esc(st.full_name)} — ${esc(st.university_number)}</option>`).join('');
+      if (previousStudent && eligibleHeadStudents.some(st => st.id === previousStudent) && !alreadyRecorded.has(previousStudent)) absentSelect.value = previousStudent;
+    }
     const headAttendanceDocs = await getAllDocsPaged('head_attendance', [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
@@ -7912,6 +7937,67 @@ async function openHeadStudentPortal() {
   renderStudentPortal(studentRecord);
   await loadStudentHistory(studentRecord);
   setRouteHash('student');
+}
+
+async function recordHeadAbsentStudent() {
+  if (!requireDb() || !roleIsHead()) return;
+  const lectureId = $('headScanLecture')?.value;
+  const studentId = $('headAbsentStudentSelect')?.value;
+  if (!lectureId || !studentId) { headLocalNotice('اختر المحاضرة والطالب أولاً.', 'error'); return; }
+  const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
+  if (!lecture || isArchived(lecture) || lecture.is_active === false) {
+    headLocalNotice('المحاضرة غير نشطة أو خارج تخصصك.', 'error');
+    return;
+  }
+  try {
+    const studentSnap = await getDoc(doc(db, 'students', studentId));
+    if (!studentSnap.exists()) throw new Error('ملف الطالب غير موجود.');
+    const student = { id: studentSnap.id, ...studentSnap.data() };
+    const deptParts = String(lecture.department || '').replaceAll('/', ' ').split(/[ ,،|]+/).map(v => v.trim());
+    if (!isActiveRecord(student) || student.is_active === false ||
+        student.university_id !== profile.university_id ||
+        student.specialization_id !== profile.specialization_id ||
+        student.major !== lecture.major ||
+        (lecture.department && lecture.department !== 'الكل' && !deptParts.includes(String(student.department || '').trim()))) {
+      throw new Error('الطالب لا ينتمي إلى النطاق الأكاديمي لهذه المحاضرة.');
+    }
+    const attendanceId = `${lecture.id}_${student.id}`;
+    const attendanceRef = doc(db, 'attendance', attendanceId);
+    const existing = await getDoc(attendanceRef);
+    if (existing.exists()) {
+      const row = existing.data();
+      if (row.is_archived === true) throw new Error('سجل الطالب مؤرشف؛ يلزم تدخل مدير النظام لاسترجاعه.');
+      throw new Error(row.status === 'present'
+        ? 'الطالب مسجل حاضراً بالفعل.'
+        : 'حالة غياب الطالب مسجلة مسبقاً.');
+    }
+    await setDoc(attendanceRef, {
+      student_id: student.id,
+      student_uid: student.user_id || '',
+      student_name: String(student.full_name || '').slice(0, 120),
+      university_number: String(student.university_number || '').slice(0, 40),
+      major: String(lecture.major).slice(0, 120),
+      specialization_id: lecture.specialization_id || profile.specialization_id,
+      university_id: lecture.university_id || profile.university_id,
+      university_name: lecture.university_name || profile.university_name || '',
+      lecture_id: lecture.id,
+      lecture_title: String(lecture.title).slice(0, 160),
+      lecture_date: String(lecture.lecture_date).slice(0, 10),
+      source: 'manual',
+      note: 'تم تسجيل الغياب بواسطة رئيس التخصص',
+      status: 'absent',
+      is_archived: false,
+      recorded_by: profile.id,
+      attended_at: serverTimestamp()
+    });
+    await writeAuditLog('head_record_absence', 'attendance', attendanceId, student.full_name,
+      `تسجيل غياب الطالب في محاضرة (${lecture.title})`, profile.university_id || '');
+    headLocalNotice('تم تسجيل حالة الغياب بنجاح.', 'good');
+    await loadHeadLectureAttendance();
+  } catch (error) {
+    console.error('Head absence recording failed:', error);
+    headLocalNotice('تعذر تسجيل الغياب: ' + friendlyError(error), 'error');
+  }
 }
 
 async function recordCounterpartHeadAttendance() {
@@ -8194,6 +8280,7 @@ document.addEventListener('click', async e => {
     else if (a === 'head-stop-scan') await stopHeadScan();
     else if (a === 'head-load-lecture-attendance') await loadHeadLectureAttendance();
     else if (a === 'head-record-counterpart') await recordCounterpartHeadAttendance();
+    else if (a === 'head-record-absent') await recordHeadAbsentStudent();
     else if (a === 'head-generate-report') await generateHeadReport();
     else if (a === 'head-generate-major-summary') await generateHeadMajorSummaryReport();
     else if (a === 'head-print-report') printHeadReport();
