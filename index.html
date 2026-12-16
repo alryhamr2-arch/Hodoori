@@ -943,6 +943,7 @@ th{background:#eaf3ee;color:#214e3e}
             <p class="hint">حدد الجامعة والتخصص المطلوب لإرسال طلبك إلى مدير النظام للاعتماد.</p>
             <form id="headRequestForm">
               <div class="field"><label>الاسم الكامل</label><input id="headApplicantName" maxlength="120" required></div>
+              <div class="field"><label>النوع</label><select id="headApplicantGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
               <div class="grid">
                 <div class="field"><label>الجامعة</label><select id="headApplicantUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
                 <div class="field"><label>الكلية</label><select id="headApplicantCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
@@ -1099,6 +1100,7 @@ th{background:#eaf3ee;color:#214e3e}
           <div class="field"><label>الجامعة</label><select id="loggedHeadUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
           <div class="field"><label>الكلية</label><select id="loggedHeadCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
           <div class="field"><label>التخصص المطلوب</label><select id="loggedHeadMajor" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+          <div class="field"><label>النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
         </div>
         <button class="btn full" type="submit">إرسال الطلب للمراجعة</button>
       </form>
@@ -1384,6 +1386,7 @@ th{background:#eaf3ee;color:#214e3e}
           <button class="btn" type="button" data-action="head-start-scan">تشغيل الكاميرا</button>
           <button class="btn danger" type="button" data-action="head-stop-scan">إيقاف الكاميرا</button>
           <button class="btn secondary" type="button" data-action="head-load-lecture-attendance">عرض سجل المحاضرة</button>
+          <button class="btn" type="button" data-action="head-record-counterpart">تسجيل حضور الرئيس/ة المقابل</button>
         </div>
         <div id="headReader" class="scanarea"></div>
         <div id="headScanResult" class="notice hidden"></div>
@@ -2006,7 +2009,8 @@ th{background:#eaf3ee;color:#214e3e}
         </div>
         <div id="manualAttendanceBox" class="hidden" style="margin-bottom:14px">
           <div class="filter-bar">
-            <select id="manualStudentSelect"><option value="">اختر طالباً لتسجيل حضوره يدوياً</option></select>
+            <select id="manualStudentSelect"><option value="">اختر طالباً لتسجيل حالته</option></select>
+            <select id="manualAttendanceStatus"><option value="present">حاضر</option><option value="absent">غائب</option></select>
             <input id="manualAttendanceNote" maxlength="240" placeholder="ملاحظة إدارية (اختياري)">
             <button class="btn" type="button" data-action="record-manual-attendance">تسجيل حضور يدوي</button>
           </div>
@@ -3429,6 +3433,7 @@ async function flushPendingRegistrations(user) {
           college_name: pendingHead.college_name,
           specialization_id: resolved.specId,
           major: resolved.major,
+          gender: pendingHead.gender,
           status: 'pending',
           is_archived: false,
           created_at: serverTimestamp(),
@@ -3475,6 +3480,10 @@ async function showHeadApplicantPortal(user, reqDoc) {
         statusBox.className = 'notice warn';
         statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الجامعة المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
         if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
+      } else if (reqDoc.status === 'university_approved') {
+        statusBox.className = 'notice warn';
+        statusBox.textContent = 'وافقت إدارة الجامعة على طلبك، وهو الآن بانتظار الاعتماد النهائي من مدير النظام.';
+        if (badge) { badge.textContent = 'بانتظار الاعتماد النهائي'; badge.className = 'pill warn'; }
       } else if (reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
         statusBox.textContent = 'تم اعتماد طلبك من إدارة الجامعة. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
@@ -4434,6 +4443,8 @@ async function headRequestSignup(e) {
   const email = $('headApplicantEmail').value.trim();
   const password = $('headApplicantPassword').value;
   const name = $('headApplicantName').value.trim().slice(0, 120);
+  const gender = $('headApplicantGender').value;
+  if (!['male', 'female'].includes(gender)) { notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error'); return; }
   const universityId = $('headApplicantUni').value;
   const collegeId = $('headApplicantCollege').value;
   const specializationId = $('headApplicantMajor').value;
@@ -4458,7 +4469,8 @@ async function headRequestSignup(e) {
       college_id: collegeId,
       college_name: collegeName,
       specialization_id: specializationId,
-      major
+      major,
+      gender: $('headApplicantGender').value
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وحفظ طلب رئاسة التخصص قيد المراجعة. أكّد بريدك الإلكتروني لإرسال الطلب لمدير النظام.', 'good');
@@ -4486,6 +4498,8 @@ async function submitLoggedHeadRequest(e) {
   const uniInput = selectedUniversity?.name || '';
   const collegeName = selectedCollege?.name || '';
   const major = selectedSpecialization?.name || '';
+  const gender = $('loggedHeadGender').value;
+  if (!['male', 'female'].includes(gender)) { notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error'); return; }
   if (!fullName || !selectedUniversity || !selectedCollege || !selectedSpecialization) {
     notify('اختر جامعة وكلية نشطتين وتخصصاً معتمداً تابعاً للكلية قبل إرسال الطلب.', 'error');
     return;
@@ -4506,6 +4520,7 @@ async function submitLoggedHeadRequest(e) {
       college_id: collegeId,
       college_name: collegeName,
       major: resolved.major,
+      gender,
       status: 'pending',
       is_archived: false,
       created_at: serverTimestamp(),
@@ -6742,6 +6757,7 @@ async function recordManualAttendance() {
       notify('✓ تم تسجيل الحضور اليدوي بنجاح.', 'good');
     }
     $('manualAttendanceNote').value = '';
+    $('manualAttendanceStatus').value = 'present';
     await Promise.all([loadLectureAttendance(), loadAttendanceSummary(), loadAuditLogs()]);
   } catch (error) {
     try { handleFirestoreError(error, OperationType.WRITE, `attendance/${attId}`); }
@@ -6917,6 +6933,7 @@ async function recordAttendance(token, lectureId) {
       lecture_date: String(lecture.lecture_date).slice(0, 10),
       source: 'qr',
       note: '',
+      status: 'present',
       is_archived: false,
       recorded_by: profile.id,
       attended_at: serverTimestamp()
@@ -7838,6 +7855,7 @@ async function recordHeadAttendance(token, lectureId) {
       lecture_date: String(lecture.lecture_date).slice(0, 10),
       source: 'qr',
       note: '',
+      status: 'present',
       is_archived: false,
       recorded_by: profile.id,
       attended_at: serverTimestamp()
