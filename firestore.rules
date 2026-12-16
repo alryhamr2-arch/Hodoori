@@ -790,7 +790,9 @@ service cloud.firestore {
             ]) &&
             incoming().is_archived is bool &&
             incoming().is_active == !incoming().is_archived &&
-            incoming().archived_by == request.auth.uid
+            (incoming().is_archived
+              ? incoming().archived_by == request.auth.uid
+              : incoming().archived_by == '')
           )
         );
       allow delete: if false;
@@ -1004,12 +1006,14 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
               'university_approve_head_request',
-              'university_reject_head_request'
+              'university_reject_head_request',
+              'archive_student',
+              'restore_student'
             ])
         );
       allow update, delete: if false;
