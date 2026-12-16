@@ -109,7 +109,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       created_at: FieldValue.serverTimestamp()
     };
     tx.set(profileRef, {
-      ...baseProfile, role: "head", roles: studentSnap.exists ? ["head", "student"] : ["head"], gender: req.gender,
+      ...baseProfile, role: "head", roles: studentSnap.exists && studentSnap.data().is_active !== false && studentSnap.data().is_archived !== true ? ["head", "student"] : ["head"], gender: req.gender,
       university_id: req.university_id, university_name: req.university_name,
       college_id: req.college_id, college_name: req.college_name,
       specialization_id: req.specialization_id, major: req.major,
