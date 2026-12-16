@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
 
 const projectId = "demo-hodoori";
 const databaseId = "ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641";
@@ -21,10 +22,10 @@ async function authRequest(path, body) {
 
 async function createVerifiedUser(email) {
   const password = "Hodoori-Test-Password-2026!";
-  await authRequest("accounts:signUp", { email, password, returnSecureToken: true });
-  const signed = await authRequest("accounts:signInWithPassword", { email, password, returnSecureToken: true });
-  await authRequest("accounts:update", { idToken: signed.idToken, emailVerified: true, returnSecureToken: true });
+  const created = await authRequest("accounts:signUp", { email, password, returnSecureToken: true });
+  await getAuth(app).updateUser(created.localId, { emailVerified: true });
   const verified = await authRequest("accounts:signInWithPassword", { email, password, returnSecureToken: true });
+  assert.equal(verified.emailVerified, true, `Auth emulator did not verify ${email}`);
   return { uid: verified.localId, token: verified.idToken, email };
 }
 
@@ -81,7 +82,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const crossUniversity = await callable(otherManager, "reviewHeadAppointmentByUniversity", {
     requestId: "male_head_request", status: "university_approved"
   });
-  assert.equal(crossUniversity.status, 403, "another university manager must not review this request");
+  assert.equal(crossUniversity.status, 403, `another university manager must not review this request: ${JSON.stringify(crossUniversity.body)}`);
 
   const prematureFinal = await callable(admin, "finalizeHeadAppointment", {
     requestId: "male_head_request"
