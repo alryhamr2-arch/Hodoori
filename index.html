@@ -4004,6 +4004,7 @@ function renderExamLists() {
 }
 async function loadExams() {
   if (!db || !auth?.currentUser) return;
+  $('examManagementCard')?.classList.toggle('hidden', !roleIsAdmin());
   try {
     const docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(50)));
     examsCache = docs.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -4046,7 +4047,7 @@ async function archiveExam(id) {
   } catch (error) { notify('تعذرت أرشفة الامتحان.', 'error'); }
 }
 
-async function loadStudentHistory(stOrUid) {
+async async function loadStudentHistory(stOrUid) {
   if (!db) return;
   await loadExams();
   const st = typeof stOrUid === 'object' && stOrUid ? stOrUid : studentRecord;
@@ -6423,6 +6424,7 @@ async function setStaffStatus(id, { toggleActive = false, archive = null }) {
 // ==================== LECTURES ====================
 async function loadLectures() {
   if (!db || !profile) return;
+  await loadExams();
   try {
     const constraints = roleIsHead()
       ? [
