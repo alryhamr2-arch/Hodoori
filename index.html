@@ -6669,7 +6669,7 @@ async function loadLectureAttendance() {
   if (!lecture) return;
 
   if (roleIsAdmin()) {
-    const eligibleStudents = studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major);
+    const eligibleStudents = studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major && (!lecture.department || lecture.department === 'الكل' || s.department === lecture.department));
     const sel = $('manualStudentSelect');
     if (sel) {
       sel.innerHTML = '<option value="">اختر طالباً لتسجيل حضوره يدوياً</option>' +
