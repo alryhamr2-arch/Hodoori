@@ -96,13 +96,23 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       throw new HttpsError("failed-precondition", "الجامعة أو الكلية أو التخصص غير نشط أو غير متطابق.");
     }
     if (userSnap.exists && ["admin", "university_admin"].includes(userSnap.data().role)) {
-      throw new HttpsError("permission-denied", "لا يمكن تحويل حساب مدير النظام إلى رئيس تخصص.");
+      throw new HttpsError("permission-denied", "لا يمكن تحويل حساب إداري إلى رئيس تخصص.");
+    }
+    if (userSnap.exists && userSnap.data().role === "head" &&
+        (userSnap.data().university_id !== req.university_id ||
+         userSnap.data().specialization_id !== req.specialization_id ||
+         userSnap.data().gender !== req.gender)) {
+      throw new HttpsError("failed-precondition", "الحساب مرتبط مسبقاً بتعيين رئيس تخصص مختلف.");
     }
     const slotId = [req.university_id, req.specialization_id, req.gender].join("__");
     const slotRef = db.doc(`head_assignments/${slotId}`);
     const slotSnap = await tx.get(slotRef);
     if (slotSnap.exists && slotSnap.data().uid !== req.user_id && slotSnap.data().is_active === true) {
-      throw new HttpsError("already-exists", "يوجد رئيس معتمد لهذا النوع في التخصص.");
+      const previousHeadSnap = await tx.get(db.doc(`profiles/${slotSnap.data().uid}`));
+      const previousHead = previousHeadSnap.exists ? previousHeadSnap.data() : null;
+      if (previousHead && previousHead.role === "head" && previousHead.is_active !== false && previousHead.is_archived !== true) {
+        throw new HttpsError("already-exists", "يوجد رئيس نشط معتمد لهذا النوع في التخصص.");
+      }
     }
     const profileRef = db.doc(`profiles/${req.user_id}`);
     const baseProfile = userSnap.exists ? userSnap.data() : {
