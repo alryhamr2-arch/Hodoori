@@ -36,3 +36,27 @@ npm run check
 ```
 
 The current tests validate the scaffold's fail-closed behavior; they are not evidence that the privileged workflows have been migrated.
+
+
+## Production migration branch
+
+Work is isolated on `migration/cloudflare-workers-production`. The published `main` branch and the existing `huduri` Worker are intentionally unchanged.
+
+### Blocking dependency — Firestore server credential
+
+The Worker cannot safely perform the four privileged operations with a Firebase ID token alone. A verified ID token identifies the caller; it does not grant server-side Firestore privileges. The production implementation must use a dedicated Google service identity, with only the minimum Firestore data access needed, and store its credential as a Cloudflare Worker secret. Never commit a service-account key or place it in browser code.
+
+No service-account credential is currently available through the connected GitHub/Cloudflare access. Do not deploy a placeholder credential or weaken Firestore rules to bypass this requirement.
+
+### Required implementation gates
+
+- Implement Firestore server access and transaction semantics for all four routes.
+- Re-check caller role and active profile from Firestore on every request; never trust role, university, college, specialization, or gender values sent by the browser.
+- Preserve the original callable-function invariants, including the two-stage head appointment approval, reviewed academic submission and gender verification, active university/college/specialization checks, one active head per gender/specialization, and complete student attendance before counterpart-head attendance.
+- Add positive and negative contract tests for every route, including cross-university and cross-specialization denial, replay/duplicate requests, inactive/archived records, and incomplete attendance.
+- Configure the service credential as a Cloudflare secret only after the identity and its minimum IAM permissions are reviewed.
+- Deploy to a separate Worker name first, validate health and authenticated test flows, then update the frontend API URL. Do not overwrite `huduri` or change the production frontend until the full test suite passes.
+
+### Current honest status
+
+This branch is a preparation area, not a production API. The four privileged endpoints remain disabled (fail closed). The remaining external prerequisite is creation/authorization of a dedicated Firestore service identity and secure delivery of its credential to Cloudflare; the implementation and end-to-end tests are also still required.
