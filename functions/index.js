@@ -93,7 +93,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
         specSnap.data().college_id !== req.college_id || specSnap.data().name !== req.major) {
       throw new HttpsError("failed-precondition", "الجامعة أو الكلية أو التخصص غير نشط أو غير متطابق.");
     }
-    if (userSnap.exists && userSnap.data().role === "admin") {
+    if (userSnap.exists && ["admin", "university_admin"].includes(userSnap.data().role)) {
       throw new HttpsError("permission-denied", "لا يمكن تحويل حساب مدير النظام إلى رئيس تخصص.");
     }
     const slotId = [req.university_id, req.specialization_id, req.gender].join("__");
@@ -165,7 +165,8 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     .where("specialization_id", "==", actorProfile.specialization_id).get();
   const activeStudents = studentsSnap.docs.filter(d => {
     const student = d.data();
-    return student.is_active !== false && student.is_archived !== true && student.major === lecture.major;
+    return student.is_active !== false && student.is_archived !== true && student.major === lecture.major &&
+      (!lecture.college_id || student.college_id === lecture.college_id);
   });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
