@@ -28,7 +28,7 @@ jobs:
           from pathlib import Path
           import re
           source = Path("index.html").read_text(encoding="utf-8")
-          for i, match in enumerate(re.finditer(r"<script\\b[^>]*>([\\s\\S]*?)</script>", source, re.I)):
+          for i, match in enumerate(re.finditer(r"<script\b[^>]*>([\s\\S]*?)</script>", source, re.I)):
               code = match.group(1)
               if code.strip():
                   Path(f"/tmp/hodoori-inline-{i}.mjs").write_text(code, encoding="utf-8")
