@@ -202,7 +202,7 @@ service cloud.firestore {
     function isValidProfile(data, uid) {
       return data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
-          'id', 'full_name', 'email', 'role', 'is_primary_admin',
+          'id', 'full_name', 'email', 'role', 'gender', 'is_primary_admin',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -211,6 +211,7 @@ service cloud.firestore {
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
         data.role in ['admin', 'head', 'university_admin'] &&
+        (!('gender' in data) || data.gender in ['male', 'female']) &&
         (data.role != 'university_admin' ||
           (data.university_id is string && data.university_id.size() >= 1 &&
            data.university_name is string && data.university_name.size() >= 1 &&
@@ -454,7 +455,7 @@ service cloud.firestore {
     }
 
     function isValidHeadRequest(data) {
-      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
+      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'gender', 'status', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'user_id', 'full_name', 'email', 'university_id', 'university_name',
           'college_id', 'college_name', 'specialization_id', 'major', 'status', 'is_archived',
