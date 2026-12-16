@@ -435,3 +435,55 @@ test('head request requires an active college and a specialization belonging to 
     college_id: 'college_b', college_name: 'كلية ب'
   }));
 });
+
+
+test('university manager cannot directly advance a head request to university_approved', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'head_requests/head_applicant'), {
+      user_id: 'head_applicant', full_name: 'Applicant Example',
+      email: 'applicant@example.test', university_id: 'uni_a',
+      university_name: 'جامعة أ', college_id: 'college_a',
+      college_name: 'كلية أ', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', gender: 'male', status: 'pending',
+      is_archived: false, created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertFails((await import('firebase/firestore')).updateDoc(
+    doc(managerDb, 'head_requests/head_applicant'), {
+      status: 'university_approved',
+      university_reviewed_by: 'university_manager_a',
+      university_reviewed_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    }
+  ));
+});
+
+test('university manager cannot directly create or activate a head profile', async () => {
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(managerDb, 'profiles/new_head'), {
+    id: 'new_head', full_name: 'New Head', email: 'newhead@example.test',
+    role: 'head', roles: ['head', 'student'], gender: 'male',
+    is_primary_admin: false, is_active: true, is_archived: false,
+    university_id: 'uni_a', university_name: 'جامعة أ',
+    college_id: 'college_a', college_name: 'كلية أ',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
+test('clients cannot directly create counterpart head attendance records', async () => {
+  const headDb = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(headDb, 'head_attendance/lecture_a_counterpart'), {
+    lecture_id: 'lecture_a', target_uid: 'head_b',
+    recorded_by: headUid, university_id: 'uni_a',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    status: 'present', recorded_at: serverTimestamp()
+  }));
+});
