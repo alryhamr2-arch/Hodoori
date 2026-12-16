@@ -7733,14 +7733,23 @@ async function loadHeadLectureAttendance() {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(a => a.lecture_id === lectureId && !isArchived(a))
       .sort((a, b) => String(a.student_name || '').localeCompare(String(b.student_name || '')));
-    listEl.innerHTML = items.length
-      ? items.map(a => `<div class="item">
+    const headAttendanceDocs = await getAllDocsPaged('head_attendance', [
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('lecture_id', '==', lectureId)
+    ]);
+    const counterpartRecords = headAttendanceDocs.map(d => d.data()).filter(a => a.recorded_by === profile.id);
+    const studentHtml = items.map(a => `<div class="item">
           <div class="item-main">
             <div class="item-title-row"><strong>${esc(a.student_name)}</strong><span class="pill">${a.source === 'manual' ? 'يدوي' : 'QR'}</span></div>
-            <small>الرقم: ${esc(a.university_number)} · ${formatDateTime(a.attended_at)}</small>
+            <small>الرقم: ${esc(a.university_number)} · ${a.status === 'absent' ? 'غائب' : 'حاضر'} · ${formatDateTime(a.attended_at)}</small>
           </div>
-        </div>`).join('')
-      : '<div class="empty">لا يوجد حضور مسجل لهذه المحاضرة بعد.</div>';
+        </div>`).join('');
+    const counterpartHtml = counterpartRecords.map(a => `<div class="item">
+          <div class="item-main"><strong>${esc(a.target_name || 'الرئيس/ة المقابل')}</strong><small>حضور رئيس التخصص المقابل · ${formatDateTime(a.recorded_at)}</small></div>
+          <span class="pill">تم التسجيل</span>
+        </div>`).join('');
+    listEl.innerHTML = studentHtml + counterpartHtml || '<div class="empty">لا توجد سجلات حضور لهذه المحاضرة بعد.</div>';
   } catch (error) {
     try { handleFirestoreError(error, OperationType.LIST, 'attendance'); }
     catch (err) { listEl.textContent = 'تعذر تحميل الحضور: ' + friendlyError(err); }
