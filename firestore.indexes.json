@@ -31,6 +31,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "major",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "lecture_id",
           "order": "ASCENDING"
         }
