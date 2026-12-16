@@ -226,7 +226,13 @@ service cloud.firestore {
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
-        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
+        (!('college_id' in data) ||
+          (data.college_id is string && data.college_id.size() <= 128 &&
+           exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_archived == false &&
+           (!('college_name' in data) || get(/databases/$(database)/documents/colleges/$(data.college_id)).data.name == data.college_name))) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('major' in data) || (data.major is string && data.major.size() <= 120)) &&
