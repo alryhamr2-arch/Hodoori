@@ -60,3 +60,20 @@ No service-account credential is currently available through the connected GitHu
 ### Current honest status
 
 This branch is a preparation area, not a production API. The four privileged endpoints remain disabled (fail closed). The remaining external prerequisite is creation/authorization of a dedicated Firestore service identity and secure delivery of its credential to Cloudflare; the implementation and end-to-end tests are also still required.
+
+
+## Regression-test coverage added
+
+The Worker test suite now also checks:
+- explicit non-production health status;
+- allowed and rejected browser origins;
+- CORS preflight behavior without credential sharing;
+- missing bearer-token rejection for each of the four privileged routes;
+- missing-token rejection for session lookup; and
+- 404 behavior for unknown API paths.
+
+These are fail-closed boundary tests only. They do not prove successful Firebase token verification against live keys, Firestore reads/writes, role/tenant authorization, transaction behavior, or browser integration. The expanded suite has been committed on this branch; a CI run for this latest commit has not yet been confirmed.
+
+## Live environment re-check
+
+The existing Cloudflare Worker named `huduri` still serves only the placeholder `Hello world` response. Its current settings show no bindings and the Worker secrets list is empty. Therefore it is not connected to Firestore and was not modified during this work.
