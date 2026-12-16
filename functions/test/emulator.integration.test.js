@@ -82,12 +82,12 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const crossUniversity = await callable(otherManager, "reviewHeadAppointmentByUniversity", {
     requestId: "male_head_request", status: "university_approved"
   });
-  assert.equal(crossUniversity.status, 403, `another university manager must not review this request: ${JSON.stringify(crossUniversity.body)}`);
+  assert.equal(crossUniversity.body.error?.status, "PERMISSION_DENIED", `another university manager must not review this request: ${JSON.stringify(crossUniversity.body)}`);
 
   const prematureFinal = await callable(admin, "finalizeHeadAppointment", {
     requestId: "male_head_request"
   });
-  assert.equal(prematureFinal.status, 400, "central approval must wait for the university stage");
+  assert.equal(prematureFinal.body.error?.status, "FAILED_PRECONDITION", `central approval must wait for the university stage: ${JSON.stringify(prematureFinal.body)}`);
 
   const reviewed = await callable(manager, "reviewHeadAppointmentByUniversity", {
     requestId: "male_head_request", status: "university_approved"
@@ -135,7 +135,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const incomplete = await callable(maleHead, "recordCounterpartHeadAttendance", {
     lectureId: "lecture_a"
   });
-  assert.equal(incomplete.status, 400, "counterpart attendance must wait until every active student is marked");
+  assert.equal(incomplete.body.error?.status, "FAILED_PRECONDITION", `counterpart attendance must wait until every active student is marked: ${JSON.stringify(incomplete.body)}`);
 
   await db.doc("attendance/attendance_b").set({
     student_id: "student_b", lecture_id: "lecture_a",
@@ -151,7 +151,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const duplicate = await callable(maleHead, "recordCounterpartHeadAttendance", {
     lectureId: "lecture_a"
   });
-  assert.equal(duplicate.status, 409, "duplicate counterpart attendance must be rejected");
+  assert.equal(duplicate.body.error?.status, "ALREADY_EXISTS", `duplicate counterpart attendance must be rejected: ${JSON.stringify(duplicate.body)}`);
   const rows = await db.collection("head_attendance").get();
   assert.equal(rows.size, 1);
 }, { timeout: 120000 });
