@@ -6067,7 +6067,7 @@ async function loadHeadRequests() {
 function renderDashboardHeadRequests() {
   const listEl = $('headRequestsList');
   if (!listEl) return;
-  const pending = headRequests.filter(r => r.status === 'pending' && !isArchived(r));
+  const pending = headRequests.filter(r => ['pending', 'university_approved'].includes(r.status) && !isArchived(r));
   listEl.innerHTML = pending.length
     ? pending.map(r => `<div class="item">
         <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${r.university_name ? esc(r.university_name) + ' · ' : ''}${esc(r.major || 'غير محدد')} · ${esc(r.email || '')}</small></div>
@@ -6102,14 +6102,16 @@ function renderHeadsPageRequests() {
           ? '<span class="pill">معتمد</span>'
           : r.status === 'rejected'
           ? '<span class="pill warn">مرفوض</span>'
-          : '<span class="pill neutral">قيد المراجعة</span>';
+          : r.status === 'university_approved'
+          ? '<span class="pill">موافقة الجامعة · بانتظار المدير</span>'
+          : '<span class="pill neutral">بانتظار موافقة الجامعة</span>';
         return `<div class="item">
           <div class="item-main">
             <div class="item-title-row"><strong>${esc(r.full_name)}</strong>${statusBadge}</div>
             <small>${r.university_name ? 'الجامعة: ' + esc(r.university_name) + ' · ' : ''}التخصص: ${esc(r.major)} · ${esc(r.email)}</small>
           </div>
           <div class="item-actions">
-            ${!arch && r.status === 'pending' ? `<button class="btn small" data-action="approve-head" data-id="${esc(r.id)}">موافقة</button><button class="btn danger small" data-action="reject-head" data-id="${esc(r.id)}">رفض</button>` : ''}
+            ${!arch && r.status === 'university_approved' ? `<button class="btn small" data-action="approve-head" data-id="${esc(r.id)}">اعتماد نهائي</button><button class="btn danger small" data-action="reject-head" data-id="${esc(r.id)}">رفض</button>` : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>' : '')}
             <button class="btn ${arch ? 'secondary' : 'light'} small" data-action="${arch ? 'restore-head-req' : 'archive-head-req'}" data-id="${esc(r.id)}">${arch ? 'استرجاع' : 'أرشفة'}</button>
           </div>
         </div>`;
