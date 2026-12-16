@@ -40,5 +40,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore security rules and indexes
-        run: firebase deploy --only firestore:rules,firestore:indexes --project hodoori-4f344 --non-interactive
+      - name: Deploy Firestore security rules
+        run: firebase deploy --only firestore:rules --project hodoori-4f344 --non-interactive
