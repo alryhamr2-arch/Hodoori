@@ -80,7 +80,14 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     name: "علوم الحاسوب", is_active: true, is_archived: false
   });
   await db.doc(`students/${maleHead.uid}`).set({
-    user_id: maleHead.uid, gender: "male", is_active: true, is_archived: false
+    user_id: maleHead.uid, full_name: "Male Head", university_number: "1001",
+    university_name: "جامعة أ", college_name: "كلية أ", major: "علوم الحاسوب",
+    gender: "male", gender_verified: false, is_active: true, is_archived: false
+  });
+  await db.doc("academic_submissions/" + maleHead.uid).set({
+    user_id: maleHead.uid, student_id: maleHead.uid, full_name: "Male Head",
+    university_number: "1001", university_name: "جامعة أ", college_name: "كلية أ",
+    major: "علوم الحاسوب", batch: "2026", status: "reviewed"
   });
 
   const crossUniversity = await callable(otherManager, "reviewHeadAppointmentByUniversity", {
@@ -97,6 +104,35 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     requestId: "male_head_request", status: "university_approved"
   });
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body));
+
+  const unverifiedFinalize = await callable(admin, "finalizeHeadAppointment", {
+    requestId: "male_head_request"
+  });
+  assert.equal(unverifiedFinalize.body.error?.status, "FAILED_PRECONDITION",
+    `central approval must reject an unverified student gender: ${JSON.stringify(unverifiedFinalize.body)}`);
+
+  const wrongGender = await callable(admin, "verifyStudentGender", {
+    studentId: maleHead.uid, gender: "female"
+  });
+  assert.equal(wrongGender.status, 200, JSON.stringify(wrongGender.body));
+  const mismatchFinalize = await callable(admin, "finalizeHeadAppointment", {
+    requestId: "male_head_request"
+  });
+  assert.equal(mismatchFinalize.body.error?.status, "FAILED_PRECONDITION",
+    `head request gender must match the verified student gender: ${JSON.stringify(mismatchFinalize.body)}`);
+
+  const correctedGender = await callable(admin, "verifyStudentGender", {
+    studentId: maleHead.uid, gender: "male"
+  });
+  assert.equal(correctedGender.body.error?.status, "FAILED_PRECONDITION",
+    `a verified gender must not be silently overwritten: ${JSON.stringify(correctedGender.body)}`);
+  // Reset only the emulator fixture to represent an administrator's corrected source-record review.
+  await db.doc(`students/${maleHead.uid}`).update({ gender_verified: false, gender: "male" });
+  await db.doc("academic_submissions/" + maleHead.uid).update({ gender_verified: false, gender: "male" });
+  const verifiedGender = await callable(admin, "verifyStudentGender", {
+    studentId: maleHead.uid, gender: "male"
+  });
+  assert.equal(verifiedGender.status, 200, JSON.stringify(verifiedGender.body));
 
   const finalized = await callable(admin, "finalizeHeadAppointment", {
     requestId: "male_head_request"
