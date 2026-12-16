@@ -83,7 +83,7 @@ async function verifyFirebaseIdToken(token, projectId) {
 }
 function bearer(request) {
   const value = request.headers.get("authorization") || "";
-  const match = value.match(/^Bearer ([^\\s]+)$/i);
+  const match = value.match(/^Bearer ([^\s]+)$/i);
   if (!match) throw new Error("Bearer token required");
   return match[1];
 }
