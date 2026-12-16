@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - "migration/cloudflare-workers-api-scaffold"
+      - "migration/cloudflare-workers-production"
     paths:
       - "workers/hodoori-api/**"
       - ".github/workflows/test-worker.yml"
