@@ -771,12 +771,12 @@ service cloud.firestore {
            isEnabled(incoming()))
         );
       allow update: if isValidId(studentId) &&
-        isValidStudent(incoming()) &&
-        incoming().created_by == existing().created_by &&
-        incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         (
           (isAdmin() &&
+            isValidStudent(incoming()) &&
+            incoming().created_by == existing().created_by &&
+            incoming().created_at == existing().created_at &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
               'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token',
@@ -785,17 +785,14 @@ service cloud.firestore {
           ) ||
           (
             (universityTenantMatches(existing()) || headTenantMatches(existing())) &&
-            incoming().university_id == existing().university_id &&
-            incoming().specialization_id == existing().specialization_id &&
-            incoming().major == existing().major &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
             ]) &&
             incoming().is_archived is bool &&
             incoming().is_active == !incoming().is_archived &&
             (incoming().is_archived
-              ? incoming().archived_by == request.auth.uid
-              : incoming().archived_by == '')
+              ? (incoming().archived_by == request.auth.uid && incoming().archived_at == request.time)
+              : (incoming().archived_by == '' && incoming().archived_at == null))
           )
         );
       allow delete: if false;
@@ -973,6 +970,11 @@ service cloud.firestore {
               (incoming().specialization_id is string &&
                exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+               exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false)
