@@ -6,10 +6,7 @@ on:
       - main
     paths:
       - 'functions/**'
-      - 'firestore.rules'
-      - 'firestore.indexes.json'
       - 'firebase.json'
-      - '.github/workflows/deploy-firebase-backend.yml'
   workflow_dispatch:
     inputs:
       confirm_deploy:
@@ -44,5 +41,5 @@ jobs:
           npm install --global firebase-tools
           npm install --prefix functions
 
-      - name: Deploy Cloud Functions, Firestore rules, and indexes
-        run: firebase deploy --only functions,firestore:rules,firestore:indexes --project hodoori-4f344 --non-interactive
+      - name: Deploy Cloud Functions
+        run: firebase deploy --only functions --project hodoori-4f344 --non-interactive
