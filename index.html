@@ -6072,11 +6072,11 @@ function renderDashboardHeadRequests() {
     ? pending.map(r => `<div class="item">
         <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${r.university_name ? esc(r.university_name) + ' · ' : ''}${esc(r.major || 'غير محدد')} · ${esc(r.email || '')}</small></div>
         <div class="item-actions">
-          <button class="btn small" data-action="approve-head" data-id="${esc(r.id)}">موافقة</button>
+          ${r.status === 'university_approved' ? '<span class="pill">موافقة الجامعة تمت</span><button class="btn small" data-action="approve-head" data-id="' + esc(r.id) + '">اعتماد نهائي</button>' : '<span class="pill warn">بانتظار الجامعة</span>'}
           <button class="btn danger small" data-action="reject-head" data-id="${esc(r.id)}">رفض</button>
         </div>
       </div>`).join('')
-    : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
+    : '<div class="empty">لا توجد طلبات بانتظار الاعتماد حالياً.</div>';
 }
 
 function renderHeadsPageRequests() {
