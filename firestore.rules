@@ -194,7 +194,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'id', 'full_name', 'email', 'role', 'is_primary_admin',
-          'university_id', 'university_name', 'specialization_id', 'major',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         isValidId(data.id) &&
@@ -220,16 +220,20 @@ service cloud.firestore {
             exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == data.university_id &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.name == data.major &&
+            (!('college_id' in data) || get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == data.college_id) &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_active == true &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_archived == false))) &&
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
-        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
+        (!('college_id' in data) ||
+          (data.college_id is string && data.college_id.size() <= 128 &&
+           exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_active == true &&
+           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_archived == false &&
+           (!('college_name' in data) || get(/databases/$(database)/documents/colleges/$(data.college_id)).data.name == data.college_name))) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
-        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
-        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
-        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('major' in data) || (data.major is string && data.major.size() <= 120)) &&
         (!('is_active' in data) || data.is_active is bool) &&
@@ -438,7 +442,7 @@ service cloud.firestore {
       return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'user_id', 'full_name', 'email', 'university_id', 'university_name',
-          'specialization_id', 'major', 'status', 'is_archived',
+          'college_id', 'college_name', 'specialization_id', 'major', 'status', 'is_archived',
           'reviewed_by', 'review_note', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         isValidId(data.user_id) &&
@@ -446,6 +450,8 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         data.status in ['pending', 'approved', 'rejected'] &&
@@ -623,7 +629,7 @@ service cloud.firestore {
             incoming().updated_at == request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'full_name', 'email', 'role', 'is_primary_admin',
-              'university_id', 'university_name', 'specialization_id', 'major',
+              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
               'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
             ]) && (
               isProtectedAdminData(existing())
@@ -649,7 +655,7 @@ service cloud.firestore {
             incoming().updated_at == request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'role', 'is_primary_admin', 'university_id', 'university_name',
-              'specialization_id', 'major', 'is_active', 'is_archived', 'updated_at'
+              'college_id', 'college_name', 'specialization_id', 'major', 'is_active', 'is_archived', 'updated_at'
             ])
           )
         );
@@ -772,39 +778,70 @@ service cloud.firestore {
            isNotArchived(incoming()) &&
            isEnabled(incoming()))
         );
-      allow update: if isValidId(studentId) &&
-        isAdmin() &&
-        isValidStudent(incoming()) &&
-        incoming().created_by == existing().created_by &&
-        incoming().created_at == existing().created_at &&
-        incoming().updated_at == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
-          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
-          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-        ]) &&
+      allow update: if isValidId(studentId) && (
         (
-          !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id', 'is_archived']) ||
+          isAdmin() &&
+          isValidStudent(incoming()) &&
+                  incoming().created_by == existing().created_by &&
+                  incoming().created_at == existing().created_at &&
+                  incoming().updated_at == request.time &&
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
+                    'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
+                    'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+                  ]) &&
+                  (
+                    !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id', 'is_archived']) ||
+                    (
+                      !('lock_id' in incoming()) &&
+                      !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id'])
+                    ) ||
+                    (
+                      'lock_id' in incoming() &&
+                      existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
+                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == studentId &&
+                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
+                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == (!('is_archived' in incoming()) || incoming().is_archived == false) &&
+                      (
+                        (('lock_id' in existing()) && incoming().lock_id == existing().lock_id) ||
+                        (
+                          incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
+                          (!('lock_id' in existing()) ||
+                            getAfter(/databases/$(database)/documents/student_locks/$(existing().lock_id)).data.is_archived == true)
+                        )
+                      )
+                    )
+                  )
+        ) ||
+        (
           (
-            !('lock_id' in incoming()) &&
-            !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id'])
-          ) ||
+            (isUniversityAdmin() &&
+              existing().university_id == myProfile().university_id &&
+              incoming().university_id == existing().university_id) ||
+            (isHead() &&
+              existing().university_id == myProfile().university_id &&
+              existing().specialization_id == myProfile().specialization_id &&
+              existing().major == myProfile().major &&
+              incoming().university_id == existing().university_id &&
+              incoming().specialization_id == existing().specialization_id &&
+              incoming().major == existing().major)
+          ) &&
+          incoming().updated_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+          ]) &&
+          incoming().is_archived is bool &&
+          incoming().is_active == !incoming().is_archived &&
           (
-            'lock_id' in incoming() &&
-            existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
-            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == studentId &&
-            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
-            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == (!('is_archived' in incoming()) || incoming().is_archived == false) &&
-            (
-              (('lock_id' in existing()) && incoming().lock_id == existing().lock_id) ||
-              (
-                incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
-                (!('lock_id' in existing()) ||
-                  getAfter(/databases/$(database)/documents/student_locks/$(existing().lock_id)).data.is_archived == true)
-              )
-            )
+            (incoming().is_archived == true &&
+              incoming().archived_by == request.auth.uid &&
+              incoming().archived_at == request.time) ||
+            (incoming().is_archived == false &&
+              incoming().archived_by == '' &&
+              incoming().archived_at == null)
           )
-        );
+        )
+      );
       allow delete: if false;
     }
 
@@ -935,6 +972,19 @@ service cloud.firestore {
         isValidHeadRequest(incoming()) &&
         incoming().user_id == request.auth.uid &&
         incoming().status == 'pending' &&
+        incoming().college_id is string && incoming().college_id.size() >= 1 &&
+        incoming().college_name is string && incoming().college_name.size() >= 1 &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false &&
         isNotArchived(incoming()) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
@@ -946,7 +996,7 @@ service cloud.firestore {
             incoming().created_at == existing().created_at &&
             incoming().updated_at == request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'major', 'specialization_id', 'university_id', 'university_name',
+              'status', 'major', 'college_id', 'college_name', 'specialization_id', 'university_id', 'university_name',
               'is_archived', 'archived_at', 'archived_by', 'reviewed_by', 'review_note', 'updated_at'
             ])
           ) ||
@@ -961,12 +1011,17 @@ service cloud.firestore {
             incoming().reviewed_by == request.auth.uid &&
             isValidHeadRequest(incoming()) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'specialization_id', 'university_id', 'university_name', 'reviewed_by', 'updated_at'
+              'status', 'college_id', 'college_name', 'specialization_id', 'university_id', 'university_name', 'reviewed_by', 'updated_at'
             ]) &&
             (incoming().status != 'approved' ||
               (incoming().specialization_id is string &&
                exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+               exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false)
@@ -1003,12 +1058,14 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
               'university_approve_head_request',
-              'university_reject_head_request'
+              'university_reject_head_request',
+              'archive_student',
+              'restore_student'
             ])
         );
       allow update, delete: if false;
