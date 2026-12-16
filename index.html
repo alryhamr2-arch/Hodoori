@@ -4048,6 +4048,7 @@ async function archiveExam(id) {
 
 async function loadStudentHistory(stOrUid) {
   if (!db) return;
+  await loadExams();
   const st = typeof stOrUid === 'object' && stOrUid ? stOrUid : studentRecord;
   const uid = st?.user_id || auth?.currentUser?.uid || (typeof stOrUid === 'string' ? stOrUid : '');
   const listEl = $('studentHistoryList');
@@ -8384,6 +8385,7 @@ const FORM_SUBMIT_HANDLERS = {
   studentEditForm: saveEditStudent,
   staffEditForm: saveEditStaff,
   lectureForm: addLecture,
+  examForm: addExam,
   lectureEditForm: saveEditLecture,
   headLectureForm: addHeadLecture,
   headLectureEditForm: saveEditHeadLecture,
