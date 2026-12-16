@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs20"
+  },
   "firestore": [
     {
       "database": "ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641",
