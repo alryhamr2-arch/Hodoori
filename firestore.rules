@@ -1031,6 +1031,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // General examination schedule. Only verified users can read public exam notices;
+    // only the central administrator can publish or archive them.
+    match /exams/{examId} {
+      allow get, list: if isVerifiedUser() && isValidId(examId);
+      allow create: if isAdmin() &&
+        isValidId(examId) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'all' &&
+        incoming().created_by == request.auth.uid &&
+        incoming().is_active == true &&
+        incoming().is_archived == false &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        incoming().keys().hasOnly(['title', 'exam_date', 'note', 'audience', 'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at']);
+      allow update: if isAdmin() &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'exam_date', 'note', 'is_active', 'is_archived',
+          'archived_by', 'archived_at', 'updated_at'
+        ]);
+      allow delete: if false;
+    }
+
     // Platform settings
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && (isAdmin() || isVerifiedUser());
