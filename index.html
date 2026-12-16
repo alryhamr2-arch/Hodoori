@@ -1066,8 +1066,8 @@ th{background:#eaf3ee;color:#214e3e}
         </div>
       </div>
       <section id="studentExamsCard" class="card">
-        <div class="section-title"><h2>مواعيد الامتحانات</h2><span class="pill">الامتحانات العامة</span></div>
-        <p class="hint">تابع موعد الامتحان القادم من خلال العد التنازلي. تُحدّث المواعيد تلقائياً.</p>
+        <div class="section-title"><h2>مواعيد امتحانات كليتك</h2><span class="pill">حسب الجامعة والكلية</span></div>
+        <p class="hint">تظهر هنا المواعيد المعلنة لجامعتك وكليتك فقط، مع عدّ تنازلي يتحدث تلقائياً.</p>
         <div id="studentExamsList" class="empty">جارٍ تحميل مواعيد الامتحانات…</div>
       </section>
       <div id="studentHistoryCard" class="card">
@@ -1943,8 +1943,12 @@ th{background:#eaf3ee;color:#214e3e}
 
       <section class="card" id="examManagementCard">
         <div class="section-title"><h2>إدارة الامتحانات العامة</h2><span class="pill">للإدارة</span></div>
-        <p class="hint">هذه المواعيد مستقلة عن المحاضرات وتظهر لجميع الطلاب المسجلين.</p>
+        <p class="hint">حدد الجامعة والكلية المستهدفتين؛ لن يظهر الموعد إلا لطلاب هذه الكلية. إذا تشاركت كليات في الموعد نفسه، أضف الموعد لكل كلية على حدة.</p>
         <form id="examForm">
+          <div class="grid">
+            <div class="field"><label>الجامعة</label><select id="examUniversity" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+            <div class="field"><label>الكلية</label><select id="examCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+          </div>
           <div class="grid">
             <div class="field"><label>اسم الامتحان</label><input id="examTitle" maxlength="160" required placeholder="مثال: امتحانات نهاية الفصل"></div>
             <div class="field"><label>موعد الامتحان</label><input id="examDateTime" type="datetime-local" required></div>
@@ -3973,6 +3977,8 @@ function renderStudentPortal(st) {
 
 let examCountdownInterval = null;
 let examsCache = [];
+let examUniversities = [];
+let examColleges = [];
 
 function formatExamDate(value) {
   const date = new Date(value);
@@ -3990,24 +3996,75 @@ function examCountdownMarkup(exam) {
     '<span><b>' + String(minutes).padStart(2,'0') + '</b><small>دقيقة</small></span><span><b>' + String(seconds).padStart(2,'0') + '</b><small>ثانية</small></span></div>';
 }
 function renderExamLists() {
-  const upcoming = examsCache.filter(x => !isArchived(x) && new Date(x.exam_date).getTime() > Date.now()).sort((a,b) => new Date(a.exam_date) - new Date(b.exam_date));
+  const upcoming = examsCache.filter(x => !isArchived(x) && new Date(x.exam_date).getTime() > Date.now())
+    .sort((a,b) => new Date(a.exam_date) - new Date(b.exam_date));
   const studentList = $('studentExamsList');
   if (studentList) studentList.innerHTML = upcoming.length ? upcoming.map(exam =>
-    '<article class="item exam-item"><div class="item-main"><strong>' + esc(exam.title || 'امتحان') + '</strong><small>' + esc(formatExamDate(exam.exam_date)) +
+    '<article class="item exam-item"><div class="item-main"><strong>' + esc(exam.title || 'امتحان') + '</strong><small>' +
+    esc(formatExamDate(exam.exam_date)) + ' · ' + esc(exam.university_name || '') + ' · ' + esc(exam.college_name || '') +
     (exam.note ? ' · ' + esc(exam.note) : '') + '</small>' + examCountdownMarkup(exam) + '</div></article>').join('') :
-    '<div class="empty">لا توجد امتحانات قادمة معلنة حالياً.</div>';
+    '<div class="empty">لا توجد امتحانات قادمة معلنة لكليتك حالياً.</div>';
   const adminList = $('adminExamsList');
   if (adminList) adminList.innerHTML = examsCache.length ? examsCache.map(exam =>
-    '<div class="item"><div class="item-main"><strong>' + esc(exam.title || 'امتحان') + '</strong><small>' + esc(formatExamDate(exam.exam_date)) +
+    '<div class="item"><div class="item-main"><strong>' + esc(exam.title || 'امتحان') + '</strong><small>' +
+    esc(formatExamDate(exam.exam_date)) + ' · ' + esc(exam.university_name || '') + ' · ' + esc(exam.college_name || '') +
     (exam.note ? ' · ' + esc(exam.note) : '') + (isArchived(exam) ? ' · مؤرشف' : '') + '</small></div><div class="item-actions">' +
     (!isArchived(exam) ? '<button class="btn danger small" data-action="archive-exam" data-id="' + esc(exam.id) + '">أرشفة</button>' : '') + '</div></div>').join('') :
     '<div class="empty">لا توجد مواعيد امتحانات مسجلة.</div>';
 }
-async function loadExams() {
-  if (!db || !auth?.currentUser) return;
-  $('examManagementCard')?.classList.toggle('hidden', !roleIsAdmin());
+async function loadExamScopeOptions() {
+  if (!db || !roleIsAdmin()) return;
+  const universitySelect = $('examUniversity');
+  const collegeSelect = $('examCollege');
+  if (!universitySelect || !collegeSelect) return;
   try {
-    const docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(50)));
+    const [universityDocs, collegeDocs] = await Promise.all([
+      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]),
+      getAllDocsPaged('colleges', [where('is_active', '==', true), where('is_archived', '==', false)])
+    ]);
+    examUniversities = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord);
+    examColleges = collegeDocs.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord);
+    const selectedUniversity = universitySelect.value;
+    universitySelect.innerHTML = '<option value="">اختر الجامعة</option>' +
+      examUniversities.map(u => '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>').join('');
+    if (examUniversities.some(u => u.id === selectedUniversity)) universitySelect.value = selectedUniversity;
+    fillExamCollegeOptions(universitySelect.value);
+  } catch (error) {
+    console.warn('تعذر تحميل خيارات نطاق الامتحان:', error);
+    universitySelect.innerHTML = '<option value="">تعذر تحميل الجامعات</option>';
+    collegeSelect.innerHTML = '<option value="">تعذر تحميل الكليات</option>';
+    collegeSelect.disabled = true;
+  }
+}
+function fillExamCollegeOptions(universityId) {
+  const collegeSelect = $('examCollege');
+  if (!collegeSelect) return;
+  const previous = collegeSelect.value;
+  const options = examColleges.filter(c => c.university_id === universityId && isActiveRecord(c));
+  collegeSelect.innerHTML = '<option value="">اختر الكلية</option>' +
+    options.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+  collegeSelect.disabled = !universityId || options.length === 0;
+  if (options.some(c => c.id === previous)) collegeSelect.value = previous;
+}
+async function loadExams(student = studentRecord) {
+  if (!db || !auth?.currentUser) return;
+  const isAdmin = roleIsAdmin();
+  $('examManagementCard')?.classList.toggle('hidden', !isAdmin);
+  try {
+    let docs;
+    if (isAdmin) {
+      await loadExamScopeOptions();
+      docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
+    } else if (student?.university_name && student?.college_name) {
+      docs = await getDocs(query(collection(db, 'exams'),
+        where('university_name', '==', student.university_name),
+        where('college_name', '==', student.college_name),
+        orderBy('exam_date', 'asc'), limit(50)));
+    } else {
+      examsCache = [];
+      renderExamLists();
+      return;
+    }
     examsCache = docs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderExamLists();
     if (!examCountdownInterval) examCountdownInterval = setInterval(() => {
@@ -4018,22 +4075,37 @@ async function loadExams() {
     }, 1000);
   } catch (error) {
     console.warn('تعذر تحميل مواعيد الامتحانات:', error);
-    const target = $('studentExamsList'); if (target) target.textContent = 'تعذر تحميل مواعيد الامتحانات حالياً.';
+    const target = $('studentExamsList');
+    if (target) target.textContent = 'تعذر تحميل مواعيد امتحانات كليتك حالياً.';
   }
 }
 async function addExam(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
+  const university = examUniversities.find(u => u.id === $('examUniversity')?.value);
+  const college = examColleges.find(c => c.id === $('examCollege')?.value);
   const title = $('examTitle').value.trim().slice(0,160), rawDate = $('examDateTime').value;
   const note = $('examNote').value.trim().slice(0,240), date = new Date(rawDate);
+  if (!university || !college || college.university_id !== university.id) {
+    notify('اختر جامعة وكلية صحيحتين من القوائم المعتمدة.', 'error'); return;
+  }
   if (!title || !rawDate || Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
     notify('أدخل اسم الامتحان وموعداً مستقبلياً صحيحاً.', 'error'); return;
   }
   try {
-    const ref = await addDoc(collection(db, 'exams'), { title, exam_date: date.toISOString(), note, audience: 'all',
-      is_active: true, is_archived: false, created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp() });
-    await writeAuditLog('create_exam', 'exams', ref.id, title, 'إضافة موعد امتحان عام');
-    $('examForm').reset(); notify('تمت إضافة موعد الامتحان.', 'good'); await loadExams();
+    const ref = await addDoc(collection(db, 'exams'), {
+      title, exam_date: date.toISOString(), note, audience: 'college',
+      university_id: university.id, university_name: university.name,
+      college_id: college.id, college_name: college.name,
+      is_active: true, is_archived: false, created_by: auth.currentUser.uid,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    await writeAuditLog('create_exam', 'exams', ref.id, title,
+      'إضافة موعد امتحان لكلية ' + college.name + ' في ' + university.name, university.id);
+    $('examForm').reset();
+    fillExamCollegeOptions('');
+    notify('تمت إضافة موعد الامتحان للكلية المحددة فقط.', 'good');
+    await loadExams();
     if (roleIsAdmin()) await loadAuditLogs();
   } catch (error) { console.error(error); notify('تعذر إضافة الامتحان. تحقق من قواعد Firestore.', 'error'); }
 }
@@ -4050,8 +4122,8 @@ async function archiveExam(id) {
 
 async function loadStudentHistory(stOrUid) {
   if (!db) return;
-  await loadExams();
   const st = typeof stOrUid === 'object' && stOrUid ? stOrUid : studentRecord;
+  await loadExams(st);
   const uid = st?.user_id || auth?.currentUser?.uid || (typeof stOrUid === 'string' ? stOrUid : '');
   const listEl = $('studentHistoryList');
   if (!listEl || !uid) return;
@@ -8342,7 +8414,8 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const id = e.target?.id;
-  if (id === 'editStaffRole') setStaffRoleFields();
+  if (id === 'examUniversity') fillExamCollegeOptions(e.target.value);
+  else if (id === 'editStaffRole') setStaffRoleFields();
   else if (id === 'scanLecture' || id === 'attArchiveFilter') loadLectureAttendance();
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
   else if (id === 'headStudentArchiveFilter') renderHeadStudents();
