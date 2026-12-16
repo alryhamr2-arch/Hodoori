@@ -617,57 +617,28 @@ service cloud.firestore {
       );
       allow list: if isAdmin() || universityTenantMatches(resource.data);
       allow create: if isValidId(uid) &&
-        (
-          (isAdmin() &&
-            isValidProfile(incoming(), uid) &&
-            incoming().created_at == request.time &&
-            incoming().updated_at == request.time &&
-            (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())
-          ) ||
-          (approvedManagerHeadRequest(uid, incoming()) &&
-            isValidProfile(incoming(), uid) &&
-            incoming().created_at == request.time &&
-            incoming().updated_at == request.time)
-        );
+        isAdmin() &&
+        isValidProfile(incoming(), uid) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin());
       allow update: if isValidId(uid) &&
-        (
-          (isAdmin() &&
-            isValidProfile(incoming(), uid) &&
-            incoming().id == existing().id &&
-            incoming().created_at == existing().created_at &&
-            incoming().updated_at == request.time &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'full_name', 'email', 'role', 'is_primary_admin',
-              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
-              'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-            ]) && (
-              isProtectedAdminData(existing())
-                ? (
-                    request.auth.uid == uid &&
-                    incoming().role == 'admin' &&
-                    incoming().email == existing().email &&
-                    isEnabled(incoming()) &&
-                    isNotArchived(incoming()) &&
-                    (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin)
-                  )
-                : (
-                    (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())
-                  )
-            )
-          ) ||
-          (isUniversityAdmin() &&
-            existing().role == 'head' &&
-            existing().university_id == myProfile().university_id &&
-            approvedManagerHeadRequest(uid, incoming()) &&
-            incoming().id == existing().id &&
-            incoming().created_at == existing().created_at &&
-            incoming().updated_at == request.time &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'role', 'is_primary_admin', 'university_id', 'university_name',
-              'college_id', 'college_name', 'specialization_id', 'major', 'is_active', 'is_archived', 'updated_at'
-            ])
-          )
-        );
+        isAdmin() &&
+        isValidProfile(incoming(), uid) &&
+        incoming().id == existing().id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'full_name', 'email', 'role', 'is_primary_admin',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+        ]) &&
+        (isProtectedAdminData(existing())
+          ? (request.auth.uid == uid && incoming().role == 'admin' &&
+             incoming().email == existing().email && isEnabled(incoming()) &&
+             isNotArchived(incoming()) &&
+             (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin))
+          : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()));
       allow delete: if false;
     }
 
@@ -998,45 +969,13 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
       allow update: if isValidId(requestId) &&
-        (
-          (isAdmin() &&
-            isValidHeadRequest(incoming()) &&
-            incoming().user_id == existing().user_id &&
-            incoming().created_at == existing().created_at &&
-            incoming().updated_at == request.time &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'major', 'college_id', 'college_name', 'specialization_id', 'university_id', 'university_name',
-              'is_archived', 'archived_at', 'archived_by', 'reviewed_by', 'review_note', 'updated_at'
-            ])
-          ) ||
-          (isUniversityAdmin() &&
-            existing().user_id == requestId &&
-            existing().university_id == myProfile().university_id &&
-            incoming().user_id == existing().user_id &&
-            incoming().university_id == myProfile().university_id &&
-            incoming().created_at == existing().created_at &&
-            incoming().updated_at == request.time &&
-            incoming().status in ['approved', 'rejected'] &&
-            incoming().reviewed_by == request.auth.uid &&
-            isValidHeadRequest(incoming()) &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'college_id', 'college_name', 'specialization_id', 'university_id', 'university_name', 'reviewed_by', 'updated_at'
-            ]) &&
-            (incoming().status != 'approved' ||
-              (incoming().specialization_id is string &&
-               exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
-               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
-               exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
-               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-               get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false)
-            )
-          )
-        );
+        isAdmin() &&
+        isValidHeadRequest(incoming()) &&
+        incoming().user_id == existing().user_id &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().status == 'rejected' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at']);
       allow delete: if false;
     }
 
