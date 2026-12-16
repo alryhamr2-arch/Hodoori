@@ -766,6 +766,10 @@ service cloud.firestore {
            incoming().university_name is string && incoming().university_name.size() >= 2 &&
            incoming().college_name is string && incoming().college_name.size() >= 2 &&
            incoming().batch is string && incoming().batch.size() >= 1 &&
+           !('gender' in incoming()) &&
+           !('gender_verified' in incoming()) &&
+           !('gender_verified_by' in incoming()) &&
+           !('gender_verified_at' in incoming()) &&
            'lock_id' in incoming() &&
            isValidId(incoming().lock_id) &&
            incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
@@ -1155,6 +1159,10 @@ service cloud.firestore {
         request.auth.uid == submissionId &&
         isValidAcademicSubmission(incoming(), request.auth.uid) &&
         incoming().status == 'pending' &&
+        !('gender' in incoming()) &&
+        !('gender_verified' in incoming()) &&
+        !('gender_verified_by' in incoming()) &&
+        !('gender_verified_at' in incoming()) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
         existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
