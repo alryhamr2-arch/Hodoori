@@ -446,7 +446,7 @@ service cloud.firestore {
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
-        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128))
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         data.status in ['pending', 'approved', 'rejected'] &&
         (!('is_archived' in data) || data.is_archived is bool) &&
