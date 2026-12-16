@@ -1,0 +1,31 @@
+name: Validate Hodoori head workflows
+
+on:
+  push:
+    branches:
+      - feature/dual-head-approval-and-attendance
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: functions/package.json
+      - name: Install Cloud Functions dependencies
+        working-directory: functions
+        run: npm install
+      - name: Check Cloud Functions syntax
+        working-directory: functions
+        run: node --check index.js
+      - name: Validate Firebase JSON configuration
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firestore.indexes.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('functions/package.json','utf8'))"
