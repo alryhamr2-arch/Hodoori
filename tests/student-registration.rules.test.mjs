@@ -125,6 +125,45 @@ test('student can register with typed university, college, specialization and ba
   await assertSucceeds(batch.commit());
 });
 
+test('student cannot self-verify gender in their registration or academic submission', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2028001'), {
+    user_id: uid, university_number: '2028001',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Example', university_number: '2028001',
+    university_name: 'جامعة المثال', college_name: 'كلية الحاسوب',
+    major: 'علوم الحاسوب', batch: '2028',
+    gender: 'male', gender_verified: true, gender_verified_by: 'admin_a',
+    gender_verified_at: stamp,
+    qr_token: 'qr_token_self_verified', lock_id: 'sl_2028001',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertFails(batch.commit());
+
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/' + uid), {
+      user_id: uid, full_name: 'Student Example', university_number: '2028001',
+      university_name: 'جامعة المثال', college_name: 'كلية الحاسوب',
+      major: 'علوم الحاسوب', batch: '2028', qr_token: 'qr_token_seeded',
+      lock_id: 'sl_2028001', is_active: true, is_archived: false,
+      created_by: uid, created_at: new Date(), updated_at: new Date()
+    });
+  });
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2028001', university_name: 'جامعة المثال',
+    college_name: 'كلية الحاسوب', major: 'علوم الحاسوب', batch: '2028',
+    status: 'pending', gender: 'male', gender_verified: true,
+    gender_verified_by: 'admin_a', gender_verified_at: stamp,
+    created_at: stamp, updated_at: stamp
+  }));
+});
+
 test('student cannot choose a different lock ID to bypass global number uniqueness', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
@@ -418,16 +457,72 @@ test('head request requires an active college and a specialization belonging to 
     user_id: 'head_applicant', full_name: 'Applicant Example', email: 'applicant@example.test',
     university_id: 'uni_a', university_name: 'جامعة أ',
     college_id: 'college_a', college_name: 'كلية أ',
-    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب', gender: 'male',
     status: 'pending', is_archived: false,
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   };
   await assertSucceeds(setDoc(doc(db, 'head_requests/head_applicant'), valid));
+  const { gender: omittedGender, ...withoutGender } = valid;
+  await assertFails(setDoc(doc(db, 'head_requests/head_applicant_missing_gender'), {
+    ...withoutGender, user_id: 'head_applicant_missing_gender'
+  }));
   const wrongCollegeDb = env.authenticatedContext('head_applicant_bad', {
     email: 'applicant-bad@example.test', email_verified: true
   }).firestore();
   await assertFails(setDoc(doc(wrongCollegeDb, 'head_requests/head_applicant_bad'), {
     ...valid, user_id: 'head_applicant_bad', email: 'applicant-bad@example.test',
     college_id: 'college_b', college_name: 'كلية ب'
+  }));
+});
+
+
+test('university manager cannot directly advance a head request to university_approved', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'head_requests/head_applicant'), {
+      user_id: 'head_applicant', full_name: 'Applicant Example',
+      email: 'applicant@example.test', university_id: 'uni_a',
+      university_name: 'جامعة أ', college_id: 'college_a',
+      college_name: 'كلية أ', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', gender: 'male', status: 'pending',
+      is_archived: false, created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertFails((await import('firebase/firestore')).updateDoc(
+    doc(managerDb, 'head_requests/head_applicant'), {
+      status: 'university_approved',
+      university_reviewed_by: 'university_manager_a',
+      university_reviewed_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    }
+  ));
+});
+
+test('university manager cannot directly create or activate a head profile', async () => {
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(managerDb, 'profiles/new_head'), {
+    id: 'new_head', full_name: 'New Head', email: 'newhead@example.test',
+    role: 'head', roles: ['head', 'student'], gender: 'male',
+    is_primary_admin: false, is_active: true, is_archived: false,
+    university_id: 'uni_a', university_name: 'جامعة أ',
+    college_id: 'college_a', college_name: 'كلية أ',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
+test('clients cannot directly create counterpart head attendance records', async () => {
+  const headDb = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(headDb, 'head_attendance/lecture_a_counterpart'), {
+    lecture_id: 'lecture_a', target_uid: 'head_b',
+    recorded_by: headUid, university_id: 'uni_a',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    status: 'present', recorded_at: serverTimestamp()
   }));
 });
