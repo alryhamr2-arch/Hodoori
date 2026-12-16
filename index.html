@@ -8249,7 +8249,9 @@ document.addEventListener('click', async e => {
     else if (a === 'restore-staff') await setStaffStatus(b.dataset.id, { archive: false });
 
     // Lectures
-    else if (a === 'refresh-lectures') await loadLectures();\n    else if (a === 'refresh-exams') await loadExams();\n    else if (a === 'archive-exam') await archiveExam(b.dataset.id);
+    else if (a === 'refresh-lectures') await loadLectures();
+    else if (a === 'refresh-exams') await loadExams();
+    else if (a === 'archive-exam') await archiveExam(b.dataset.id);
     else if (a === 'edit-lecture') openEditLecture(b.dataset.id);
     else if (a === 'archive-lecture') await setLectureArchive(b.dataset.id, true);
     else if (a === 'restore-lecture') await setLectureArchive(b.dataset.id, false);
