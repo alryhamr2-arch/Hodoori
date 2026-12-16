@@ -916,6 +916,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Counterpart head attendance is written only by trusted Cloud Functions.
+    match /head_attendance/{attendanceId} {
+      allow get, list: if isAdmin() ||
+        (isHead() && headTenantMatches(resource.data));
+      allow create, update, delete: if false;
+    }
+
     // University manager applications: applicant can access only their own request; central admin reviews.
     match /university_manager_requests/{requestId} {
       allow get: if isValidId(requestId) && (
