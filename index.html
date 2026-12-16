@@ -6909,6 +6909,10 @@ async function recordAttendance(token, lectureId) {
       localNotice(`الطالب (${student.full_name}) مسجل في تخصص ${student.major} وليس في تخصص المحاضرة (${lecture.major}).`, 'error');
       return;
     }
+    if (lecture.department && lecture.department !== 'الكل' && student.department !== lecture.department) {
+      localNotice('هذا الطالب لا ينتمي إلى القسم المحدد لهذه المحاضرة.', 'error');
+      return;
+    }
 
     const attendanceId = `${lecture.id}_${student.id}`;
     const attRef = doc(db, 'attendance', attendanceId);
@@ -7005,6 +7009,7 @@ async function generateReport() {
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(s => isActiveRecord(s) &&
         s.major === lecture.major &&
+        (!lecture.department || lecture.department === 'الكل' || s.department === lecture.department) &&
         (roleIsHead() || !lecture.specialization_id || s.specialization_id === lecture.specialization_id) &&
         (!deptFilter || s.department === deptFilter))
       .sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || '')));
@@ -7852,6 +7857,10 @@ async function recordHeadAttendance(token, lectureId) {
     }
     if (student.major !== profile.major) {
       headLocalNotice(`الطالب (${student.full_name}) لا ينتمي إلى تخصص ${profile.major}.`, 'error');
+      return;
+    }
+    if (lecture.department && lecture.department !== 'الكل' && student.department !== lecture.department) {
+      headLocalNotice('هذا الطالب لا ينتمي إلى القسم المحدد لهذه المحاضرة.', 'error');
       return;
     }
 
