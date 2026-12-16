@@ -1155,6 +1155,14 @@ th{background:#eaf3ee;color:#214e3e}
       </div>
 
       <div class="card">
+        <div class="section-title"><h2>طلاب جامعتك</h2><span class="pill">إدارة ضمن جامعتك</span></div>
+        <div class="filter-bar">
+          <input id="uniAdminStudentSearch" type="search" placeholder="ابحث باسم الطالب أو رقمه أو تخصصه…">
+          <select id="uniAdminStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select>
+        </div>
+        <div id="uniAdminStudentsList" class="list"><div class="empty">جارٍ تحميل الطلاب…</div></div>
+      </div>
+      <div class="card">
         <div class="section-title"><h2>بيانات الطلاب المقترحة لجامعتك</h2><span class="pill">مراجعة فقط</span></div>
         <p class="hint">هذه البيانات أدخلها الطلاب عند التسجيل، وتظل مقترحات حتى تعتمدها الإدارة المركزية.</p>
         <div id="uniAdminAcademicSubmissions" class="list"><div class="empty">جارٍ تحميل البيانات…</div></div>
@@ -1298,6 +1306,7 @@ th{background:#eaf3ee;color:#214e3e}
         <div class="filter-bar">
           <input id="headStudentSearch" type="search" placeholder="ابحث بالاسم أو الرقم الجامعي…">
           <select id="headStudentDeptFilter"><option value="">كل الأقسام</option><option value="A">A</option><option value="B">B</option></select>
+          <select id="headStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select>
         </div>
         <div id="headStudentsList" class="empty">جارٍ التحميل…</div>
       </div>
@@ -2685,6 +2694,7 @@ async function loadUniversityAdminData() {
     $('uniAdminStatLectures').textContent = String(universityAdminCache.lectures.filter(isActiveRecord).length);
     $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendance.filter(a => !isArchived(a)).length);
     renderUniversityAdminCatalogs();
+    renderUniversityAdminStudents();
     renderUniversityAdminAcademicSubmissions();
     $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
     $('uniAdminDataNotice').className = 'notice good';
@@ -2796,6 +2806,25 @@ async function reviewUniversityHeadRequest(id, status) {
     console.error('University head request review failed:', error);
     notify('تعذر مراجعة الطلب: ' + friendlyError(error) + '. تأكد من نشر قواعد Firestore المحدّثة.', 'error');
   }
+}
+
+function renderUniversityAdminStudents() {
+  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const target = $('uniAdminStudentsList');
+  if (!target) return;
+  const search = ($('uniAdminStudentSearch')?.value || '').trim().toLowerCase();
+  const mode = $('uniAdminStudentArchiveFilter')?.value || 'active';
+  const rows = universityAdminCache.students.filter(s => {
+    const archived = isArchived(s);
+    if (mode === 'active' && archived) return false;
+    if (mode === 'archived' && !archived) return false;
+    if (search && !`${s.full_name || ''} ${s.university_number || ''} ${s.major || ''} ${s.college_name || ''}`.toLowerCase().includes(search)) return false;
+    return true;
+  });
+  target.innerHTML = rows.length ? rows.map(s => {
+    const archived = isArchived(s);
+    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : 'نشط'}</small></div><div class="item-actions"><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
+  }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
 function renderUniversityAdminCatalogs() {
@@ -5565,15 +5594,18 @@ async function saveEditStudent(e) {
 }
 
 async function setStudentArchive(id, archive) {
-  if (!requireDb() || !roleIsAdmin()) return;
-  const s = studentsCache.find(x => x.id === id);
-  if (!s) return;
+  if (!requireDb()) return;
+  const s = studentsCache.find(x => x.id === id) || universityAdminCache.students.find(x => x.id === id);
+  if (!s || !(roleIsAdmin() || (roleIsUniversityAdmin() && s.university_id === profile.university_id) || (roleIsHead() && s.university_id === profile.university_id && s.specialization_id === profile.specialization_id && s.major === profile.major))) {
+    notify('لا تملك صلاحية إدارة هذا الطالب خارج نطاقك المعتمد.', 'error');
+    return;
+  }
   try {
     await updateDoc(doc(db, 'students', id), {
       is_archived: archive,
       is_active: !archive,
       archived_at: archive ? serverTimestamp() : null,
-      archived_by: archive ? profile.id : '',
+      archived_by: archive ? auth.currentUser.uid : '',
       updated_at: serverTimestamp()
     });
     await writeAuditLog(
@@ -5583,7 +5615,8 @@ async function setStudentArchive(id, archive) {
       s.university_id || ''
     );
     notify(archive ? 'تمت أرشفة الطالب ويمكن استرجاعه لاحقاً.' : 'تم استرجاع الطالب بنجاح.', 'good');
-    await loadStudents();
+    if (roleIsUniversityAdmin()) await loadUniversityAdminData();
+    else await loadStudents();
     await loadAuditLogs();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `students/${id}`); }
@@ -7137,9 +7170,13 @@ function renderHeadStudents() {
   const major = String(profile.major || '').trim();
   const search = ($('headStudentSearch')?.value || '').trim().toLowerCase();
   const deptFilter = $('headStudentDeptFilter')?.value || '';
+  const archiveMode = $('headStudentArchiveFilter')?.value || 'active';
 
   const rows = studentsCache.filter(s => {
-    if (s.major !== major || isArchived(s)) return false;
+    const archived = isArchived(s);
+    if (s.major !== major) return false;
+    if (archiveMode === 'active' && archived) return false;
+    if (archiveMode === 'archived' && !archived) return false;
     if (deptFilter && s.department !== deptFilter) return false;
     if (search && !`${s.full_name} ${s.university_number}`.toLowerCase().includes(search)) return false;
     return true;
@@ -7148,12 +7185,13 @@ function renderHeadStudents() {
   $('headStudentsList').innerHTML = rows.length
     ? rows.map(s => `<div class="item">
         <div class="item-main">
-          <div class="item-title-row"><strong>${esc(s.full_name)}</strong><span class="pill">نشط</span></div>
+          <div class="item-title-row"><strong>${esc(s.full_name)}</strong>${isArchived(s) ? '<span class="pill danger">مؤرشف</span>' : '<span class="pill">نشط</span>'}</div>
           <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}</small>
         </div>
         <div class="item-actions">
           <button class="btn secondary small" data-action="head-student-qr" data-token="${esc(s.qr_token)}" data-name="${esc(s.full_name)}" data-number="${esc(s.university_number)}">عرض QR</button>
           <button class="btn light small" data-action="head-student-history" data-id="${esc(s.id)}">سجل الحضور</button>
+          <button class="btn ${isArchived(s) ? 'secondary' : 'danger'} small" data-action="${isArchived(s) ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${isArchived(s) ? 'استرجاع' : 'أرشفة'}</button>
         </div>
       </div>`).join('')
     : '<div class="empty">لا يوجد طلاب مسجلون في هذا التخصص.</div>';
@@ -7892,6 +7930,9 @@ const INPUT_FILTER_HANDLERS = {
   studentMajorFilter: renderStudents,
   studentDeptFilter: renderStudents,
   studentArchiveFilter: renderStudents,
+  headStudentArchiveFilter: renderHeadStudents,
+  uniAdminStudentSearch: renderUniversityAdminStudents,
+  uniAdminStudentArchiveFilter: renderUniversityAdminStudents,
   headReqSearch: renderHeadsPageRequests,
   headReqStatusFilter: renderHeadsPageRequests,
   staffSearch: renderStaffProfiles,
