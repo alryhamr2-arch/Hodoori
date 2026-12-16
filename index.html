@@ -2543,7 +2543,7 @@ function mountPortalTemplate(templateId, portalKey) {
   if (portalKey === 'admin' && !roleIsAdmin()) return false;
   if (portalKey === 'head' && !roleIsHead()) return false;
   if (portalKey === 'university' && !roleIsUniversityAdmin()) return false;
-  if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || roleIsHead() || roleIsUniversityAdmin() || !studentRecord)) return false;
+  if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || (roleIsHead() && !(dualHeadProfile && studentRecord)) || roleIsUniversityAdmin() || !studentRecord)) return false;
 
   $('loginView')?.classList.add('hidden');
   mount.innerHTML = '';
@@ -2622,7 +2622,7 @@ function handleRouteNavigation() {
     showUnauthorizedAccess('تم رفض الوصول: هذا الحساب لا يملك صلاحية الدخول إلى بوابة رئيس التخصص.', true);
     return;
   }
-  if (requested === 'student' && authorizedPortal !== 'student' && authorizedPortal !== 'student_complete' && authorizedPortal !== 'verify_email') {
+  if (requested === 'student' && authorizedPortal !== 'student' && authorizedPortal !== 'student_complete' && authorizedPortal !== 'verify_email' && !(authorizedPortal === 'head' && dualHeadProfile && studentRecord)) {
     returnToOwnPortal();
   }
 }
