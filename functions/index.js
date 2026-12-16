@@ -137,8 +137,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     throw new HttpsError("permission-denied", "هذه الخدمة متاحة لرئيس تخصص معتمد فقط.");
   }
   const lectureId = assertString(request.data?.lectureId, "lectureId");
-  const targetUid = assertString(request.data?.targetUid, "targetUid");
-  if (targetUid === actor.uid) throw new HttpsError("permission-denied", "لا يمكنك تسجيل حضورك بنفسك.");
+  
   const lectureRef = db.doc(`lectures/${lectureId}`);
   const lectureSnap = await lectureRef.get();
   if (!lectureSnap.exists) throw new HttpsError("not-found", "المحاضرة غير موجودة.");
@@ -149,14 +148,19 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const otherGender = actorProfile.gender === "male" ? "female" : "male";
   const slotId = [actorProfile.university_id, actorProfile.specialization_id, otherGender].join("__");
   const slotSnap = await db.doc(`head_assignments/${slotId}`).get();
-  if (!slotSnap.exists || slotSnap.data().is_active !== true || slotSnap.data().uid !== targetUid) {
+  if (!slotSnap.exists || slotSnap.data().is_active !== true || !slotSnap.data().uid) {
     throw new HttpsError("permission-denied", "المستهدف ليس الرئيس المعتمد المقابل في التخصص نفسه.");
   }
 
+  const targetUid = slotSnap.data().uid;
+  if (targetUid === actor.uid) throw new HttpsError("failed-precondition", "تعيين الرئيس المقابل غير صحيح.");
   const studentsSnap = await db.collection("students")
     .where("university_id", "==", actorProfile.university_id)
     .where("specialization_id", "==", actorProfile.specialization_id).get();
-  const activeStudents = studentsSnap.docs.filter(d => active(d.data()));
+  const activeStudents = studentsSnap.docs.filter(d => {
+    const student = d.data();
+    return student.is_active !== false && student.is_archived !== true && student.major === lecture.major;
+  });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
   const byStudent = new Map(attendanceSnap.docs.map(d => [d.data().student_id, d.data()]));
