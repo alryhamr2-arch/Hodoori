@@ -77,3 +77,10 @@ These are fail-closed boundary tests only. They do not prove successful Firebase
 ## Live environment re-check
 
 The existing Cloudflare Worker named `huduri` still serves only the placeholder `Hello world` response. Its current settings show no bindings and the Worker secrets list is empty. Therefore it is not connected to Firestore and was not modified during this work.
+
+
+## Firestore transport groundwork
+
+A server-only Firestore REST transport now exists in `src/firestore.js`. It exchanges a service-account assertion for a short-lived Google OAuth access token and scopes requests to the configured project and named database. It expects one Cloudflare secret named `FIREBASE_SERVICE_ACCOUNT_JSON` containing the service-account JSON. The secret value must never be committed, printed, or sent in chat.
+
+This transport is infrastructure only: it does not yet enable any of the four privileged API routes. Before deployment, each route still needs explicit live profile/role/tenant validation, transaction-safe writes, audit records, and positive/negative tests. The attendance completeness check also needs a consistency strategy so student attendance cannot change between the check and counterpart-head write.
