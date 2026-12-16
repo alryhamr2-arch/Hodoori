@@ -55,6 +55,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const maleHead = await createVerifiedUser("male-head@example.test");
   const femaleHead = await createVerifiedUser("female-head@example.test");
 
+  await seedProfile(admin, { role: "admin" });
   await seedProfile(manager, { role: "university_admin", university_id: "uni_a" });
   await seedProfile(otherManager, { role: "university_admin", university_id: "uni_b" });
   await seedProfile(maleHead, { role: "student" });
