@@ -111,6 +111,12 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   assert.equal(unverifiedFinalize.body.error?.status, "FAILED_PRECONDITION",
     `central approval must reject an unverified student gender: ${JSON.stringify(unverifiedFinalize.body)}`);
 
+  const unauthorizedGender = await callable(manager, "verifyStudentGender", {
+    studentId: maleHead.uid, gender: "male"
+  });
+  assert.equal(unauthorizedGender.body.error?.status, "PERMISSION_DENIED",
+    `university managers must not perform central gender verification: ${JSON.stringify(unauthorizedGender.body)}`);
+
   const wrongGender = await callable(admin, "verifyStudentGender", {
     studentId: maleHead.uid, gender: "female"
   });
