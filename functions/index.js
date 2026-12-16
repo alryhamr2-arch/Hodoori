@@ -197,7 +197,8 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const target = await profileFor(targetUid);
   if (target.role !== "head" || target.gender !== otherGender ||
       target.university_id !== actorProfile.university_id ||
-      target.specialization_id !== actorProfile.specialization_id) {
+      target.specialization_id !== actorProfile.specialization_id ||
+      (actorProfile.college_id && target.college_id !== actorProfile.college_id)) {
     throw new HttpsError("failed-precondition", "بيانات الرئيس المقابل لا تطابق التخصص.");
   }
   const id = `${lectureId}_${targetUid}`;
