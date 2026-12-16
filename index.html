@@ -2155,6 +2155,7 @@ th{background:#eaf3ee;color:#214e3e}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-functions.js';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -2207,6 +2208,7 @@ const OperationType = Object.freeze({
 
 let app = null;
 let auth = null;
+let functions = null;
 let db = null;
 let googleProvider = null;
 let firebaseReady = false;
@@ -2770,94 +2772,23 @@ function renderUniversityAdminHeads() {
 }
 
 async function reviewUniversityHeadRequest(id, status) {
-  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  if (!requireDb() || !functions || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const req = universityAdminCache.headRequests.find(r => r.id === id);
-  if (!req || req.status !== 'pending' || isArchived(req) || req.user_id !== id) {
-    notify('الطلب غير صالح أو تمت مراجعته مسبقاً.', 'error');
-    return;
-  }
-  if (req.university_id !== profile.university_id) {
-    notify('هذا الطلب لا يتبع جامعتك.', 'error');
+  if (!req || req.status !== 'pending' || isArchived(req) || req.user_id !== id ||
+      req.university_id !== profile.university_id) {
+    notify('الطلب غير صالح أو لا يتبع جامعتك.', 'error');
     return;
   }
   try {
-    const batch = writeBatch(db);
-    const patch = { status, reviewed_by: profile.id, updated_at: serverTimestamp() };
-    let spec = null;
-    if (status === 'approved') {
-      spec = universityAdminCache.specializations.find(x =>
-        x.university_id === profile.university_id &&
-        (x.id === req.specialization_id || (!req.specialization_id && x.name === req.major)) &&
-        x.name === req.major && isActiveRecord(x)
-      );
-      const college = universityAdminCache.colleges.find(c =>
-        c.id === (req.college_id || spec?.college_id) &&
-        c.university_id === profile.university_id && isActiveRecord(c)
-      );
-      if (!spec || !college || spec.college_id !== college.id) {
-        notify('لا يمكن اعتماد الطلب: تحقق من الكلية والتخصص وأن كليهما نشط ويتبع جامعتك.', 'error');
-        return;
-      }
-      patch.specialization_id = spec.id;
-      patch.college_id = college.id;
-      patch.college_name = college.name;
-      patch.university_id = profile.university_id;
-      patch.university_name = universityAdminCache.university.name;
-      const profRef = doc(db, 'profiles', req.user_id);
-      const existing = await getDoc(profRef);
-      const profilePayload = {
-        full_name: String(req.full_name || '').slice(0, 120),
-        email: String(req.email || '').slice(0, 150),
-        role: 'head',
-        is_primary_admin: false,
-        is_active: true,
-        is_archived: false,
-        university_id: profile.university_id,
-        university_name: universityAdminCache.university.name,
-        college_id: college.id,
-        college_name: college.name,
-        specialization_id: spec.id,
-        major: spec.name,
-        updated_at: serverTimestamp()
-      };
-      if (existing.exists()) {
-        const old = existing.data();
-        if (old.role !== 'head' || old.university_id !== profile.university_id ||
-            old.email !== profilePayload.email || old.full_name !== profilePayload.full_name) {
-          notify('الحساب موجود بدور آخر أو بياناته لا تطابق طلبه. لم يتم تغيير صلاحياته.', 'error');
-          return;
-        }
-        const headUpdate = {
-          role: 'head',
-          is_primary_admin: false,
-          is_active: true,
-          is_archived: false,
-          university_id: profile.university_id,
-          university_name: universityAdminCache.university.name,
-          college_id: college.id,
-          college_name: college.name,
-          specialization_id: spec.id,
-          major: spec.name,
-          updated_at: serverTimestamp()
-        };
-        batch.update(profRef, headUpdate);
-      } else {
-        batch.set(profRef, { id: req.user_id, ...profilePayload, created_at: serverTimestamp() });
-      }
-    }
-    batch.update(doc(db, 'head_requests', id), patch);
-    await batch.commit();
-    await writeAuditLog(
-      status === 'approved' ? 'university_approve_head_request' : 'university_reject_head_request',
-      'head_requests', id, req.full_name,
-      (status === 'approved' ? 'اعتماد رئيس تخصص' : 'رفض طلب رئاسة تخصص') + ' في ' + universityAdminCache.university.name,
-      profile.university_id
-    );
+    const call = httpsCallable(functions, 'reviewHeadAppointmentByUniversity');
+    await call({ requestId: id, status: status === 'approved' ? 'university_approved' : 'rejected' });
     await loadUniversityAdminData();
-    notify(status === 'approved' ? 'تم اعتماد رئيس التخصص لجامعتك.' : 'تم رفض طلب رئاسة التخصص.', 'good');
+    notify(status === 'approved'
+      ? 'تم رفع التوصية إلى مدير النظام للاعتماد النهائي؛ لم تُمنح صلاحية الرئيس بعد.'
+      : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
     console.error('University head request review failed:', error);
-    notify('تعذر مراجعة الطلب: ' + friendlyError(error) + '. تأكد من نشر قواعد Firestore المحدّثة.', 'error');
+    notify('تعذر مراجعة الطلب: ' + friendlyError(error), 'error');
   }
 }
 
@@ -2986,6 +2917,7 @@ async function initDb() {
     app = initializeApp(cfg);
     auth = getAuth(app);
     db = getFirestore(app, cfg.firestoreDatabaseId);
+    functions = getFunctions(app, 'europe-west1');
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
     firebaseReady = true;
@@ -6188,110 +6120,27 @@ function renderHeadsPageRequests() {
 async function updateHeadRequest(id, status) {
   if (!requireDb() || !roleIsAdmin()) return;
   const req = headRequests.find(r => r.id === id);
-  if (!req) return;
+  if (!req || isArchived(req)) return;
   try {
-    const batch = writeBatch(db);
-    let resolvedUniId = String(req.university_id || '').trim();
-    let resolvedUniName = String(req.university_name || '').trim();
-    let resolvedSpecId = String(req.specialization_id || '').trim();
-    let matchedSpec = null;
     if (status === 'approved') {
-      let matchedUniversity = null;
-      if (resolvedUniId) {
-        const universitySnap = await getDoc(doc(db, 'universities', resolvedUniId));
-        if (universitySnap.exists()) {
-          matchedUniversity = { id: universitySnap.id, ...universitySnap.data() };
-        }
-      }
-      if (resolvedSpecId) {
-        const specializationSnap = await getDoc(doc(db, 'specializations', resolvedSpecId));
-        if (specializationSnap.exists()) {
-          matchedSpec = { id: specializationSnap.id, ...specializationSnap.data() };
-        }
-      } else if (resolvedUniId) {
-        const candidatesSnap = await getDocs(query(
-          collection(db, 'specializations'),
-          where('university_id', '==', resolvedUniId),
-          where('name', '==', String(req.major || '').trim()),
-          limit(5)
-        ));
-        const candidates = candidatesSnap.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter(isActiveRecord);
-        if (candidates.length === 1) matchedSpec = candidates[0];
-      }
-      const validUniversity = matchedUniversity &&
-        matchedUniversity.is_active === true &&
-        matchedUniversity.is_archived === false;
-      const matchedCollege = matchedSpec?.college_id
-        ? colleges.find(c => c.id === matchedSpec.college_id && c.university_id === resolvedUniId && isActiveRecord(c))
-        : null;
-      const requestedCollegeId = String(req.college_id || matchedSpec?.college_id || '').trim();
-      const validSpecialization = matchedSpec &&
-        matchedSpec.university_id === resolvedUniId &&
-        matchedSpec.name === req.major &&
-        matchedSpec.college_id === requestedCollegeId &&
-        matchedCollege &&
-        matchedSpec.is_active === true &&
-        matchedSpec.is_archived === false;
-      if (!validUniversity || !validSpecialization) {
-        notify('لا يمكن اعتماد الطلب: الجامعة أو الكلية أو التخصص غير نشط، أو أن التخصص لا يتبع الكلية المحددة. راجع السجل الأكاديمي ثم أعد المحاولة.', 'error');
+      if (req.status !== 'university_approved') {
+        notify('لا يمكن الاعتماد النهائي قبل موافقة مدير الجامعة.', 'warn');
         return;
       }
-      resolvedUniName = matchedUniversity.name;
-      resolvedSpecId = matchedSpec.id;
+      if (!functions) throw new Error('خدمة الاعتماد غير مهيأة.');
+      const call = httpsCallable(functions, 'finalizeHeadAppointment');
+      await call({ requestId: id });
+      notify('تم اعتماد رئيس التخصص نهائياً وتفعيل تعيينه.', 'good');
+    } else {
+      await updateDoc(doc(db, 'head_requests', id), {
+        status: 'rejected', reviewed_by: profile.id, updated_at: serverTimestamp()
+      });
+      notify('تم رفض طلب رئاسة التخصص.', 'good');
     }
-    batch.update(doc(db, 'head_requests', id), {
-      status,
-      reviewed_by: profile.id,
-      ...(status === 'approved' ? {
-        university_id: resolvedUniId,
-        university_name: resolvedUniName,
-        specialization_id: resolvedSpecId,
-        major: matchedSpec.name
-      } : {}),
-      updated_at: serverTimestamp()
-    });
-    if (status === 'approved') {
-      const profRef = doc(db, 'profiles', req.user_id);
-      const existingProf = await getDoc(profRef);
-      const payload = {
-        full_name: String(req.full_name || '').slice(0, 120),
-        email: String(req.email || '').slice(0, 150),
-        role: 'head',
-        is_primary_admin: false,
-        is_active: true,
-        is_archived: false,
-        university_id: resolvedUniId,
-        university_name: resolvedUniName,
-        college_id: matchedCollege.id,
-        college_name: matchedCollege.name,
-        specialization_id: resolvedSpecId,
-        major: matchedSpec.name,
-        updated_at: serverTimestamp()
-      };
-      if (existingProf.exists()) {
-        if (isProtectedAdmin(existingProf.data())) {
-          notify('لا يمكن تحويل حساب مدير النظام الرئيسي إلى رئيس تخصص.', 'error');
-          return;
-        }
-        batch.update(profRef, payload);
-      } else {
-        batch.set(profRef, { id: req.user_id, ...payload, created_at: serverTimestamp() });
-      }
-    }
-    await batch.commit();
-    await writeAuditLog(
-      status === 'approved' ? 'approve_head_request' : 'reject_head_request',
-      'head_requests', id, req.full_name,
-      `${status === 'approved' ? 'اعتماد' : 'رفض'} طلب رئاسة تخصص (${resolvedUniName ? resolvedUniName + ' - ' : ''}${req.major})`,
-      resolvedUniId
-    );
-    notify(status === 'approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته.' : 'تم رفض الطلب.', 'good');
     await Promise.all([loadHeadRequests(), loadStaffProfiles(), loadAuditLogs()]);
   } catch (error) {
-    try { handleFirestoreError(error, OperationType.UPDATE, `head_requests/${id}`); }
-    catch (e) { notify('تعذر تحديث الطلب: ' + friendlyError(e), 'error'); }
+    console.error('Head appointment finalization failed:', error);
+    notify('تعذر إكمال الإجراء: ' + friendlyError(error), 'error');
   }
 }
 
