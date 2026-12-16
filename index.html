@@ -953,7 +953,7 @@ th{background:#eaf3ee;color:#214e3e}
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="headApplicantPassword" type="password" minlength="6" required></div>
               <button class="btn secondary full" type="submit">إرسال طلب رئاسة التخصص</button>
             </form>
-            <p class="hint">يبقى الطلب قيد المراجعة ولا تُمنح أي صلاحيات رئيس تخصص إلا بعد موافقة مدير النظام.</p>
+            <p class="hint">يمر الطلب بمراجعة مدير الجامعة أولاً ثم الاعتماد النهائي من مدير النظام قبل تفعيل صلاحيات رئيس التخصص.</p>
           </div>
           <div id="headRequestDisabledNotice" class="notice error hidden">تقديم طلبات رئاسة التخصص متوقف مؤقتاً من إعدادات المنصة.</div>
         </div>
@@ -1200,7 +1200,7 @@ th{background:#eaf3ee;color:#214e3e}
 
       <div class="card">
         <div class="section-title"><h2>طلبات رؤساء التخصصات</h2><span class="pill">طلبات جامعتك فقط</span></div>
-        <p class="hint">راجع طلبات الحسابات التي اختارت جامعتك وتخصصاً معتمداً. الموافقة تنشئ صلاحية رئيس التخصص للحساب صاحب الطلب فقط.</p>
+        <p class="hint">راجع طلبات التعيين التابعة لجامعتك. موافقتك ترفع توصية فقط، ولا تُفعّل صلاحية رئيس التخصص إلا بعد اعتماد مدير النظام النهائي.</p>
         <div id="uniAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div>
       </div>
 
@@ -2769,7 +2769,7 @@ function renderUniversityAdminHeads() {
     ? pending.map(r => {
         const spec = universityAdminCache.specializations.find(x => x.id === r.specialization_id || (x.name === r.major && x.university_id === profile.university_id));
         return '<div class="item"><div class="item-main"><strong>' + esc(r.full_name) + '</strong><small>' + esc(r.email) + ' · ' + esc(r.major || 'تخصص غير محدد') + ' · ' + (r.gender === 'female' ? 'رئيسة' : 'رئيس') + (spec ? ' · تخصص مطابق' : ' · يحتاج مطابقة تخصص') + '</small></div><div class="item-actions">' +
-          (spec ? '<button class="btn small" data-action="uni-admin-approve-head" data-id="' + esc(r.id) + '">اعتماد رئيس</button>' : '<span class="pill warn">راجع التخصص</span>') +
+          (spec ? '<button class="btn small" data-action="uni-admin-approve-head" data-id="' + esc(r.id) + '">موافقة مبدئية</button>' : '<span class="pill warn">راجع التخصص</span>') +
           '<button class="btn danger small" data-action="uni-admin-reject-head" data-id="' + esc(r.id) + '">رفض</button></div></div>';
       }).join('')
     : '<div class="empty">لا توجد طلبات رئاسة تخصص معلقة لجامعتك.</div>';
@@ -3490,7 +3490,7 @@ async function showHeadApplicantPortal(user, reqDoc) {
         if (badge) { badge.textContent = 'بانتظار الاعتماد النهائي'; badge.className = 'pill warn'; }
       } else if (reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
-        statusBox.textContent = 'تم اعتماد طلبك من إدارة الجامعة. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
+        statusBox.textContent = 'تم اعتماد طلبك نهائياً من مدير النظام بعد توصية الجامعة. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
         if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
       } else {
         statusBox.className = 'notice error';
