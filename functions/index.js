@@ -142,10 +142,16 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const lectureSnap = await lectureRef.get();
   if (!lectureSnap.exists) throw new HttpsError("not-found", "المحاضرة غير موجودة.");
   const lecture = lectureSnap.data();
-  if (lecture.university_id !== actorProfile.university_id || lecture.specialization_id !== actorProfile.specialization_id) {
+  if (lecture.is_active === false || lecture.is_archived === true) throw new HttpsError("failed-precondition", "المحاضرة غير نشطة أو مؤرشفة.");
+  if (lecture.university_id !== actorProfile.university_id || lecture.specialization_id !== actorProfile.specialization_id || lecture.major !== actorProfile.major) {
     throw new HttpsError("permission-denied", "المحاضرة خارج نطاق تخصصك.");
   }
   const otherGender = actorProfile.gender === "male" ? "female" : "male";
+  const ownSlotId = [actorProfile.university_id, actorProfile.specialization_id, actorProfile.gender].join("__");
+  const ownSlotSnap = await db.doc(`head_assignments/${ownSlotId}`).get();
+  if (!ownSlotSnap.exists || ownSlotSnap.data().is_active !== true || ownSlotSnap.data().uid !== actor.uid) {
+    throw new HttpsError("permission-denied", "تعيينك كرئيس تخصص غير نشط حالياً.");
+  }
   const slotId = [actorProfile.university_id, actorProfile.specialization_id, otherGender].join("__");
   const slotSnap = await db.doc(`head_assignments/${slotId}`).get();
   if (!slotSnap.exists || slotSnap.data().is_active !== true || !slotSnap.data().uid) {
@@ -163,7 +169,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   });
   if (!activeStudents.length) throw new HttpsError("failed-precondition", "لا يوجد طلاب نشطون ضمن المحاضرة.");
   const attendanceSnap = await db.collection("attendance").where("lecture_id", "==", lectureId).get();
-  const byStudent = new Map(attendanceSnap.docs.map(d => [d.data().student_id, d.data()]));
+  const byStudent = new Map(attendanceSnap.docs.filter(d => d.data().is_archived !== true).map(d => [d.data().student_id, d.data()]));
   const missing = activeStudents.filter(d => {
     const row = byStudent.get(d.id);
     return !row || !["present", "absent"].includes(row.status);
