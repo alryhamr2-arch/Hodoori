@@ -455,7 +455,7 @@ service cloud.firestore {
     }
 
     function isValidHeadRequest(data) {
-      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'gender', 'status', 'created_at', 'updated_at']) &&
+      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'user_id', 'full_name', 'email', 'university_id', 'university_name',
           'college_id', 'college_name', 'specialization_id', 'major', 'status', 'is_archived',
@@ -470,7 +470,7 @@ service cloud.firestore {
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
-        data.gender in ['male', 'female'] &&
+        (!('gender' in data) || data.gender in ['male', 'female']) &&
         data.status in ['pending', 'university_approved', 'approved', 'rejected'] &&
         (!('is_archived' in data) || data.is_archived is bool) &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
