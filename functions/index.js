@@ -65,6 +65,48 @@ export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, asyn
   return { ok: true, status };
 });
 
+/** Central administrator records gender only after checking the student's official university record. */
+export const verifyStudentGender = onCall({ region: REGION }, async (request) => {
+  const actor = requireAuth(request);
+  await requireAdmin(actor);
+  const studentId = assertString(request.data?.studentId, "studentId");
+  const gender = request.data?.gender;
+  if (!["male", "female"].includes(gender)) {
+    throw new HttpsError("invalid-argument", "اختر نوعاً صحيحاً من القيم المعتمدة.");
+  }
+  const studentRef = db.doc(`students/${studentId}`);
+  const submissionRef = db.doc(`academic_submissions/${studentId}`);
+  await db.runTransaction(async (tx) => {
+    const [studentSnap, submissionSnap] = await Promise.all([tx.get(studentRef), tx.get(submissionRef)]);
+    if (!studentSnap.exists || !submissionSnap.exists) {
+      throw new HttpsError("not-found", "سجل الطالب أو مقترح بياناته الأكاديمية غير موجود.");
+    }
+    const student = studentSnap.data();
+    const submission = submissionSnap.data();
+    if (student.is_active === false || student.is_archived === true ||
+        submission.status !== "reviewed" || submission.user_id !== studentId ||
+        submission.student_id !== studentId ||
+        submission.university_number !== student.university_number ||
+        submission.major !== student.major ||
+        submission.university_name !== student.university_name ||
+        submission.college_name !== student.college_name) {
+      throw new HttpsError("failed-precondition", "يجب مراجعة البيانات الأكاديمية للطالب أولاً والتأكد من تطابقها.");
+    }
+    if (student.gender_verified === true && student.gender !== gender) {
+      throw new HttpsError("failed-precondition", "يوجد نوع موثّق سابقاً؛ راجع السجل قبل أي تغيير.");
+    }
+    tx.update(studentRef, {
+      gender, gender_verified: true, gender_verified_by: actor.uid,
+      gender_verified_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp()
+    });
+    tx.update(submissionRef, {
+      gender, gender_verified: true, gender_verified_by: actor.uid,
+      gender_verified_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp()
+    });
+  });
+  return { ok: true, studentId, gender, gender_verified: true };
+});
+
 /** Final appointment approval by the central administrator only. */
 export const finalizeHeadAppointment = onCall({ region: REGION }, async (request) => {
   const actor = requireAuth(request);
@@ -80,7 +122,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       throw new HttpsError("failed-precondition", "يجب أن يوافق مدير الجامعة أولاً.");
     }
     if (!["male", "female"].includes(req.gender)) {
-      throw new HttpsError("failed-precondition", "طلب التعيين لا يحتوي تصنيفاً موثقاً للنوع؛ راجع بيانات الطلب.");
+      throw new HttpsError("failed-precondition", "طلب التعيين لا يحتوي تصنيفاً صحيحاً للنوع.");
     }
     const [userSnap, studentSnap, uniSnap, collegeSnap, specSnap] = await Promise.all([
       tx.get(db.doc(`profiles/${req.user_id}`)),
@@ -94,6 +136,15 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
         !specSnap.exists || !active(specSnap.data()) || specSnap.data().university_id !== req.university_id ||
         specSnap.data().college_id !== req.college_id || specSnap.data().name !== req.major) {
       throw new HttpsError("failed-precondition", "الجامعة أو الكلية أو التخصص غير نشط أو غير متطابق.");
+    }
+    if (!studentSnap.exists || studentSnap.data().is_active === false || studentSnap.data().is_archived === true ||
+        studentSnap.data().gender_verified !== true || !["male", "female"].includes(studentSnap.data().gender)) {
+      throw new HttpsError("failed-precondition", "يجب أن يراجع مدير النظام مستند الطالب ويوثّق نوعه أولاً.");
+    }
+    const student = studentSnap.data();
+    if (student.gender !== req.gender || student.major !== req.major ||
+        student.university_name !== req.university_name || student.college_name !== req.college_name) {
+      throw new HttpsError("failed-precondition", "نوع الطالب أو بياناته الأكاديمية الموثّقة لا تطابق طلب رئاسة التخصص.");
     }
     if (userSnap.exists && ["admin", "university_admin"].includes(userSnap.data().role)) {
       throw new HttpsError("permission-denied", "لا يمكن تحويل حساب إداري إلى رئيس تخصص.");
@@ -120,7 +171,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       created_at: FieldValue.serverTimestamp()
     };
     tx.set(profileRef, {
-      ...baseProfile, role: "head", roles: studentSnap.exists && studentSnap.data().is_active !== false && studentSnap.data().is_archived !== true ? ["head", "student"] : ["head"], gender: req.gender,
+      ...baseProfile, role: "head", roles: ["head", "student"], gender: req.gender,
       university_id: req.university_id, university_name: req.university_name,
       college_id: req.college_id, college_name: req.college_name,
       specialization_id: req.specialization_id, major: req.major,
