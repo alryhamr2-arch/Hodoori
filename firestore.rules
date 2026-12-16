@@ -814,10 +814,17 @@ service cloud.firestore {
                   )
         ) ||
         (
-          (isUniversityAdmin() || isHead()) &&
           (
-            (isUniversityAdmin() && universityTenantMatches(existing()) && universityTenantMatches(incoming())) ||
-            (isHead() && headTenantMatches(existing()) && headTenantMatches(incoming()))
+            (isUniversityAdmin() &&
+              existing().university_id == myProfile().university_id &&
+              incoming().university_id == existing().university_id) ||
+            (isHead() &&
+              existing().university_id == myProfile().university_id &&
+              existing().specialization_id == myProfile().specialization_id &&
+              existing().major == myProfile().major &&
+              incoming().university_id == existing().university_id &&
+              incoming().specialization_id == existing().specialization_id &&
+              incoming().major == existing().major)
           ) &&
           incoming().updated_at == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
