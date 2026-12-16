@@ -2748,7 +2748,7 @@ async function reviewUniversityHeadRequest(id, status) {
         x.name === req.major && isActiveRecord(x)
       );
       const college = universityAdminCache.colleges.find(c =>
-        c.id === (req.college_id || spec.college_id) &&
+        c.id === (req.college_id || spec?.college_id) &&
         c.university_id === profile.university_id && isActiveRecord(c)
       );
       if (!spec || !college || spec.college_id !== college.id) {
