@@ -1053,6 +1053,7 @@ th{background:#eaf3ee;color:#214e3e}
           </div>
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
+            <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
             <button class="btn light small" data-action="logout">خروج</button>
           </div>
         </div>
@@ -1233,6 +1234,7 @@ th{background:#eaf3ee;color:#214e3e}
           </div>
         </div>
         <div class="staff-controls no-print">
+          <button class="btn secondary small hidden" id="headOpenStudentPortalBtn" type="button" data-action="head-open-student">بوابة الطالب</button>
           <button class="btn secondary small" type="button" data-action="head-refresh-all">تحديث بيانات التخصص</button>
         </div>
       </div>
@@ -2219,6 +2221,7 @@ let firebaseReady = false;
 
 let profile = null;
 let studentRecord = null;
+let dualHeadProfile = null;
 let headRequestRecord = null;
 let universities = [];
 let colleges = [];
@@ -2564,7 +2567,8 @@ async function returnToOwnPortal() {
       await loadAllWorkspaceData();
       setPage('dashboard');
     }
-  } else if (authorizedPortal === 'head' && roleIsHead()) {
+  } else if (authorizedPortal === 'head' && (roleIsHead() || dualHeadProfile)) {
+    if (!roleIsHead() && dualHeadProfile) profile = dualHeadProfile;
     setRouteHash('head');
     if (mountPortalTemplate('tpl-head-portal', 'head')) {
       applyHeadPortal();
@@ -3687,7 +3691,10 @@ async function afterLogin(passedUser = null) {
         return;
       }
       profile = staffProfile;
-      studentRecord = null;
+      dualHeadProfile = staffProfile;
+      const linkedStudentSnap = await getDoc(doc(db, 'students', user.uid));
+      studentRecord = linkedStudentSnap.exists() ? { id: linkedStudentSnap.id, ...linkedStudentSnap.data() } : null;
+      if (studentRecord && (!isActiveRecord(studentRecord) || studentRecord.is_active === false)) studentRecord = null;
       headRequestRecord = null;
       authorizedPortal = 'head';
       setSavedIntent('auto');
@@ -3700,6 +3707,7 @@ async function afterLogin(passedUser = null) {
       setRouteHash('head');
       if (mountPortalTemplate('tpl-head-portal', 'head')) {
         applyHeadPortal();
+        $('headOpenStudentPortalBtn')?.classList.toggle('hidden', !studentRecord);
         await loadHeadPortalData();
         setHeadPage('dashboard');
       }
@@ -3897,6 +3905,7 @@ function renderStudentPortal(st) {
   $('studentHistoryCard')?.classList.remove('hidden');
   $('welcomeLine').textContent = 'أهلاً ' + (st.full_name || 'بك') + ' في بوابة الطالب';
   $('studentPortalName').textContent = st.full_name;
+  $('studentReturnHeadBtn')?.classList.toggle('hidden', !dualHeadProfile);
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -7881,6 +7890,14 @@ async function recordHeadAttendance(token, lectureId) {
   }
 }
 
+async function openHeadStudentPortal() {
+  if (!dualHeadProfile || !studentRecord || !roleIsHead()) return;
+  profile = dualHeadProfile;
+  renderStudentPortal(studentRecord);
+  await loadStudentHistory(studentRecord);
+  setRouteHash('student');
+}
+
 async function recordCounterpartHeadAttendance() {
   if (!requireDb() || !functions || !roleIsHead()) return;
   const lectureId = $('headScanLecture')?.value;
@@ -8144,6 +8161,7 @@ document.addEventListener('click', async e => {
     // Major Head Portal actions
     else if (a === 'show-head-page') setHeadPage(b.dataset.page);
     else if (a === 'head-refresh-all') await loadHeadPortalData();
+    else if (a === 'head-open-student') await openHeadStudentPortal();
     else if (a === 'head-refresh-students') await loadStudents();
     else if (a === 'student-list-page') {
       const page = Math.max(1, Number(b.dataset.page) || 1);
