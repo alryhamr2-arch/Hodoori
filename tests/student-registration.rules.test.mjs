@@ -125,6 +125,45 @@ test('student can register with typed university, college, specialization and ba
   await assertSucceeds(batch.commit());
 });
 
+test('student cannot self-verify gender in their registration or academic submission', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2028001'), {
+    user_id: uid, university_number: '2028001',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Example', university_number: '2028001',
+    university_name: 'جامعة المثال', college_name: 'كلية الحاسوب',
+    major: 'علوم الحاسوب', batch: '2028',
+    gender: 'male', gender_verified: true, gender_verified_by: 'admin_a',
+    gender_verified_at: stamp,
+    qr_token: 'qr_token_self_verified', lock_id: 'sl_2028001',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertFails(batch.commit());
+
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/' + uid), {
+      user_id: uid, full_name: 'Student Example', university_number: '2028001',
+      university_name: 'جامعة المثال', college_name: 'كلية الحاسوب',
+      major: 'علوم الحاسوب', batch: '2028', qr_token: 'qr_token_seeded',
+      lock_id: 'sl_2028001', is_active: true, is_archived: false,
+      created_by: uid, created_at: new Date(), updated_at: new Date()
+    });
+  });
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2028001', university_name: 'جامعة المثال',
+    college_name: 'كلية الحاسوب', major: 'علوم الحاسوب', batch: '2028',
+    status: 'pending', gender: 'male', gender_verified: true,
+    gender_verified_by: 'admin_a', gender_verified_at: stamp,
+    created_at: stamp, updated_at: stamp
+  }));
+});
+
 test('student cannot choose a different lock ID to bypass global number uniqueness', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
