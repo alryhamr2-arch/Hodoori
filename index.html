@@ -2856,25 +2856,6 @@ function renderUniversityAdminStudents() {
   }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
-function renderUniversityAdminStudents() {
-  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
-  const target = $('uniAdminStudentsList');
-  if (!target) return;
-  const search = ($('uniAdminStudentSearch')?.value || '').trim().toLowerCase();
-  const mode = $('uniAdminStudentArchiveFilter')?.value || 'active';
-  const rows = universityAdminCache.students.filter(s => {
-    const archived = isArchived(s);
-    if (mode === 'active' && archived) return false;
-    if (mode === 'archived' && !archived) return false;
-    if (search && !`${s.full_name || ''} ${s.university_number || ''} ${s.major || ''} ${s.college_name || ''}`.toLowerCase().includes(search)) return false;
-    return true;
-  });
-  target.innerHTML = rows.length ? rows.map(s => {
-    const archived = isArchived(s);
-    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : 'نشط'}</small></div><div class="item-actions"><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
-  }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
-}
-
 function renderUniversityAdminCatalogs() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const collegesEl = $('uniAdminCollegeList');
