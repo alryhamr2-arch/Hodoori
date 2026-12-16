@@ -194,7 +194,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'id', 'full_name', 'email', 'role', 'is_primary_admin',
-          'university_id', 'university_name', 'specialization_id', 'major',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         isValidId(data.id) &&
@@ -220,11 +220,14 @@ service cloud.firestore {
             exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == data.university_id &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.name == data.major &&
+            (!('college_id' in data) || get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == data.college_id) &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_active == true &&
             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_archived == false))) &&
         (!('is_primary_admin' in data) || data.is_primary_admin is bool) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
