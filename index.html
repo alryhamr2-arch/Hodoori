@@ -7747,6 +7747,7 @@ async function loadHeadLectureAttendance() {
     const headAttendanceDocs = await getAllDocsPaged('head_attendance', [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major),
       where('lecture_id', '==', lectureId)
     ]);
     const counterpartRecords = headAttendanceDocs.map(d => d.data()).filter(a => a.recorded_by === profile.id);
