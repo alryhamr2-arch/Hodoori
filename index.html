@@ -3656,7 +3656,7 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
   const major = String(majorInput || '').trim().slice(0, 120);
   try {
     const [universityDocs, specializationDocs] = await Promise.all([
-      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null),
+      getActiveBahriUniversityDocs().catch(() => null),
       getAllDocsPaged('specializations', [where('is_active', '==', true), where('is_archived', '==', false)]).catch(() => null)
     ]);
     if (universityDocs) {
@@ -4495,7 +4495,7 @@ async function loadExamScopeOptions() {
   if (!universitySelect || !collegeSelect) return;
   try {
     const [universityDocs, collegeDocs] = await Promise.all([
-      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]),
+      getActiveBahriUniversityDocs(),
       getAllDocsPaged('colleges', [where('is_active', '==', true), where('is_archived', '==', false)])
     ]);
     examUniversities = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord);
@@ -5319,6 +5319,20 @@ function isBahriUniversityRecord(u) {
   return name === 'بحري' || name.includes('جامعة بحري') || name.includes('university of bahri') || name.includes('bahri university');
 }
 
+/*
+ * Public Firestore university queries must prove the Bahri-name condition
+ * required by firestore.rules. A query constrained only by active flags is
+ * rejected by Firestore Rules because rules are not post-query filters.
+ * The canonical live record is named exactly "جامعة بحري".
+ */
+async function getActiveBahriUniversityDocs() {
+  return getAllDocsPaged('universities', [
+    where('name', '==', 'جامعة بحري'),
+    where('is_active', '==', true),
+    where('is_archived', '==', false)
+  ]);
+}
+
 async function loadUniversities() {
   if (!db || !roleIsAdmin()) return;
   try {
@@ -5524,7 +5538,7 @@ async function loadPublicAcademicCatalogs() {
   if (!db) return;
   const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
   const results = await Promise.allSettled([
-    getAllDocsPaged('universities', activeConstraints),
+    getActiveBahriUniversityDocs(),
     getAllDocsPaged('colleges', activeConstraints),
     getAllDocsPaged('specializations', activeConstraints)
   ]);
