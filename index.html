@@ -3303,6 +3303,34 @@ function normalizeAcademicName(value, kind = '') {
   return name.replace(/\s+/g, ' ').trim();
 }
 
+function academicNamesEquivalent(left, right, kind = '') {
+  const a = normalizeAcademicName(left, kind);
+  const b = normalizeAcademicName(right, kind);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const leftWords = a.split(' ');
+  const rightWords = b.split(' ');
+  if (leftWords.length !== rightWords.length) return false;
+  const differsByOne = (x, y) => {
+    if (x === y) return true;
+    if (Math.abs(x.length - y.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] === y[j]) { i++; j++; continue; }
+      edits++;
+      if (edits > 1) return false;
+      if (x.length === y.length) {
+        if (i + 1 < x.length && j + 1 < y.length && x[i] === y[j + 1] && x[i + 1] === y[j]) { i += 2; j += 2; }
+        else { i++; j++; }
+      } else if (x.length > y.length) i++;
+      else j++;
+    }
+    if (i < x.length || j < y.length) edits++;
+    return edits <= 1;
+  };
+  return leftWords.every((word, index) => differsByOne(word, rightWords[index]));
+}
+
 async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdInput = '', specializationIdInput = '') {
   let uniId = String(universityIdInput || '').trim();
   let uniName = String(uniNameInput || '').trim().slice(0, 140);
@@ -3932,17 +3960,17 @@ async function loadStudentHeadRequestPanel(st) {
     const studentUniKey = normalizeAcademicName(st.university_name, 'university');
     const studentCollegeKey = normalizeAcademicName(st.college_name, 'college');
     const studentMajorKey = normalizeAcademicName(st.major, 'specialization');
-    const uniMatches = universities.filter(x => isActiveRecord(x) && normalizeAcademicName(x.name, 'university') === studentUniKey);
+    const uniMatches = universities.filter(x => isActiveRecord(x) && academicNamesEquivalent(x.name, st.university_name, 'university'));
     const uni = uniMatches.length === 1 ? uniMatches[0] : null;
     if (uni && $('loggedHeadUni')) {
       $('loggedHeadUni').value = uni.id;
       $('loggedHeadUni').dispatchEvent(new Event('change'));
-      const collegeMatches = colleges.filter(x => isActiveRecord(x) && x.university_id === uni.id && normalizeAcademicName(x.name, 'college') === studentCollegeKey);
+      const collegeMatches = colleges.filter(x => isActiveRecord(x) && x.university_id === uni.id && academicNamesEquivalent(x.name, st.college_name, 'college'));
       const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
       if (college && $('loggedHeadCollege')) {
         $('loggedHeadCollege').value = college.id;
         $('loggedHeadCollege').dispatchEvent(new Event('change'));
-        const specMatches = specializations.filter(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && normalizeAcademicName(x.name, 'specialization') === studentMajorKey);
+        const specMatches = specializations.filter(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && academicNamesEquivalent(x.name, st.major, 'specialization'));
         const spec = specMatches.length === 1 ? specMatches[0] : null;
         if (spec && $('loggedHeadMajor')) $('loggedHeadMajor').value = spec.id;
       }
@@ -4610,9 +4638,9 @@ async function submitLoggedHeadRequest(e) {
       return;
     }
     const student = studentSnap.data();
-    const sameUniversity = normalizeAcademicName(student.university_name, 'university') === normalizeAcademicName(uniInput, 'university');
-    const sameCollege = normalizeAcademicName(student.college_name, 'college') === normalizeAcademicName(collegeName, 'college');
-    const sameMajor = normalizeAcademicName(student.major, 'specialization') === normalizeAcademicName(major, 'specialization');
+    const sameUniversity = academicNamesEquivalent(student.university_name, uniInput, 'university');
+    const sameCollege = academicNamesEquivalent(student.college_name, collegeName, 'college');
+    const sameMajor = academicNamesEquivalent(student.major, major, 'specialization');
     if (!sameUniversity || !sameCollege || !sameMajor) {
       notify('يجب اختيار الجامعة والكلية والتخصص المطابق لبيانات حسابك الطلابي. راجع الخيارات المحددة.', 'error');
       return;
