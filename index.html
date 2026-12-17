@@ -879,6 +879,18 @@ body{background:radial-gradient(ellipse at 88% 0%,rgba(194,224,214,.42),transpar
 @media(max-width:390px){.welcome-copy h2{font-size:27px}.home-benefits{grid-template-columns:1fr}.home-benefit{min-height:68px}.welcome-choice{padding:22px 14px}.brand small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.welcome-role,.welcome-msg-trigger,.btn{transition:none!important}}
 </style>
+
+<style id="hodoori-home-simplification">
+/* Keep the home page focused: one introduction trigger opens the complete platform letter. */
+.home-benefits{display:none!important}
+.welcome-bottom-bar{display:flex;justify-content:center;margin:22px auto 12px;width:100%}
+.welcome-msg-trigger{width:min(100%,680px);max-width:680px;min-height:82px;justify-content:flex-start;border-radius:22px;padding:17px 20px;background:linear-gradient(115deg,#fff 0%,#f0f8f5 100%);border:1px solid #d5e7e0;box-shadow:0 12px 28px rgba(13,65,57,.075)}
+.welcome-msg-trigger:hover{transform:translateY(-2px);border-color:#a8d5c7;box-shadow:0 17px 34px rgba(13,65,57,.12)}
+.welcome-msg-icon{width:50px;height:50px;flex-basis:50px;border-radius:16px}
+.welcome-msg-text strong{font-size:15px}.welcome-msg-text small{font-size:12px;line-height:1.7}
+.hodoori-footer{display:none!important}
+@media(max-width:760px){.welcome-bottom-bar{margin:18px auto 8px}.welcome-msg-trigger{width:100%;max-width:none;min-height:78px;padding:14px 15px;border-radius:20px}.welcome-msg-icon{width:46px;height:46px;flex-basis:46px}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -928,13 +940,6 @@ body{background:radial-gradient(ellipse at 88% 0%,rgba(194,224,214,.42),transpar
           <div class="welcome-security">✦ <span>خدمات رقمية موحدة لطلاب ومنسوبي جامعة بحري</span></div>
         </div>
       </div>
-
-      <section class="home-benefits" aria-label="مميزات منصة حضوري">
-        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">▦</span><div><strong>هوية جامعية رقمية</strong><small>بطاقة طالب ورمز QR خاص لكل طالب.</small></div></div>
-        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">✓</span><div><strong>حضور أكثر دقة</strong><small>تسجيل سريع وتقليل التكرار والأخطاء.</small></div></div>
-        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">▤</span><div><strong>تقارير وسجلات</strong><small>متابعة الحضور والغياب بصورة منظمة.</small></div></div>
-        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">◇</span><div><strong>إدارة أكاديمية موحدة</strong><small>لكليات جامعة بحري وتخصصاتها وطلابها بصلاحيات واضحة.</small></div></div>
-      </section>
 
       <div class="welcome-bottom-bar">
         <button type="button" class="welcome-msg-trigger" id="welcomeMessageTrigger" data-action="open-welcome-modal">
@@ -2222,7 +2227,7 @@ body{background:radial-gradient(ellipse at 88% 0%,rgba(194,224,214,.42),transpar
       </header>
       <div class="welcome-letter-body">
         <p class="welcome-letter-greeting">إلى طلاب جامعة بحري ورؤساء التخصصات والإدارة الجامعية؛</p>
-        <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>؛ منصة رقمية تهدف إلى جمع الخدمات الأكاديمية الأساسية في مساحة واحدة سهلة الاستخدام، وتسهيل متابعة الحضور والغياب وحفظ السجلات بوضوح ودقة.</p>
+        <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>؛ المنصة الرقمية لجامعة بحري، المصممة لتنظيم الهوية الطلابية والمحاضرات والحضور والغياب، ومتابعة السجلات والتقارير الأكاديمية عبر بوابات مخصصة للطلاب ورؤساء التخصصات وإدارة الجامعة.</p>
         <p>نطمح إلى أن تكون لكل طالب هوية رقمية واضحة، وأن تتمكن الجهات المخوّلة من إدارة بياناتها ومتابعة المحاضرات وإصدار التقارير، مع احترام خصوصية كل جامعة واستقلال بياناتها.</p>
         <p>هذه المنصة مشروع يتطور بكم، وملاحظاتكم ومشاركتكم جزء مهم من رحلتها نحو خدمة الجامعات السودانية بصورة أفضل.</p>
         <p class="welcome-letter-closing">شكراً لثقتكم، ونتمنى لكم رحلة جامعية مليئة بالعلم والإنجاز.</p>
@@ -2236,7 +2241,7 @@ body{background:radial-gradient(ellipse at 88% 0%,rgba(194,224,214,.42),transpar
     </article>
   </div>
 
-  <footer class="footer hodoori-footer"><div class="footer-brand"><strong>حضوري</strong><span>النظام الرقمي لجامعة بحري</span></div><p>منصة لتنظيم الهوية الطلابية والمحاضرات والحضور والغياب، ومتابعة السجلات والتقارير الأكاديمية عبر بوابات مخصصة للطلاب ورؤساء التخصصات وإدارة الجامعة.</p><div class="footer-credit"><span>إعداد وإشراف</span><strong>عمر عبد المنعم محمد</strong><small>أمين التدريب والتطوير بجمعية النخبة بجامعة بحري</small></div><a class="footer-privacy" href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a><small class="footer-copy">حضوري © جامعة بحري</small></footer>
+
 </main>
 
 <script type="module">
