@@ -6699,12 +6699,22 @@ async function resolveCanonicalBahriUniversity() {
   // Always read the live collection here; the dashboard cache may be empty or stale.
   // Do not silently treat a failed collection read as an inactive university.
   const universityDocs = await getAllDocsPaged('universities');
-  const bahriRecords = universityDocs
-    .map(d => ({ id: d.id, ...d.data() }))
-    .filter(isBahriUniversityRecord);
+  const allUniversityRecords = universityDocs.map(d => ({ id: d.id, ...d.data() }));
+  const namedBahriRecords = allUniversityRecords.filter(isBahriUniversityRecord);
+
+  // This live version is dedicated to Bahri. If the collection contains exactly
+  // one university document, treat that sole document as Bahri even when its
+  // display name is stored in an older/unexpected format.
+  // If multiple documents exist, keep the explicit Bahri-name match to avoid
+  // linking a manager to another university.
+  const bahriRecords = namedBahriRecords.length
+    ? namedBahriRecords
+    : allUniversityRecords.length === 1
+      ? allUniversityRecords
+      : [];
   universities = bahriRecords;
 
-  // Firestore security rules require these exact values for a usable university.
+  // Firestore security rules require these exact boolean values.
   const active = bahriRecords.filter(u =>
     u.is_active === true && u.is_archived === false
   );
