@@ -1008,18 +1008,6 @@ service cloud.firestore {
       );
       allow list: if isAdmin();
       allow create: if false;
-      /* Legacy requests remain readable/reviewable by administrators, but new
-         university-manager applications are disabled for the Bahri-only product.
-      allow create: if isValidId(requestId) &&
-        isVerifiedUser() &&
-        requestId == request.auth.uid &&
-        isValidUniversityManagerRequest(incoming()) &&
-        incoming().user_id == request.auth.uid &&
-        incoming().email == request.auth.token.email &&
-        incoming().status == 'pending' &&
-        (!('is_archived' in incoming()) || incoming().is_archived == false) &&
-        incoming().created_at == request.time &&
-        incoming().updated_at == request.time; */
       allow update: if isValidId(requestId) &&
         isAdmin() &&
         isValidUniversityManagerRequest(incoming()) &&
