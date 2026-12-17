@@ -1056,7 +1056,8 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
       allow update: if isValidId(requestId) &&
-        isValidHeadRequest(incoming()) &&
+        incoming().keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
+        incoming().status in ['pending', 'university_approved', 'approved', 'rejected'] &&
         incoming().user_id == existing().user_id &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
@@ -1109,10 +1110,13 @@ service cloud.firestore {
                 incoming().approved_by == request.auth.uid &&
                 incoming().approved_at == request.time &&
                 existsAfter(/databases/$(database)/documents/profiles/$(existing().user_id)) &&
-                approvedManagerHeadRequest(existing().user_id,
-                  getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data) &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.role == 'head' &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.university_id == existing().university_id &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.specialization_id == existing().specialization_id &&
                 getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.gender == existing().gender &&
                 getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.college_id == existing().college_id &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.email == existing().email &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.full_name == existing().full_name &&
                 existsAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)) &&
                 getAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)).data.uid == existing().user_id &&
                 getAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)).data.is_active == true &&
