@@ -4029,16 +4029,28 @@ async function loadAllWorkspaceData() {
   updateDashboardStats();
 }
 
-function renderHeadAdminSciencesCourses() {
+async function renderHeadAdminSciencesCourses() {
   const card = $('headAdminSciencesCoursesCard');
   if (!card || !roleIsHead()) return;
   const norm = value => String(value || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/[\u064B-\u065F]/g,'').replace(/\s+/g,' ');
   const collegeMatches = value => norm(value).includes('علوم') && norm(value).includes('اداري');
   const headCollege = profile?.college_name || profile?.college || '';
-  const matchingStudents = (studentsCache || []).filter(st =>
+  let matchingStudents = (studentsCache || []).filter(st =>
     collegeMatches(st.college_name || st.college) &&
     (!profile?.major || norm(st.major) === norm(profile.major))
   );
+  if (!matchingStudents.length && profile?.university_id && profile?.specialization_id && profile?.major) {
+    try {
+      const docs = await getAllDocsPaged('students', [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ]);
+      matchingStudents = docs.map(d => d.data()).filter(st => collegeMatches(st.college_name || st.college));
+    } catch (error) {
+      console.warn('تعذر تحديد كلية رئيس التخصص لعرض المقررات:', error);
+    }
+  }
   const show = collegeMatches(headCollege) || matchingStudents.length > 0;
   card.classList.toggle('hidden', !show);
   if (!show) return;
@@ -4062,7 +4074,7 @@ async function loadHeadPortalData() {
     loadStudentSummaryCount(),
     loadAttendanceSummary()
   ]);
-  renderHeadAdminSciencesCourses();
+  await renderHeadAdminSciencesCourses();
   updateHeadDashboardStats();
 }
 
