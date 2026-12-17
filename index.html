@@ -3294,6 +3294,9 @@ function normalizeAcademicName(value, kind = '') {
     .trim();
   if (kind === 'university') name = name.replace(/^(?:ال)?جامعه\s+/, '');
   if (kind === 'college') name = name.replace(/^(?:ال)?كليه\s+/, '');
+  // Gender labels describe the student group, not the academic identity.
+  const genderLabels = new Set(['طلاب', 'الطلاب', 'طالبات', 'الطالبات', 'بنين', 'بنات', 'ذكور', 'الذكور', 'اناث', 'الاناث']);
+  name = name.split(' ').filter(token => !genderLabels.has(token)).join(' ');
   return name.replace(/^ال(?=\S)/, '').replace(/\s+/g, ' ').trim();
 }
 
