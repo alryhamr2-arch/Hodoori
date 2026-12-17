@@ -6026,7 +6026,7 @@ async function addStudent(e) {
     }
     const normalizedNumber = universityNumber.toLowerCase();
     if (studentsCache.some(student => String(student.university_number || '').trim().toLowerCase() === normalizedNumber)) {
-      notify('هذا الرقم الجامعي موجود بالفعل في سجلات الطلاب بجامعة أخرى أو في الجامعة نفسها.', 'error');
+      notify('هذا الرقم الجامعي مسجل بالفعل ضمن سجلات طلاب جامعة بحري.', 'error');
       return;
     }
     const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(1)));
