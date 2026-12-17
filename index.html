@@ -4286,6 +4286,7 @@ async function loadStudentHeadRequestPanel(st) {
 }
 function renderStudentPortal(st) {
   studentRecord = st;
+  startExamCountdownTicker();
   profile = null;
   if (!mountPortalTemplate('tpl-student-portal', 'student')) return;
   $('studentVerifyCard')?.classList.add('hidden');
@@ -4317,9 +4318,34 @@ function renderStudentPortal(st) {
 }
 
 let examCountdownInterval = null;
+let examCountdownVisibilityBound = false;
 let examsCache = [];
 let examUniversities = [];
 let examColleges = [];
+
+function refreshAllExamCountdowns() {
+  document.querySelectorAll('.exam-countdown[data-exam-id]').forEach(el => {
+    const exam = examsCache.find(x => x.id === el.dataset.examId);
+    if (!exam) return;
+    const nextMarkup = examCountdownMarkup(exam);
+    if (el.outerHTML !== nextMarkup) el.outerHTML = nextMarkup;
+  });
+  updateAdminSciencesCountdown();
+}
+
+function startExamCountdownTicker() {
+  if (!examCountdownInterval) {
+    examCountdownInterval = setInterval(refreshAllExamCountdowns, 1000);
+  }
+  if (!examCountdownVisibilityBound) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshAllExamCountdowns();
+    });
+    window.addEventListener('focus', refreshAllExamCountdowns);
+    examCountdownVisibilityBound = true;
+  }
+  refreshAllExamCountdowns();
+}
 
 function renderAdminSciencesStudentExtras(student) {
   const college = String(student?.college_name || '').trim().replace(/[أإآ]/g, 'ا');
@@ -4365,8 +4391,8 @@ function formatExamDate(value) {
 function examCountdownMarkup(exam) {
   const target = new Date(exam.exam_date).getTime();
   const remaining = target - Date.now();
-  if (!Number.isFinite(target)) return '<span class="pill warn">موعد غير صالح</span>';
-  if (remaining <= 0) return '<span class="pill warn">بدأ موعد الامتحان أو انتهى</span>';
+  if (!Number.isFinite(target)) return '<span class="pill warn" data-exam-id="' + esc(exam.id) + '">موعد غير صالح</span>';
+  if (remaining <= 0) return '<span class="pill warn" data-exam-id="' + esc(exam.id) + '">بدأ موعد الامتحان أو انتهى</span>';
   const days = Math.floor(remaining / 86400000), hours = Math.floor((remaining % 86400000) / 3600000);
   const minutes = Math.floor((remaining % 3600000) / 60000), seconds = Math.floor((remaining % 60000) / 1000);
   return '<div class="exam-countdown" data-exam-id="' + esc(exam.id) + '">' +
@@ -4425,6 +4451,7 @@ function fillExamCollegeOptions(universityId) {
   if (options.some(c => c.id === previous)) collegeSelect.value = previous;
 }
 async function loadExams(student = studentRecord) {
+  startExamCountdownTicker();
   if (!db || !auth?.currentUser) return;
   const isAdmin = roleIsAdmin();
   $('examManagementCard')?.classList.toggle('hidden', !isAdmin);
@@ -4445,13 +4472,7 @@ async function loadExams(student = studentRecord) {
     }
     examsCache = docs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderExamLists();
-    if (!examCountdownInterval) examCountdownInterval = setInterval(() => {
-      document.querySelectorAll('.exam-countdown[data-exam-id]').forEach(el => {
-        const exam = examsCache.find(x => x.id === el.dataset.examId);
-        if (exam) el.outerHTML = examCountdownMarkup(exam);
-      });
-      updateAdminSciencesCountdown();
-    }, 1000);
+    startExamCountdownTicker();
   } catch (error) {
     console.warn('تعذر تحميل مواعيد الامتحانات:', error);
     const target = $('studentExamsList');
