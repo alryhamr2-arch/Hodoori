@@ -5306,7 +5306,8 @@ function populateDepartmentAndMajorSelects() {
 // ==================== UNIVERSITIES ====================
 function isBahriUniversityRecord(u) {
   const name = String(u?.name || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ');
-  return name.includes('جامعة بحري') || name.includes('university of bahri') || name.includes('bahri university');
+  // Older Bahri catalog records may store the short name "بحري" only.
+  return name === 'بحري' || name.includes('جامعة بحري') || name.includes('university of bahri') || name.includes('bahri university');
 }
 
 async function loadUniversities() {
@@ -6685,10 +6686,15 @@ function renderUniversityManagerRequests() {
     const activeUniversities = universities.filter(u => isActiveRecord(u));
     const requestedName = String(r.university_name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
     const exactMatches = activeUniversities.filter(u => String(u.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === requestedName);
-    const suggestedId = exactMatches.length === 1 ? exactMatches[0].id : '';
+    // This deployment is Bahri-only. If the applicant used "جامعة بحري" while
+    // the catalog stores "بحري", auto-link only when there is exactly one active Bahri record.
+    const suggestedId = exactMatches.length === 1
+      ? exactMatches[0].id
+      : (isBahriUniversityRecord({ name: r.university_name }) && activeUniversities.length === 1
+          ? activeUniversities[0].id : '');
     return `<div class="item">
     <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
-    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">${activeUniversities.length ? 'اختر الجامعة' : 'لا توجد جامعة نشطة مسجلة'}</option>${activeUniversities.map(u => `<option value="${esc(u.id)}" ${u.id === suggestedId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>${activeUniversities.length ? '' : '<small class="hint">أضف الجامعة أولاً من صفحة الجامعات ثم أعد مراجعة الطلب.</small>'}</div>` : ''}</div>
+    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">${activeUniversities.length ? 'اختر الجامعة' : 'لا توجد جامعة نشطة مسجلة'}</option>${activeUniversities.map(u => `<option value="${esc(u.id)}" ${u.id === suggestedId ? 'selected' : ''}>${esc(u.name)} · ${esc(u.code || u.id)}</option>`).join('')}</select>${activeUniversities.length ? '' : '<small class="hint">أضف الجامعة أولاً من صفحة الجامعات ثم أعد مراجعة الطلب.</small>'}</div>` : ''}</div>
     <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد وربط الحساب</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
   </div>`;
   }).join('') : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
