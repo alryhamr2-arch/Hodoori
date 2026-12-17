@@ -143,6 +143,13 @@ service cloud.firestore {
       let college = get(collegePath);
       let specialization = get(specializationPath);
       return isUniversityAdmin() &&
+        data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
+        data.id == uid &&
+        data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.created_at is timestamp &&
+        data.updated_at == request.time &&
+        (!('is_primary_admin' in data) || data.is_primary_admin == false) &&
         existsAfter(requestPath) &&
         approvedRequest.data.status == 'approved' &&
         approvedRequest.data.user_id == uid &&
@@ -664,11 +671,12 @@ service cloud.firestore {
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
-        isValidProfile(incoming(), uid) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
         (
-          (isAdmin() && (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())) ||
+          (isAdmin() &&
+            isValidProfile(incoming(), uid) &&
+            (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())) ||
           approvedManagerHeadRequest(uid, incoming())
         );
       allow update: if isValidId(uid) &&
