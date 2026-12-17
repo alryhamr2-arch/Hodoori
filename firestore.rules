@@ -210,7 +210,7 @@ service cloud.firestore {
         data.id == uid &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
-        data.role in ['admin', 'head', 'university_admin'] &&
+        data.role in ['admin', 'head', 'university_admin', 'student'] &&
         (!('gender' in data) || data.gender in ['male', 'female']) &&
         (!('roles' in data) || (data.roles is list && data.roles.hasAll([data.role]) && data.roles.hasOnly(['head', 'student']))) &&
         (data.role != 'university_admin' ||
