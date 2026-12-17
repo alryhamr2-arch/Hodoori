@@ -32,6 +32,20 @@ function assertString(v, name) {
   return v.trim();
 }
 function active(d) { return d.is_active === true && d.is_archived !== true; }
+function isBahriUniversityName(value) {
+  const name = String(value || "").trim().toLowerCase();
+  return name === "جامعة بحري" || name === "university of bahri" || name === "bahri university";
+}
+async function requireBahriTenant(universityId) {
+  if (typeof universityId !== "string" || !universityId.trim()) {
+    throw new HttpsError("permission-denied", "الحساب غير مرتبط بجامعة بحري.");
+  }
+  const snap = await db.doc(`universities/${universityId}`).get();
+  if (!snap.exists || !isBahriUniversityName(snap.data().name) || !active(snap.data())) {
+    throw new HttpsError("permission-denied", "هذا الإجراء متاح لجامعة بحري فقط.");
+  }
+  return snap.data();
+}
 
 /**
  * First-stage review: a university manager can recommend an appointment.
@@ -41,6 +55,7 @@ export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, asyn
   const actor = requireAuth(request);
   const manager = await profileFor(actor.uid);
   if (manager.role !== "university_admin") throw new HttpsError("permission-denied", "مدير الجامعة فقط يمكنه مراجعة الطلب.");
+  await requireBahriTenant(manager.university_id);
   const requestId = assertString(request.data?.requestId, "requestId");
   const status = request.data?.status;
   if (!["university_approved", "rejected"].includes(status)) throw new HttpsError("invalid-argument", "حالة المراجعة غير صحيحة.");
@@ -83,7 +98,8 @@ export const verifyStudentGender = onCall({ region: REGION }, async (request) =>
     }
     const student = studentSnap.data();
     const submission = submissionSnap.data();
-    if (student.is_active === false || student.is_archived === true ||
+    if (student.university_name !== "جامعة بحري" ||
+        student.is_active === false || student.is_archived === true ||
         submission.status !== "reviewed" || submission.user_id !== studentId ||
         submission.student_id !== studentId ||
         submission.university_number !== student.university_number ||
@@ -131,7 +147,7 @@ export const finalizeHeadAppointment = onCall({ region: REGION }, async (request
       tx.get(db.doc(`colleges/${req.college_id}`)),
       tx.get(db.doc(`specializations/${req.specialization_id}`))
     ]);
-    if (!uniSnap.exists || !active(uniSnap.data()) ||
+    if (!uniSnap.exists || !isBahriUniversityName(uniSnap.data().name) || !active(uniSnap.data()) ||
         !collegeSnap.exists || !active(collegeSnap.data()) || collegeSnap.data().university_id !== req.university_id ||
         !specSnap.exists || !active(specSnap.data()) || specSnap.data().university_id !== req.university_id ||
         specSnap.data().college_id !== req.college_id || specSnap.data().name !== req.major) {
@@ -199,6 +215,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   if (actorProfile.role !== "head" || !["male", "female"].includes(actorProfile.gender)) {
     throw new HttpsError("permission-denied", "هذه الخدمة متاحة لرئيس تخصص معتمد فقط.");
   }
+  await requireBahriTenant(actorProfile.university_id);
   const lectureId = assertString(request.data?.lectureId, "lectureId");
   
   const lectureRef = db.doc(`lectures/${lectureId}`);
