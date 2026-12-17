@@ -476,6 +476,17 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
 }
 
 
+/* Bahri University student extras */
+.exam-countdown-feature{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.countdown-unit{padding:16px 8px;text-align:center;border:1px solid #d8e9df;border-radius:16px;background:linear-gradient(145deg,#f2faf5,#e5f3ea)}
+.countdown-unit b{display:block;font-size:clamp(25px,6vw,38px);color:#126448;font-variant-numeric:tabular-nums}
+.countdown-unit small{display:block;margin-top:5px;color:#527265;font-weight:700}
+.exam-countdown-finished{padding:18px;text-align:center;border-radius:14px;background:#e8f4ed;color:#126448;font-weight:800}
+.course-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
+.course-item{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #e1eae5;border-radius:13px;background:#fbfdfb}
+.course-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:10px;background:#e8f4ed;color:#126448;font-weight:800}
+@media(max-width:420px){.exam-countdown-feature{gap:6px}.countdown-unit{padding:12px 4px}.countdown-unit b{font-size:24px}}
+
 /* HODOORI PLATFORM IDENTITY — visual layer only; no application logic changed */
 :root{
   --green:#126448;
@@ -1069,6 +1080,16 @@ th{background:#eaf3ee;color:#214e3e}
         <div class="section-title"><h2>مواعيد امتحانات كليتك</h2><span class="pill">حسب الجامعة والكلية</span></div>
         <p class="hint">تظهر هنا المواعيد المعلنة لجامعتك وكليتك فقط، مع عدّ تنازلي يتحدث تلقائياً.</p>
         <div id="studentExamsList" class="empty">جارٍ تحميل مواعيد الامتحانات…</div>
+      </section>
+      <section id="adminSciencesCountdownCard" class="card hidden">
+        <div class="section-title"><h2>العدّ التنازلي لامتحانات كلية العلوم الإدارية</h2><span class="pill">دفعتا 2023 و2024</span></div>
+        <p class="hint">موعد بداية الامتحانات: 9 يناير 2027</p>
+        <div id="adminSciencesCountdown" class="exam-countdown-feature" aria-live="polite"></div>
+      </section>
+      <section id="adminSciencesCoursesCard" class="card hidden">
+        <div class="section-title"><h2>المقررات الدراسية</h2><span class="pill">كلية العلوم الإدارية</span></div>
+        <p id="adminSciencesCoursesGroup" class="hint"></p>
+        <div id="adminSciencesCoursesList" class="course-grid"></div>
       </section>
       <div id="studentHistoryCard" class="card">
         <div class="section-title">
@@ -2191,7 +2212,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 const BOOTSTRAP_ADMIN_EMAILS = ['omerabdelmoniem511@gmail.com'];
-const INSTITUTIONAL_TITLE = 'غير محددة';
+const INSTITUTIONAL_TITLE = 'جامعة بحري';
 const PENDING_STUDENT_KEY = 'hodoori_pending_student_v1';
 const PENDING_HEAD_KEY = 'hodoori_pending_head_v1';
 const PENDING_UNI_MANAGER_KEY = 'hodoori_pending_uni_manager_v1';
@@ -4100,6 +4121,7 @@ function renderStudentPortal(st) {
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
   loadStudentHeadRequestPanel(st);
+  renderAdminSciencesStudentExtras(st);
   if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
@@ -4110,6 +4132,43 @@ let examCountdownInterval = null;
 let examsCache = [];
 let examUniversities = [];
 let examColleges = [];
+
+function renderAdminSciencesStudentExtras(student) {
+  const college = String(student?.college_name || '').trim().replace(/[أإآ]/g, 'ا');
+  const batch = String(student?.batch || '').trim();
+  const isAdminSciences = college.includes('علوم') && college.includes('اداري');
+  const isTargetBatch = batch === '2023' || batch === '2024';
+  const show = isAdminSciences && isTargetBatch;
+  $('adminSciencesCountdownCard')?.classList.toggle('hidden', !show);
+  $('adminSciencesCoursesCard')?.classList.toggle('hidden', !show);
+  if (!show) return;
+  const group = $('adminSciencesCoursesGroup');
+  if (group) group.textContent = batch === '2023'
+    ? 'المقررات المخصصة لطلاب دفعة 2023.'
+    : 'المقررات المخصصة لطلاب دفعة 2024 — المستوى الثاني، السمستر الأول.';
+  const subjects = ['Statistics','financial accounting','computer science','قانون تجاري','سلوك تنظيمي','الإقتصاد','Administration in English','محاسبه البنوك'];
+  const list = $('adminSciencesCoursesList');
+  if (list) list.innerHTML = subjects.map((name,index) =>
+    '<div class="course-item"><span class="course-number">' + (index+1) + '</span><strong>' + esc(name) + '</strong></div>'
+  ).join('');
+  updateAdminSciencesCountdown();
+}
+function updateAdminSciencesCountdown() {
+  const target = new Date('2027-01-09T00:00:00+02:00').getTime();
+  const el = $('adminSciencesCountdown');
+  if (!el || $('adminSciencesCountdownCard')?.classList.contains('hidden')) return;
+  const remaining = target - Date.now();
+  if (remaining <= 0) {
+    el.innerHTML = '<div class="exam-countdown-finished">بدأت امتحانات كلية العلوم الإدارية</div>';
+    return;
+  }
+  const days = Math.floor(remaining / 86400000);
+  const hours = Math.floor((remaining % 86400000) / 3600000);
+  const minutes = Math.floor((remaining % 3600000) / 60000);
+  const seconds = Math.floor((remaining % 60000) / 1000);
+  el.innerHTML = [['يوم',days],['ساعة',hours],['دقيقة',minutes],['ثانية',seconds]]
+    .map(([label,value]) => '<div class="countdown-unit"><b>' + String(value).padStart(2,'0') + '</b><small>' + label + '</small></div>').join('');
+}
 
 function formatExamDate(value) {
   const date = new Date(value);
