@@ -478,7 +478,7 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
 
 /* Bahri-only product scope: retire university onboarding while keeping Bahri admin login */
 #page-universities,[data-page="universities"],#universityManagerRequestsCard,
-#universityAuthRequestPane,[data-action="university-auth-tab"][data-tab="request"]{display:none!important}
+/* University manager application is intentionally available from the university portal. */
 #uniFormWrap{display:none!important}
 /* Bahri University student extras */
 .bahri-emblem{width:170px;height:170px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
@@ -1123,11 +1123,11 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
         <div class="notice">هذه البوابة مخصصة للمسؤول المعتمد عن جامعة بحري. لا توجد طلبات تسجيل لجامعات أخرى.</div>
-        <div class="auth-tabs hidden" style="display:none;margin-bottom:14px">
+        <div class="auth-tabs" style="margin-bottom:14px">
           <button class="auth-tab-btn" type="button" data-action="university-auth-tab" data-tab="request">طلب حساب مدير جامعة</button>
           <button class="auth-tab-btn active" type="button" data-action="university-auth-tab" data-tab="login">دخول المسؤول المعتمد</button>
         </div>
-        <div id="universityAuthRequestPane" class="hidden" hidden>
+        <div id="universityAuthRequestPane" class="hidden">
           <form id="universityManagerRequestForm">
             <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required></div>
             <div class="field"><label>اسم الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" required placeholder="اكتب الاسم الرسمي للجامعة"></div>
