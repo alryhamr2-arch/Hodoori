@@ -138,20 +138,42 @@ service cloud.firestore {
       let requestPath = /databases/$(database)/documents/head_requests/$(uid);
       let approvedRequest = getAfter(requestPath);
       let manager = myProfile();
+      let college = get(/databases/$(database)/documents/colleges/$(data.college_id));
+      let specialization = get(/databases/$(database)/documents/specializations/$(data.specialization_id));
       return isUniversityAdmin() &&
         existsAfter(requestPath) &&
         approvedRequest.data.status == 'approved' &&
         approvedRequest.data.user_id == uid &&
         approvedRequest.data.university_id == manager.university_id &&
+        approvedRequest.data.full_name == data.full_name &&
+        approvedRequest.data.email == data.email &&
+        approvedRequest.data.university_name == data.university_name &&
+        approvedRequest.data.college_id == data.college_id &&
+        approvedRequest.data.college_name == data.college_name &&
         approvedRequest.data.specialization_id == data.specialization_id &&
         approvedRequest.data.major == data.major &&
-        approvedRequest.data.email == data.email &&
-        approvedRequest.data.full_name == data.full_name &&
+        approvedRequest.data.gender == data.gender &&
+        data.id == uid &&
         data.role == 'head' &&
+        data.roles is list &&
+        data.roles.hasAll(['head', 'student']) &&
+        data.roles.hasOnly(['head', 'student']) &&
+        data.gender in ['male', 'female'] &&
         data.university_id == manager.university_id &&
         data.is_active == true &&
         data.is_archived == false &&
-        data.is_primary_admin == false;
+        data.is_primary_admin == false &&
+        college.exists() &&
+        college.data.university_id == manager.university_id &&
+        college.data.name == data.college_name &&
+        college.data.is_active == true &&
+        college.data.is_archived == false &&
+        specialization.exists() &&
+        specialization.data.university_id == manager.university_id &&
+        specialization.data.college_id == data.college_id &&
+        specialization.data.name == data.major &&
+        specialization.data.is_active == true &&
+        specialization.data.is_archived == false;
     }
 
     function headMajor() {
@@ -648,12 +670,6 @@ service cloud.firestore {
           approvedManagerHeadRequest(uid, incoming())
         );
       allow update: if isValidId(uid) &&
-        ((isAdmin() && incoming().keys().hasOnly([
-          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
-          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
-          'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
-        ])) || approvedManagerHeadRequest(uid, incoming())) &&
-        isValidProfile(incoming(), uid) &&
         incoming().id == existing().id &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
@@ -662,13 +678,24 @@ service cloud.firestore {
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
-        (isProtectedAdminData(existing())
-          ? (request.auth.uid == uid && incoming().role == 'admin' &&
-             incoming().email == existing().email && isEnabled(incoming()) &&
-             isNotArchived(incoming()) &&
-             (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin))
-          : ((!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()) ||
-             approvedManagerHeadRequest(uid, incoming())));
+        (
+          (
+            isAdmin() &&
+            incoming().keys().hasOnly([
+              'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
+              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+              'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
+            ]) &&
+            isValidProfile(incoming(), uid) &&
+            (isProtectedAdminData(existing())
+              ? (request.auth.uid == uid && incoming().role == 'admin' &&
+                 incoming().email == existing().email && isEnabled(incoming()) &&
+                 isNotArchived(incoming()) &&
+                 (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin))
+              : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()))
+          ) ||
+          (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing()))
+        );
       allow delete: if false;
     }
 
