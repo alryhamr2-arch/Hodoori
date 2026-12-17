@@ -3784,20 +3784,24 @@ async function flushPendingRegistrations(user) {
       const existingReq = await getDoc(reqRef);
       if (!existingReq.exists()) {
         const resolved = await resolveUniversityAndSpec(pendingHead.university_name, pendingHead.major, pendingHead.university_id, pendingHead.specialization_id);
-        if (!resolved.uniId || !resolved.specId) {
-          notify('لم يُرسل طلب رئيس التخصص لأن الجامعة أو التخصص غير موجود في السجل المعتمد. أضف التخصص من لوحة الجامعة ثم أعد المحاولة.', 'warn');
+        const universityId = String(resolved.uniId || pendingHead.university_id || '').trim();
+        const universityName = String(resolved.uniName || pendingHead.university_name || INSTITUTIONAL_TITLE).trim();
+        const collegeName = String(pendingHead.college_name || '').trim().slice(0, 140);
+        const majorName = String(resolved.major || pendingHead.major || '').trim().slice(0, 120);
+        if (!universityId || !universityName || !collegeName || !majorName) {
+          notify('تعذر إرسال طلب رئيس التخصص: تأكد من إدخال الجامعة والكلية والتخصص بصورة صحيحة.', 'warn');
           return;
         }
         await setDoc(reqRef, {
           user_id: user.uid,
           full_name: String(pendingHead.full_name || '').trim().slice(0, 120),
           email: String(user.email || '').trim().slice(0, 150),
-          university_id: resolved.uniId,
-          university_name: resolved.uniName,
-          college_id: pendingHead.college_id,
-          college_name: pendingHead.college_name,
-          specialization_id: resolved.specId,
-          major: resolved.major,
+          university_id: universityId,
+          university_name: universityName.slice(0, 140),
+          college_id: String(resolved.collegeId || pendingHead.college_id || '').trim(),
+          college_name: collegeName,
+          specialization_id: String(resolved.specId || pendingHead.specialization_id || '').trim(),
+          major: majorName,
           gender: pendingHead.gender,
           status: 'pending',
           is_archived: false,
