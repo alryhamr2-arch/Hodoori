@@ -20,8 +20,8 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
-    await setDoc(doc(db, 'universities/uni_a'), { is_active: true, is_archived: false });
-    await setDoc(doc(db, 'universities/uni_b'), { is_active: true, is_archived: false });
+    await setDoc(doc(db, 'universities/uni_a'), { name: 'جامعة بحري', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'universities/uni_b'), { name: 'جامعة أخرى', is_active: true, is_archived: false });
     await setDoc(doc(db, 'colleges/college_a'), { university_id: 'uni_a', name: 'كلية أ', is_active: true, is_archived: false });
     await setDoc(doc(db, 'colleges/college_b'), { university_id: 'uni_b', name: 'كلية ب', is_active: true, is_archived: false });
     await setDoc(doc(db, 'specializations/spec_a'), { university_id: 'uni_a', college_id: 'college_a', name: 'علوم الحاسوب', is_active: true, is_archived: false });
@@ -31,7 +31,7 @@ beforeEach(async () => {
       specialization_id: 'spec_a', is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'profiles/university_manager_a'), {
-      role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة أ',
+      role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة بحري',
       is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/assigned_a'), {
@@ -43,7 +43,7 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, 'students/assigned_b'), {
       user_id: 'student_b', full_name: 'Student B', university_number: '2001',
-      university_name: 'جامعة ب', college_name: 'كلية ب', major: 'علوم الحاسوب',
+      university_name: 'جامعة أخرى', college_name: 'كلية ب', major: 'علوم الحاسوب',
       university_id: 'uni_b', specialization_id: 'spec_b', qr_token: 'qr_assigned_b',
       created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
       is_active: true, is_archived: false
