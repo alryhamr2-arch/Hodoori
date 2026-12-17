@@ -76,7 +76,7 @@ service cloud.firestore {
     }
 
     function isBahriUniversity(data) {
-      return data.name is string && (
+      return ('name' in data) && data.name is string && (
         data.name.lower() == 'جامعة بحري' ||
         data.name.lower() == 'university of bahri' ||
         data.name.lower() == 'bahri university'
