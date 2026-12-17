@@ -526,6 +526,33 @@ test('head request requires an active college and a specialization belonging to 
 });
 
 
+test('head request accepts the canonical short Bahri university name used by the active university record', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'universities/uni_a'), {
+      name: 'بحري', is_active: true, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext('head_applicant_bahri_short_name', {
+    email: 'applicant-bahri@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, 'head_requests/head_applicant_bahri_short_name'), {
+    user_id: 'head_applicant_bahri_short_name',
+    full_name: 'Applicant Bahri',
+    email: 'applicant-bahri@example.test',
+    university_id: 'uni_a',
+    university_name: 'بحري',
+    college_id: '',
+    college_name: 'كلية جديدة',
+    specialization_id: '',
+    major: 'تخصص جديد',
+    gender: 'male',
+    status: 'pending',
+    is_archived: false,
+    created_at: serverTimestamp(),
+    updated_at: serverTimestamp()
+  }));
+});
+
 test('university manager cannot directly advance a head request to university_approved', async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'head_requests/head_applicant'), {
