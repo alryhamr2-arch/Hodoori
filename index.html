@@ -1153,6 +1153,7 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
   <div id="portalMount"></div>
 
   <datalist id="universitiesDatalist"></datalist>
+   <datalist id="collegesDatalist"></datalist>
   <datalist id="specializationsDatalist"></datalist>
   <datalist id="departmentsDatalist"></datalist>
 
@@ -1180,8 +1181,8 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
           <div class="grid">
             <div class="field"><label>الجامعة</label><input id="completeStudentUniversityName" maxlength="140" value="جامعة بحري" readonly required><small class="hint">جامعة بحري</small></div>
-            <div class="field"><label>اسم الكلية</label><input id="completeStudentCollegeName" maxlength="140" required></div>
-            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" required></div>
+            <div class="field"><label>اسم الكلية</label><input id="completeStudentCollegeName" maxlength="140" list="collegesDatalist" autocomplete="off" required><small class="hint" id="collegeSpellcheckHint">اكتب اسم الكلية؛ إذا كانت جديدة ستصل للإدارة لاعتمادها.</small></div>
+            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص؛ إذا كان جديداً سيصل للإدارة لاعتماده.</small></div>
             <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ وتثبيت البيانات وإنشاء رمز QR</button>
@@ -1686,7 +1687,7 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
         </button>
       </div>
 
-      <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true" style="display:none">
+      <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true">
         <div class="section-title"><h2>طلبات مديري الجامعات المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
         <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
       </div>
@@ -2836,8 +2837,17 @@ function applyRole() {
     nav.classList.remove('head-nav');
   }
   ['globalUniFilter', 'statCardUnis', 'statCardDepts', 'statCardHeads', 'statCardPending', 'recentAuditCard', 'headRequestsCard',
-    'studentCreateCard', 'studentArchiveFilter', 'manualAttendanceBox', 'attArchiveFilter', 'lectureUniField', 'editLectureUniField']
-    .forEach(id => $(id)?.classList.remove('hidden'));
+    'universityManagerRequestsCard', 'studentCreateCard', 'studentArchiveFilter', 'manualAttendanceBox', 'attArchiveFilter', 'lectureUniField', 'editLectureUniField']
+    .forEach(id => {
+      const el = $(id);
+      if (el) {
+        el.classList.remove('hidden');
+        if (id === 'universityManagerRequestsCard') {
+          el.style.display = '';
+          el.setAttribute('aria-hidden', 'false');
+        }
+      }
+    });
 
   $('dashboardKicker').textContent = 'لوحة المتابعة المركزية';
   $('dashboardHeroTitle').textContent = 'إدارة المنصة والجامعات والحضور';
@@ -3533,6 +3543,50 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
   return true;
 }
 
+
+// Lightweight academic-name spell assistance: uniquely matching near-misses are corrected;
+// unknown names remain valid student proposals and are sent for central approval.
+function suggestAcademicNameCorrection(value, rows, kind) {
+  const raw = String(value || '').trim();
+  if (!raw) return { type: 'empty' };
+  const matches = (rows || []).filter(row => isActiveRecord(row) &&
+    academicNamesEquivalent(row.name, raw, kind));
+  if (matches.length === 1) return { type: 'match', value: matches[0].name };
+  if (matches.length > 1) return { type: 'ambiguous' };
+  return { type: 'new' };
+}
+let academicSpellcheckBound = false;
+function bindAcademicSpellcheck() {
+  if (academicSpellcheckBound) return;
+  academicSpellcheckBound = true;
+  document.addEventListener('focusout', async event => {
+    const input = event.target;
+    if (!input || !['completeStudentCollegeName', 'completeStudentMajor'].includes(input.id)) return;
+    try {
+      if (!universities.length || !colleges.length || !specializations.length) await loadPublicAcademicCatalogs();
+      const kind = input.id === 'completeStudentCollegeName' ? 'college' : 'specialization';
+      const rows = kind === 'college' ? colleges : specializations;
+      const result = suggestAcademicNameCorrection(input.value, rows, kind);
+      const hint = $(kind === 'college' ? 'collegeSpellcheckHint' : 'majorSpellcheckHint');
+      if (result.type === 'match' && result.value !== input.value.trim()) {
+        input.value = result.value;
+        if (hint) hint.textContent = 'صحح النظام اختلاف الكتابة وطابق الاسم مع السجل المعتمد: ' + result.value;
+      } else if (result.type === 'ambiguous') {
+        if (hint) hint.textContent = 'الاسم قريب من أكثر من سجل؛ سيُرسل كما كتبته لمراجعة الإدارة.';
+      } else if (result.type === 'new') {
+        if (hint) hint.textContent = 'اسم جديد: سيُرسل إلى مدير النظام لاعتماده، ولن يُرفض بسبب اختلاف الكتابة.';
+      } else if (hint) {
+        hint.textContent = kind === 'college'
+          ? 'اكتب اسم الكلية؛ إذا كانت جديدة ستصل للإدارة لاعتمادها.'
+          : 'اكتب اسم التخصص؛ إذا كان جديداً سيصل للإدارة لاعتماده.';
+      }
+    } catch (error) {
+      console.warn('Academic spell assistance unavailable:', error);
+    }
+  });
+}
+bindAcademicSpellcheck();
+
 function normalizeAcademicName(value, kind = '') {
   let name = String(value || '').normalize('NFKC').toLocaleLowerCase('ar');
   name = name
@@ -3598,7 +3652,8 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
     ]);
     if (universityDocs) {
       const activeUnis = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(u => isActiveRecord(u));
-      const matchedU = (uniId ? activeUnis.find(u => u.id === uniId) : null) || activeUnis.find(u => u.name === uniName || u.code === uniName);
+      const uniMatches = activeUnis.filter(u => u.name === uniName || u.code === uniName || academicNamesEquivalent(u.name, uniName, 'university'));
+      const matchedU = (uniId ? activeUnis.find(u => u.id === uniId) : null) || (uniMatches.length === 1 ? uniMatches[0] : null);
       if (matchedU) {
         uniId = matchedU.id;
         uniName = matchedU.name;
@@ -3606,7 +3661,9 @@ async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdIn
     }
     if (specializationDocs) {
       const activeSpecs = specializationDocs.map(d => ({ id: d.id, ...d.data() })).filter(s => isActiveRecord(s));
-      const matchedS = (specId ? activeSpecs.find(s => s.id === specId && s.university_id === uniId) : null) || activeSpecs.find(s => s.name === major && s.university_id === uniId);
+      const specMatches = activeSpecs.filter(s => s.university_id === uniId &&
+        (s.name === major || academicNamesEquivalent(s.name, major, 'specialization')));
+      const matchedS = (specId ? activeSpecs.find(s => s.id === specId && s.university_id === uniId) : null) || (specMatches.length === 1 ? specMatches[0] : null);
       if (matchedS) {
         specId = matchedS.id;
         if (!uniId && matchedS.university_id) {
@@ -4145,7 +4202,7 @@ async function afterLogin(passedUser = null) {
     if ($('completeStudentCollegeName')) $('completeStudentCollegeName').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
     if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
-    await Promise.all([loadSpecializationsDatalist(), loadDepartmentsDatalist()]);
+    await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
   };
 
   afterLoginLock = afterLoginLock.then(run, run);
@@ -4161,6 +4218,8 @@ async function loadAllWorkspaceData() {
     loadDepartments(),
     loadLectures(),
     loadHeadRequests(),
+    loadUniversityManagerRequests(),
+    loadAcademicSubmissions(),
     loadStaffProfiles(),
     loadStudentSummaryCount(),
     loadAttendanceSummary(),
@@ -5447,6 +5506,11 @@ async function loadPublicAcademicCatalogs() {
   if (specializationResult.status === 'rejected') console.warn('Specialization catalog unavailable:', specializationResult.reason);
 
   ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+  const collegeDatalist = $('collegesDatalist');
+  if (collegeDatalist) {
+    collegeDatalist.innerHTML = [...new Set(colleges.map(c => c.name).filter(Boolean))]
+      .map(name => '<option value="' + esc(name) + '"></option>').join('');
+  }
   populateHeadRequestCatalogs();
 
   if (universityResult.status === 'rejected') {
@@ -6422,7 +6486,7 @@ function renderAcademicSubmissionRows(rows, allowReview) {
       ' · الدفعة: ' + esc(s.batch) + ' · الرقم الجامعي: ' + esc(s.university_number) +
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
-        ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">تمت المراجعة</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
+        ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">اعتماد الكلية والتخصص</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
         : '') +
       (allowReview && s.status === 'reviewed'
         ? (s.gender_verified === true
@@ -6468,20 +6532,85 @@ function renderUniversityAdminAcademicSubmissions() {
 async function reviewAcademicSubmission(id, status) {
   if (!requireDb() || !roleIsAdmin() || !['reviewed', 'rejected'].includes(status)) return;
   const row = academicSubmissions.find(s => s.id === id);
-  if (!row) return;
+  if (!row || row.status !== 'pending') return;
   try {
-    await updateDoc(doc(db, 'academic_submissions', id), {
-      status, reviewed_by: auth.currentUser.uid,
-      reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
-    });
-    await writeAuditLog(status === 'reviewed' ? 'review_academic_submission' : 'reject_academic_submission',
+    if (status === 'reviewed') {
+      await loadPublicAcademicCatalogs();
+      const uniMatches = universities.filter(u => isActiveRecord(u) &&
+        academicNamesEquivalent(u.name, row.university_name, 'university'));
+      if (uniMatches.length !== 1) {
+        throw new Error(uniMatches.length
+          ? 'اسم الجامعة يطابق أكثر من سجل؛ راجع سجل الجامعات قبل الاعتماد.'
+          : 'جامعة بحري غير موجودة أو غير نشطة في السجل. أضفها أو فعّلها أولاً.');
+      }
+      const university = uniMatches[0];
+      const collegeMatches = colleges.filter(c => isActiveRecord(c) &&
+        c.university_id === university.id && academicNamesEquivalent(c.name, row.college_name, 'college'));
+      if (collegeMatches.length > 1) throw new Error('اسم الكلية يطابق أكثر من سجل. راجع الكليات لتجنب التكرار.');
+      let college = collegeMatches[0] || null;
+      const now = serverTimestamp();
+      if (!college) {
+        const collegeRef = doc(collection(db, 'colleges'));
+        await setDoc(collegeRef, {
+          university_id: university.id, university_name: university.name,
+          name: String(row.college_name || '').trim().replace(/\\s+/g, ' ').slice(0, 140),
+          is_active: true, is_archived: false,
+          created_by: auth.currentUser.uid, created_at: now, updated_at: now
+        });
+        college = { id: collegeRef.id, university_id: university.id, university_name: university.name, name: String(row.college_name || '').trim().replace(/\\s+/g, ' ').slice(0, 140), is_active: true, is_archived: false };
+        colleges.push(college);
+      }
+      const specMatches = specializations.filter(sp => isActiveRecord(sp) &&
+        sp.university_id === university.id && sp.college_id === college.id &&
+        academicNamesEquivalent(sp.name, row.major, 'specialization'));
+      if (specMatches.length > 1) throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية. راجع التخصصات لتجنب التكرار.');
+      let specialization = specMatches[0] || null;
+      if (!specialization) {
+        const specRef = doc(collection(db, 'specializations'));
+        const specName = String(row.major || '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+        await setDoc(specRef, {
+          name: specName, college_id: college.id, college_name: college.name,
+          university_id: university.id, university_name: university.name,
+          is_active: true, is_archived: false,
+          created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
+        });
+        specialization = { id: specRef.id, name: specName, college_id: college.id, university_id: university.id, is_active: true, is_archived: false };
+        specializations.push(specialization);
+      }
+      const studentRef = doc(db, 'students', row.student_id || id);
+      const studentSnap = await getDoc(studentRef);
+      if (!studentSnap.exists()) throw new Error('سجل الطالب غير موجود؛ لم يتم اعتماد المقترح.');
+      const batch = writeBatch(db);
+      batch.update(studentRef, {
+        university_id: university.id, university_name: university.name,
+        college_id: college.id, college_name: college.name,
+        specialization_id: specialization.id, major: specialization.name,
+        updated_at: serverTimestamp()
+      });
+      batch.update(doc(db, 'academic_submissions', id), {
+        status: 'reviewed', reviewed_by: auth.currentUser.uid,
+        reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+      });
+      await batch.commit();
+      await Promise.all([loadColleges(), loadSpecializations()]);
+    } else {
+      await updateDoc(doc(db, 'academic_submissions', id), {
+        status: 'rejected', reviewed_by: auth.currentUser.uid,
+        reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+      });
+    }
+    await writeAuditLog(status === 'reviewed' ? 'approve_student_academic_catalog' : 'reject_academic_submission',
       'academic_submissions', id, row.full_name,
-      'مراجعة البيانات الأكاديمية المقترحة للطالب في ' + row.university_name, '');
+      status === 'reviewed'
+        ? 'اعتماد الكلية والتخصص المقترحين وربطهما بسجل الطالب في ' + row.university_name
+        : 'رفض مقترح البيانات الأكاديمية للطالب في ' + row.university_name, '');
     await loadAcademicSubmissions();
-    notify(status === 'reviewed' ? 'تم تسجيل مراجعة بيانات الطالب.' : 'تم رفض مقترح البيانات الأكاديمية.', 'good');
+    notify(status === 'reviewed'
+      ? 'تم اعتماد الكلية والتخصص وربطهما بسجل الطالب، وأصبحا متاحين في النظام.'
+      : 'تم رفض مقترح البيانات الأكاديمية.', 'good');
   } catch (error) {
     console.error('Academic submission review failed:', error);
-    notify('تعذرت مراجعة بيانات الطالب: ' + friendlyError(error), 'error');
+    notify('تعذر اعتماد بيانات الطالب: ' + friendlyError(error), 'error');
   }
 }
 
