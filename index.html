@@ -2761,7 +2761,7 @@ function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const requestsEl = $('uniAdminHeadRequests');
   const headsEl = $('uniAdminHeadsList');
-  const pending = universityAdminCache.headRequests.filter(r => r.status === 'pending' && !isArchived(r));
+  const pending = universityAdminCache.headRequests.filter(r => ['pending', 'university_approved'].includes(r.status) && !isArchived(r));
   if (requestsEl) requestsEl.innerHTML = pending.length
     ? pending.map(r => {
         const spec = universityAdminCache.specializations.find(x => x.id === r.specialization_id || (x.name === r.major && x.university_id === profile.university_id));
@@ -2779,7 +2779,7 @@ function renderUniversityAdminHeads() {
 async function reviewUniversityHeadRequest(id, status) {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const req = universityAdminCache.headRequests.find(r => r.id === id);
-  if (!req || req.status !== 'pending' || isArchived(req) || req.user_id !== id ||
+  if (!req || !['pending', 'university_approved'].includes(req.status) || isArchived(req) || req.user_id !== id ||
       req.user_id === auth?.currentUser?.uid || req.university_id !== profile.university_id ||
       !['approved', 'rejected'].includes(status)) {
     notify('الطلب غير صالح أو لا يتبع جامعتك.', 'error');
@@ -2816,7 +2816,7 @@ async function reviewUniversityHeadRequest(id, status) {
         transaction.get(requestRef), transaction.get(profileRef), transaction.get(slotRef),
         transaction.get(uniRef), transaction.get(collegeRef), transaction.get(specRef)
       ]);
-      if (!freshRequest.exists() || freshRequest.data().status !== 'pending' ||
+      if (!freshRequest.exists() || !['pending', 'university_approved'].includes(freshRequest.data().status) ||
           freshRequest.data().is_archived === true ||
           freshRequest.data().university_id !== profile.university_id) {
         throw new Error('حالة الطلب تغيرت أو لم يعد تابعاً لجامعتك؛ حدّث الصفحة.');
