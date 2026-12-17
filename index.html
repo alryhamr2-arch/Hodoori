@@ -8828,6 +8828,12 @@ async function shareHeadReport() {
 }
 
 function goHomeGateway(clearHash = true) {
+  // A registered student must always return to their saved dashboard, never the signup gateway.
+  if (auth?.currentUser && authorizedPortal === 'student' && studentRecord) {
+    setRouteHash('student');
+    renderStudentPortal(studentRecord);
+    return;
+  }
   $('welcomeHome')?.classList.remove('hidden');
   $('portalGatewayView')?.classList.add('hidden');
   ['loginModeStudent', 'loginModeHead', 'loginModeUniversity', 'loginModeAdmin'].forEach(id => $(id)?.classList.add('hidden'));
@@ -8847,6 +8853,12 @@ function switchHeadAuthTab(tab) {
 }
 
 function showLoginMode(mode) {
+  // Prevent an authenticated, already-registered student from seeing login or new-registration panels.
+  if (auth?.currentUser && authorizedPortal === 'student' && studentRecord) {
+    setRouteHash('student');
+    renderStudentPortal(studentRecord);
+    return;
+  }
   if (!mode) {
     goHomeGateway();
     return;
