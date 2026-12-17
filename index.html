@@ -4731,8 +4731,6 @@ async function adminLogin(e) {
 
 async function universityManagerRequestSignup(e) {
   e.preventDefault();
-  notify('بوابة طلبات مديري الجامعات الأخرى غير متاحة؛ المنصة مخصصة لجامعة بحري فقط.', 'error');
-  return;
   if (!requireDb()) return;
   const fullName = $('uniManagerApplicantName').value.trim().slice(0, 120);
   const universityName = $('uniManagerApplicantUniversity').value.trim().slice(0, 140);
