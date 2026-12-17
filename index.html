@@ -6638,6 +6638,7 @@ async function verifyStudentGenderInAdmin(studentId, gender) {
 async function loadUniversityManagerRequests() {
   if (!db || !roleIsAdmin()) return;
   try {
+    if (!universities.length) await loadUniversities();
     const docs = await getAllDocsPaged('university_manager_requests');
     universityManagerRequests = docs.map(d => ({ id: d.id, ...d.data() }));
     renderUniversityManagerRequests();
