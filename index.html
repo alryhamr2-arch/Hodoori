@@ -3278,6 +3278,25 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
   return true;
 }
 
+function normalizeAcademicName(value, kind = '') {
+  let name = String(value || '').normalize('NFKC').toLocaleLowerCase('ar');
+  name = name
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[ًٌٍَُِّْٰـ]/g, '')
+    .replace(/[.,،؛:()\[\]{}"'`]/g, ' ')
+    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (kind === 'university') name = name.replace(/^(?:ال)?جامعه\s+/, '');
+  if (kind === 'college') name = name.replace(/^(?:ال)?كليه\s+/, '');
+  return name.replace(/^ال(?=\S)/, '').replace(/\s+/g, ' ').trim();
+}
+
 async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdInput = '', specializationIdInput = '') {
   let uniId = String(universityIdInput || '').trim();
   let uniName = String(uniNameInput || '').trim().slice(0, 140);
@@ -3904,15 +3923,21 @@ async function loadStudentHeadRequestPanel(st) {
   try {
     await loadPublicAcademicCatalogs();
     populateHeadRequestCatalogs();
-    const uni = universities.find(x => isActiveRecord(x) && x.name === st.university_name);
+    const studentUniKey = normalizeAcademicName(st.university_name, 'university');
+    const studentCollegeKey = normalizeAcademicName(st.college_name, 'college');
+    const studentMajorKey = normalizeAcademicName(st.major, 'specialization');
+    const uniMatches = universities.filter(x => isActiveRecord(x) && normalizeAcademicName(x.name, 'university') === studentUniKey);
+    const uni = uniMatches.length === 1 ? uniMatches[0] : null;
     if (uni && $('loggedHeadUni')) {
       $('loggedHeadUni').value = uni.id;
       $('loggedHeadUni').dispatchEvent(new Event('change'));
-      const college = colleges.find(x => isActiveRecord(x) && x.university_id === uni.id && x.name === st.college_name);
+      const collegeMatches = colleges.filter(x => isActiveRecord(x) && x.university_id === uni.id && normalizeAcademicName(x.name, 'college') === studentCollegeKey);
+      const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
       if (college && $('loggedHeadCollege')) {
         $('loggedHeadCollege').value = college.id;
         $('loggedHeadCollege').dispatchEvent(new Event('change'));
-        const spec = specializations.find(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && x.name === st.major);
+        const specMatches = specializations.filter(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && normalizeAcademicName(x.name, 'specialization') === studentMajorKey);
+        const spec = specMatches.length === 1 ? specMatches[0] : null;
         if (spec && $('loggedHeadMajor')) $('loggedHeadMajor').value = spec.id;
       }
     }
@@ -4579,8 +4604,11 @@ async function submitLoggedHeadRequest(e) {
       return;
     }
     const student = studentSnap.data();
-    if (student.major !== major || student.university_name !== uniInput || student.college_name !== collegeName) {
-      notify('يجب أن يطابق طلب الرئاسة الجامعة والكلية والتخصص المسجل في حسابك الطلابي.', 'error');
+    const sameUniversity = normalizeAcademicName(student.university_name, 'university') === normalizeAcademicName(uniInput, 'university');
+    const sameCollege = normalizeAcademicName(student.college_name, 'college') === normalizeAcademicName(collegeName, 'college');
+    const sameMajor = normalizeAcademicName(student.major, 'specialization') === normalizeAcademicName(major, 'specialization');
+    if (!sameUniversity || !sameCollege || !sameMajor) {
+      notify('يجب اختيار الجامعة والكلية والتخصص المطابق لبيانات حسابك الطلابي. راجع الخيارات المحددة.', 'error');
       return;
     }
   } catch (error) {
