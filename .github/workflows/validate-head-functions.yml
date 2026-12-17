@@ -3,6 +3,7 @@ name: Validate Hodoori head workflows
 on:
   push:
     branches:
+      - main
       - feature/dual-head-approval-and-attendance
   pull_request:
     branches:
