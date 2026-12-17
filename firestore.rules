@@ -469,7 +469,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'user_id', 'full_name', 'email', 'university_id', 'university_name',
           'college_id', 'college_name', 'specialization_id', 'major', 'status', 'is_archived',
-          'gender', 'reviewed_by', 'review_note', 'university_reviewed_by', 'university_reviewed_at', 'university_review_note', 'final_approved_by', 'final_approved_at', 'created_at', 'updated_at', 'archived_at', 'archived_by'
+          'gender', 'reviewed_by', 'review_note', 'university_reviewed_by', 'university_reviewed_at', 'university_review_note', 'approved_by', 'approved_at', 'final_approved_by', 'final_approved_at', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         isValidId(data.user_id) &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
@@ -485,6 +485,8 @@ service cloud.firestore {
         (!('is_archived' in data) || data.is_archived is bool) &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
         (!('review_note' in data) || (data.review_note is string && data.review_note.size() <= 240)) &&
+        (!('approved_by' in data) || isValidId(data.approved_by)) &&
+        (!('approved_at' in data) || data.approved_at is timestamp) &&
         data.created_at is timestamp &&
         data.updated_at is timestamp &&
         (!('archived_at' in data) || data.archived_at == null || data.archived_at is timestamp) &&
