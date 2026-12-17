@@ -1130,7 +1130,7 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
         <div id="universityAuthRequestPane" class="hidden">
           <form id="universityManagerRequestForm">
             <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required></div>
-            <div class="field"><label>اسم الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" required placeholder="اكتب الاسم الرسمي للجامعة"></div>
+            <div class="field"><label>الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" value="جامعة بحري" readonly aria-readonly="true"><small class="hint">التقديم مخصص لجامعة بحري فقط.</small></div>
             <div class="field"><label>رقم الهاتف</label><input id="uniManagerApplicantPhone" type="tel" maxlength="30" required></div>
             <div class="field"><label>البريد الإلكتروني</label><input id="uniManagerApplicantEmail" type="email" maxlength="150" autocomplete="email" required></div>
             <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="uniManagerApplicantPassword" type="password" minlength="6" autocomplete="new-password" required></div>
@@ -1688,7 +1688,7 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
       </div>
 
       <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true">
-        <div class="section-title"><h2>طلبات مديري الجامعات المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
+        <div class="section-title"><h2>طلبات مدير جامعة بحري المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
         <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
       </div>
 
@@ -1721,8 +1721,8 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
     <!-- 2. Universities (Admin only) -->
     <section class="page hidden" id="page-universities" hidden aria-hidden="true">
       <div class="card">
-        <div class="section-title"><h2>طلبات مديري الجامعات</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
-        <p class="hint">اعتماد الطلب هنا لا يمنح الصلاحية تلقائياً؛ بعد الموافقة عيّن الحساب مديراً للجامعة من إدارة الطاقم واربطه بالجامعة الصحيحة.</p>
+        <div class="section-title"><h2>طلبات مدير جامعة بحري</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
+        <p class="hint">تُراجع طلبات إدارة جامعة بحري هنا، ويُربط الحساب تلقائياً بسجل الجامعة المعتمد دون اختيار جامعة يدوياً.</p>
         <div id="universityManagerRequestsPageList" class="empty">جارٍ تحميل الطلبات…</div>
       </div>
       <div class="card">
@@ -2849,9 +2849,9 @@ function applyRole() {
       }
     });
 
-  $('dashboardKicker').textContent = 'لوحة المتابعة المركزية';
-  $('dashboardHeroTitle').textContent = 'إدارة المنصة والجامعات والحضور';
-  $('dashboardMessage').textContent = 'أنت تدير كافة الجامعات والتخصصات والأقسام والطلاب ورؤساء التخصصات وسجلات الحضور والتقارير.';
+  $('dashboardKicker').textContent = 'لوحة متابعة جامعة بحري';
+  $('dashboardHeroTitle').textContent = 'إدارة جامعة بحري والحضور';
+  $('dashboardMessage').textContent = 'أنت تدير كليات جامعة بحري وتخصصاتها وأقسامها وطلابها ورؤساء التخصصات وسجلات الحضور والتقارير.';
 
   const lectureMajorInput = $('lectureMajorInput');
   if (lectureMajorInput) lectureMajorInput.readOnly = false;
@@ -4733,7 +4733,7 @@ async function universityManagerRequestSignup(e) {
   e.preventDefault();
   if (!requireDb()) return;
   const fullName = $('uniManagerApplicantName').value.trim().slice(0, 120);
-  const universityName = $('uniManagerApplicantUniversity').value.trim().slice(0, 140);
+  const universityName = INSTITUTIONAL_TITLE;
   const phone = $('uniManagerApplicantPhone').value.trim().slice(0, 30);
   const email = $('uniManagerApplicantEmail').value.trim().slice(0, 150);
   const password = $('uniManagerApplicantPassword').value;
@@ -6683,23 +6683,44 @@ async function loadUniversityManagerRequests() {
 function renderUniversityManagerRequests() {
   const pending = universityManagerRequests.filter(r => r.status === 'pending' && !isArchived(r));
   const renderRows = rows => rows.length ? rows.map(r => {
-    const activeUniversities = universities.filter(u => isActiveRecord(u));
-    const requestedName = String(r.university_name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
-    const exactMatches = activeUniversities.filter(u => String(u.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === requestedName);
-    // This deployment is Bahri-only. If the applicant used "جامعة بحري" while
-    // the catalog stores "بحري", auto-link only when there is exactly one active Bahri record.
-    const suggestedId = exactMatches.length === 1
-      ? exactMatches[0].id
-      : (isBahriUniversityRecord({ name: r.university_name }) && activeUniversities.length === 1
-          ? activeUniversities[0].id : '');
     return `<div class="item">
-    <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${esc(r.university_name)} · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
-    ${r.status === 'pending' ? `<div class="field" style="margin-top:8px"><label>اختر الجامعة المعتمدة لربط الحساب</label><select id="manager-university-${esc(r.id)}"><option value="">${activeUniversities.length ? 'اختر الجامعة' : 'لا توجد جامعة نشطة مسجلة'}</option>${activeUniversities.map(u => `<option value="${esc(u.id)}" ${u.id === suggestedId ? 'selected' : ''}>${esc(u.name)} · ${esc(u.code || u.id)}</option>`).join('')}</select>${activeUniversities.length ? '' : '<small class="hint">أضف الجامعة أولاً من صفحة الجامعات ثم أعد مراجعة الطلب.</small>'}</div>` : ''}</div>
-    <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد وربط الحساب</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
+    <div class="item-main"><strong>${esc(r.full_name)}</strong><small>جامعة بحري · ${esc(r.email)} · ${esc(r.phone || '')}</small><small>الحالة: ${r.status === 'approved' ? 'معتمد' : r.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</small>
+    ${r.status === 'pending' ? '<small class="hint">سيتم ربط الحساب تلقائياً بسجل جامعة بحري عند الاعتماد.</small>' : ''}</div>
+    <div class="item-actions">${r.status === 'pending' ? `<button class="btn small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="approved">اعتماد مدير جامعة بحري</button><button class="btn danger small" data-action="review-university-manager" data-id="${esc(r.id)}" data-status="rejected">رفض</button>` : ''}</div>
   </div>`;
   }).join('') : '<div class="empty">لا توجد طلبات معلقة حالياً.</div>';
   if ($('universityManagerRequestsList')) $('universityManagerRequestsList').innerHTML = renderRows(pending);
   if ($('universityManagerRequestsPageList')) $('universityManagerRequestsPageList').innerHTML = renderRows(universityManagerRequests.filter(r => !isArchived(r)));
+}
+
+// Resolve duplicate legacy Bahri catalog entries without guessing.
+// Existing linked academic and user records identify the canonical university document.
+async function resolveCanonicalBahriUniversity() {
+  if (!universities.length) await loadUniversities();
+  const bahriRecords = universities.filter(isBahriUniversityRecord);
+  const active = bahriRecords.filter(isActiveRecord);
+  if (active.length === 1) return { university: active[0], reason: '' };
+  if (!active.length) return { university: null, reason: 'inactive' };
+
+  const candidateIds = new Set(active.map(u => u.id));
+  const referenceCollections = [
+    'colleges', 'specializations', 'departments', 'students',
+    'profiles', 'lectures', 'head_requests', 'head_assignments'
+  ];
+  const pages = await Promise.all(referenceCollections.map(name => getAllDocsPaged(name)));
+  const scores = new Map(active.map(u => [u.id, 0]));
+  for (const docs of pages) {
+    for (const d of docs) {
+      const linkedId = String(d.data().university_id || '').trim();
+      if (candidateIds.has(linkedId)) scores.set(linkedId, (scores.get(linkedId) || 0) + 1);
+    }
+  }
+  const ranked = active.map(u => ({ university: u, score: scores.get(u.id) || 0 }))
+    .sort((a, b) => b.score - a.score);
+  if (ranked.length && ranked[0].score > (ranked[1]?.score ?? -1)) {
+    return { university: ranked[0].university, reason: '' };
+  }
+  return { university: null, reason: 'ambiguous', candidates: ranked };
 }
 
 async function reviewUniversityManagerRequest(id, status) {
@@ -6708,14 +6729,14 @@ async function reviewUniversityManagerRequest(id, status) {
   if (!req || req.status !== 'pending') return;
   try {
     const batch = writeBatch(db);
+    let university = null;
     if (status === 'approved') {
-      const activeUniversities = universities.filter(u => isActiveRecord(u));
-      const universityId = $('manager-university-' + id)?.value || '';
-      const university = activeUniversities.find(u => u.id === universityId);
+      const resolution = await resolveCanonicalBahriUniversity();
+      university = resolution.university;
       if (!university) {
-        notify(activeUniversities.length
-          ? 'اختر الجامعة النشطة المطابقة لطلب المدير من القائمة أولاً.'
-          : 'لا توجد جامعة نشطة في سجلات المنصة. أضف الجامعة واعتمدها من صفحة الجامعات أولاً.', 'error');
+        notify(resolution.reason === 'inactive'
+          ? 'سجل جامعة بحري موجود لكنه غير نشط. لم يتم إنشاء صلاحية المدير؛ يجب تفعيل السجل الصحيح أولاً.'
+          : 'توجد سجلات نشطة مكررة لجامعة بحري ولم يمكن تمييز السجل المرتبط بالكليات والطلاب تلقائياً. لم يتم اعتماد الحساب أو تعديل أي سجل.', 'error');
         return;
       }
       const profileRef = doc(db, 'profiles', req.user_id);
@@ -6731,7 +6752,7 @@ async function reviewUniversityManagerRequest(id, status) {
         role: 'university_admin',
         is_primary_admin: false,
         university_id: university.id,
-        university_name: university.name,
+        university_name: INSTITUTIONAL_TITLE,
         specialization_id: '',
         major: '',
         is_active: true,
@@ -6746,10 +6767,11 @@ async function reviewUniversityManagerRequest(id, status) {
     await batch.commit();
     await writeAuditLog(status === 'approved' ? 'approve_university_manager_request' : 'reject_university_manager_request',
       'university_manager_requests', id, req.full_name,
-      `${status === 'approved' ? 'اعتماد وربط' : 'رفض'} طلب مدير جامعة: ${req.university_name}`);
+      `${status === 'approved' ? 'اعتماد وربط' : 'رفض'} طلب مدير جامعة بحري`,
+      status === 'approved' ? university.id : '');
     notify(status === 'approved'
-      ? 'تم اعتماد الحساب وإنشاء صلاحية مدير الجامعة وربطه بالجامعة المختارة.'
-      : 'تم رفض طلب مدير الجامعة.', 'good');
+      ? 'تم اعتماد الحساب وإنشاء صلاحية مدير جامعة بحري وربطه بسجل الجامعة المعتمد.'
+      : 'تم رفض طلب مدير جامعة بحري.', 'good');
     await Promise.all([loadUniversityManagerRequests(), loadStaffProfiles(), loadAuditLogs()]);
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `university_manager_requests/${id}`); }
