@@ -950,7 +950,6 @@ service cloud.firestore {
     match /university_manager_requests/{requestId} {
       allow get: if isValidId(requestId) && (
         isAdmin() ||
-        (isUniversityAdmin() && resource != null && existing().university_id == myProfile().university_id) ||
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
       allow list: if isAdmin();
@@ -1017,10 +1016,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Major Head requests (PII isolated to applicant or admin)
+    // Major Head requests (PII isolated to applicant, their university manager, or admin)
     match /head_requests/{requestId} {
       allow get: if isValidId(requestId) && (
         isAdmin() ||
+        (isUniversityAdmin() && resource != null && existing().university_id == myProfile().university_id) ||
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
       allow list: if isAdmin() ||
