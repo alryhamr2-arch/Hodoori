@@ -1089,19 +1089,9 @@ service cloud.firestore {
         incoming().status == 'pending' &&
         incoming().gender in ['male', 'female'] &&
         isActiveUniversityRecord(incoming().university_id) &&
-        incoming().college_id is string && incoming().college_id.size() >= 1 &&
+        incoming().university_name is string && incoming().university_name.size() >= 1 &&
         incoming().college_name is string && incoming().college_name.size() >= 1 &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false &&
+        incoming().major is string && incoming().major.size() >= 1 &&
         isNotArchived(incoming()) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
