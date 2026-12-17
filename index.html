@@ -1491,14 +1491,14 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
         </div>
         <div class="staff-controls no-print">
           <select id="globalUniFilter" class="uni-context-select hidden" title="تصفية حسب الجامعة">
-            <option value="">جميع الجامعات</option>
+            <option value="">جامعة بحري</option>
           </select>
           <button class="btn secondary small" type="button" data-action="refresh-all">تحديث الكل</button>
         </div>
       </div>
 
       <div class="statgrid">
-        <div class="stat" id="statCardUnis"><b id="statUniversities">0</b><small>الجامعات</small></div>
+        <div class="stat" id="statCardUnis"><b id="statUniversities">0</b><small>الجامعة</small></div>
         <div class="stat"><b id="statSpecs">0</b><small>التخصصات</small></div>
         <div class="stat" id="statCardDepts"><b id="statDepartments">0</b><small>الأقسام</small></div>
         <div class="stat"><b id="statStudents">0</b><small>الطلاب</small></div>
@@ -1528,11 +1528,11 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
     <section class="page" id="page-dashboard">
       <div class="dashboard-hero">
         <div class="dashboard-hero-copy">
-          <span class="dashboard-kicker" id="dashboardKicker">لوحة المتابعة المركزية</span>
+          <span class="dashboard-kicker" id="dashboardKicker">لوحة متابعة جامعة بحري</span>
           <h2 id="dashboardHeroTitle">إدارة الحضور – جامعة بحري</h2>
           <p id="dashboardMessage">تابع كليات جامعة بحري وتخصصاتها وأقسامها وطلابها ورؤساء التخصصات وسجّل الحضور من مكان واحد.</p>
         </div>
-        <div class="dashboard-hero-mark" aria-hidden="true">✓</div>
+        <div class="dashboard-hero-mark" aria-hidden="true">جامعة بحري</div>
       </div>
 
       <div class="dashboard-shortcuts" id="dashboardShortcuts">
@@ -2131,7 +2131,7 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
           <form id="settingsForm">
             <div class="grid">
               <div class="field"><label>اسم المنصة</label><input id="settingPlatformName" maxlength="120" required value="حضوري"></div>
-              <div class="field"><label>الهوية المؤسسية الافتراضية</label><input id="settingDefaultUni" maxlength="140" value="غير محددة"></div>
+              <div class="field"><label>الجامعة</label><input id="settingDefaultUni" maxlength="140" value="جامعة بحري" readonly></div>
             </div>
             <div class="grid">
               <div class="field"><label>العام الدراسي</label><input id="settingAcademicYear" maxlength="40" placeholder="مثال: 2026 - 2027"></div>
@@ -2186,7 +2186,7 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
         <div class="welcome-letter-rule"><span>✦</span></div>
       </header>
       <div class="welcome-letter-body">
-        <p class="welcome-letter-greeting">إلى الطلاب، ورؤساء التخصصات، ومديري الجامعات؛</p>
+        <p class="welcome-letter-greeting">إلى طلاب جامعة بحري ورؤساء التخصصات والإدارة الجامعية؛</p>
         <p>يسعدنا أن نرحب بكم في <strong>حضوري</strong>؛ منصة رقمية تهدف إلى جمع الخدمات الأكاديمية الأساسية في مساحة واحدة سهلة الاستخدام، وتسهيل متابعة الحضور والغياب وحفظ السجلات بوضوح ودقة.</p>
         <p>نطمح إلى أن تكون لكل طالب هوية رقمية واضحة، وأن تتمكن الجهات المخوّلة من إدارة بياناتها ومتابعة المحاضرات وإصدار التقارير، مع احترام خصوصية كل جامعة واستقلال بياناتها.</p>
         <p>هذه المنصة مشروع يتطور بكم، وملاحظاتكم ومشاركتكم جزء مهم من رحلتها نحو خدمة الجامعات السودانية بصورة أفضل.</p>
@@ -4018,7 +4018,7 @@ async function afterLogin(passedUser = null) {
     const pendingStudent = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
     if ($('completeStudentName')) $('completeStudentName').value = pendingStudent?.full_name || user.displayName || '';
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
-    if ($('completeStudentUniversityName')) $('completeStudentUniversityName').value = pendingStudent?.university_name || '';
+    if ($('completeStudentUniversityName')) $('completeStudentUniversityName').value = INSTITUTIONAL_TITLE;
     if ($('completeStudentCollegeName')) $('completeStudentCollegeName').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
     if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
@@ -4953,7 +4953,7 @@ async function logout() {
   studentRecord = null;
   setRouteHash('');
   resetPortalsToLogin();
-  $('welcomeLine').textContent = 'منصة متابعة حضور الطلاب بسهولة ودقة';
+  $('welcomeLine').textContent = 'النظام الرقمي لإدارة الحضور والمتابعة الأكاديمية بجامعة بحري';
   notify('تم تسجيل الخروج.');
 }
 
@@ -7581,7 +7581,7 @@ async function loadSettings() {
 function applyPlatformSettingsToUI() {
   $('headerPlatformName').textContent = platformSettings.platform_name || 'حضوري';
   const rawDefaultUni = String(platformSettings.default_university_name || '').trim();
-  const displayInstitution = !rawDefaultUni || rawDefaultUni === 'جامعة بحري' ? INSTITUTIONAL_TITLE : rawDefaultUni;
+  const displayInstitution = INSTITUTIONAL_TITLE;
   const subParts = ['نظام الحضور والغياب', displayInstitution];
   if (platformSettings.academic_year) subParts.push(platformSettings.academic_year);
   $('headerSubtitle').textContent = subParts.join(' | ');
@@ -7625,7 +7625,7 @@ async function saveSettings(e) {
   if (!requireDb() || !roleIsAdmin()) return;
   const payload = {
     platform_name: ($('settingPlatformName').value.trim() || 'حضوري').slice(0, 120),
-    default_university_name: $('settingDefaultUni').value.trim().slice(0, 140),
+    default_university_name: INSTITUTIONAL_TITLE,
     academic_year: $('settingAcademicYear').value.trim().slice(0, 40),
     semester: $('settingSemester').value.trim().slice(0, 60),
     banner_notice: $('settingBannerNotice').value.trim().slice(0, 300),
