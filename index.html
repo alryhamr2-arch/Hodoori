@@ -2776,16 +2776,22 @@ function renderUniversityAdminHeads() {
 }
 
 async function reviewUniversityHeadRequest(id, status) {
-  if (!requireDb() || !functions || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const req = universityAdminCache.headRequests.find(r => r.id === id);
   if (!req || req.status !== 'pending' || isArchived(req) || req.user_id !== id ||
-      req.university_id !== profile.university_id) {
+      req.user_id === auth?.currentUser?.uid || req.university_id !== profile.university_id ||
+      !['approved', 'rejected'].includes(status)) {
     notify('الطلب غير صالح أو لا يتبع جامعتك.', 'error');
     return;
   }
   try {
-    const call = httpsCallable(functions, 'reviewHeadAppointmentByUniversity');
-    await call({ requestId: id, status: status === 'approved' ? 'university_approved' : 'rejected' });
+    await updateDoc(doc(db, 'head_requests', id), {
+      status: status === 'approved' ? 'university_approved' : 'rejected',
+      university_reviewed_by: auth.currentUser.uid,
+      university_reviewed_at: serverTimestamp(),
+      university_review_note: '',
+      updated_at: serverTimestamp()
+    });
     await loadUniversityAdminData();
     notify(status === 'approved'
       ? 'تم رفع التوصية إلى مدير النظام للاعتماد النهائي؛ لم تُمنح صلاحية الرئيس بعد.'
