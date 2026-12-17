@@ -968,6 +968,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Approved head assignments: only central admins can create or change these records,
+    // and each write must be atomic with the matching final approval and head profile.
+    match /head_assignments/{slotId} {
+      allow get, list: if isAdmin() || isHead();
+      allow create: if isAdmin() &&
+        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().uid is string && incoming().gender in ['male', 'female'] &&
+        incoming().is_active == true && incoming().approved_by == request.auth.uid &&
+        incoming().approved_at == request.time &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
+        existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.user_id == incoming().uid &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.university_id == incoming().university_id &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.specialization_id == incoming().specialization_id &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
+        existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
+        getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
+      allow update: if isAdmin() &&
+        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().uid is string && incoming().gender in ['male', 'female'] &&
+        incoming().is_active == true && incoming().approved_by == request.auth.uid &&
+        incoming().approved_at == request.time &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
+        (resource.data.is_active != true || resource.data.uid == incoming().uid) &&
+        existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.user_id == incoming().uid &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.university_id == incoming().university_id &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.specialization_id == incoming().specialization_id &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
+        existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
+        getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
+      allow delete: if false;
+    }
+
     // Major Head requests (PII isolated to applicant or admin)
     match /head_requests/{requestId} {
       allow get: if isValidId(requestId) && (
@@ -1011,6 +1049,21 @@ service cloud.firestore {
             (
               (incoming().status == 'rejected' &&
                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at'])) ||
+              (
+                existing().status == 'university_approved' &&
+                (!('is_archived' in existing()) || existing().is_archived != true) &&
+                incoming().status == 'approved' &&
+                incoming().final_approved_by == request.auth.uid &&
+                incoming().final_approved_at == request.time &&
+                existsAfter(/databases/$(database)/documents/profiles/$(existing().user_id)) &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.role == 'head' &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.university_id == existing().university_id &&
+                getAfter(/databases/$(database)/documents/profiles/$(existing().user_id)).data.specialization_id == existing().specialization_id &&
+                existsAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)) &&
+                getAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)).data.uid == existing().user_id &&
+                getAfter(/databases/$(database)/documents/head_assignments/$(existing().university_id + '__' + existing().specialization_id + '__' + existing().gender)).data.is_active == true &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'final_approved_by', 'final_approved_at', 'updated_at'])
+              ) ||
               (incoming().status == existing().status &&
                incoming().diff(existing()).affectedKeys().hasOnly(['is_archived', 'archived_at', 'archived_by', 'updated_at']))
             )
