@@ -994,14 +994,12 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
           <h2>بوابة مدير الجامعة</h2>
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
-        <div class="notice">
-          طلب إنشاء الحساب لا يمنح صلاحية الإدارة مباشرة. يراجع مدير المنصة الطلب، ويعتمد الجامعة والحساب قبل تفعيل لوحة الجامعة.
+        <div class="notice">هذه البوابة مخصصة للمسؤول المعتمد عن جامعة بحري. لا توجد طلبات تسجيل لجامعات أخرى.</div>
+        <div class="auth-tabs hidden" style="display:none;margin-bottom:14px">
+          <button class="auth-tab-btn" type="button" data-action="university-auth-tab" data-tab="request">طلب حساب مدير جامعة</button>
+          <button class="auth-tab-btn active" type="button" data-action="university-auth-tab" data-tab="login">دخول المسؤول المعتمد</button>
         </div>
-        <div class="auth-tabs" style="margin-bottom:14px">
-          <button class="auth-tab-btn active" type="button" data-action="university-auth-tab" data-tab="request">طلب حساب مدير جامعة</button>
-          <button class="auth-tab-btn" type="button" data-action="university-auth-tab" data-tab="login">دخول مدير معتمد</button>
-        </div>
-        <div id="universityAuthRequestPane">
+        <div id="universityAuthRequestPane" class="hidden" hidden>
           <form id="universityManagerRequestForm">
             <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required></div>
             <div class="field"><label>اسم الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" required placeholder="اكتب الاسم الرسمي للجامعة"></div>
@@ -1017,7 +1015,7 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
           <form id="universityAdminLoginForm">
             <div class="field"><label>البريد الإلكتروني</label><input id="universityAdminEmail" type="email" autocomplete="username" required placeholder="البريد المعتمد لدى إدارة المنصة"></div>
             <div class="field"><label>كلمة المرور</label><input id="universityAdminPassword" type="password" autocomplete="current-password" required></div>
-            <button class="btn full" type="submit">دخول بوابة مدير الجامعة</button>
+            <button class="btn full" type="submit">دخول إدارة جامعة بحري</button>
           </form>
         </div>
       </div>
@@ -8572,7 +8570,6 @@ function switchHeadAuthTab(tab) {
 }
 
 function showLoginMode(mode) {
-  if (mode === 'university') { notify('الموقع مخصص لجامعة بحري فقط.', 'warn'); goHomeGateway(); return; }
   if (!mode) {
     goHomeGateway();
     return;
