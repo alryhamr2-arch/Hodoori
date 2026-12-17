@@ -1001,16 +1001,39 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
       allow update: if isValidId(requestId) &&
-        isAdmin() &&
         isValidHeadRequest(incoming()) &&
         incoming().user_id == existing().user_id &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         (
-          (incoming().status == 'rejected' &&
-           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at'])) ||
-          (incoming().status == existing().status &&
-           incoming().diff(existing()).affectedKeys().hasOnly(['is_archived', 'archived_at', 'archived_by', 'updated_at']))
+          (
+            isAdmin() &&
+            (
+              (incoming().status == 'rejected' &&
+               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'updated_at'])) ||
+              (incoming().status == existing().status &&
+               incoming().diff(existing()).affectedKeys().hasOnly(['is_archived', 'archived_at', 'archived_by', 'updated_at']))
+            )
+          ) ||
+          (
+            isValidId(requestId) &&
+            isUniversityAdmin() &&
+            existing().user_id == requestId &&
+            existing().user_id != request.auth.uid &&
+            existing().status == 'pending' &&
+            existing().is_archived != true &&
+            existing().gender in ['male', 'female'] &&
+            existing().university_id == myProfile().university_id &&
+            incoming().status in ['university_approved', 'rejected'] &&
+            incoming().university_reviewed_by == request.auth.uid &&
+            incoming().university_reviewed_at == request.time &&
+            incoming().university_review_note is string &&
+            incoming().university_review_note.size() <= 240 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'university_reviewed_by', 'university_reviewed_at',
+              'university_review_note', 'updated_at'
+            ])
+          )
         );
       allow delete: if false;
     }
