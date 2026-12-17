@@ -135,25 +135,23 @@ service cloud.firestore {
     }
 
     function approvedManagerHeadRequest(uid, data) {
+      let requestPath = /databases/$(database)/documents/head_requests/$(uid);
+      let approvedRequest = getAfter(requestPath);
+      let manager = myProfile();
       return isUniversityAdmin() &&
-        existsAfter(/databases/$(database)/documents/head_requests/$(uid)) &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.status == 'approved' &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.user_id == uid &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.university_id == myProfile().university_id &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.specialization_id == data.specialization_id &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.major == data.major &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.email == data.email &&
-        getAfter(/databases/$(database)/documents/head_requests/$(uid)).data.full_name == data.full_name &&
+        existsAfter(requestPath) &&
+        approvedRequest.data.status == 'approved' &&
+        approvedRequest.data.user_id == uid &&
+        approvedRequest.data.university_id == manager.university_id &&
+        approvedRequest.data.specialization_id == data.specialization_id &&
+        approvedRequest.data.major == data.major &&
+        approvedRequest.data.email == data.email &&
+        approvedRequest.data.full_name == data.full_name &&
         data.role == 'head' &&
-        data.university_id == myProfile().university_id &&
+        data.university_id == manager.university_id &&
         data.is_active == true &&
         data.is_archived == false &&
-        data.is_primary_admin == false &&
-        exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
-        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == myProfile().university_id &&
-        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.name == data.major &&
-        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.is_archived == false;
+        data.is_primary_admin == false;
     }
 
     function headMajor() {
