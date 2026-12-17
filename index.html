@@ -6696,9 +6696,18 @@ function renderUniversityManagerRequests() {
 // Resolve duplicate legacy Bahri catalog entries without guessing.
 // Existing linked academic and user records identify the canonical university document.
 async function resolveCanonicalBahriUniversity() {
-  if (!universities.length) await loadUniversities();
-  const bahriRecords = universities.filter(isBahriUniversityRecord);
-  const active = bahriRecords.filter(isActiveRecord);
+  // Always read the live collection here; the dashboard cache may be empty or stale.
+  // Do not silently treat a failed collection read as an inactive university.
+  const universityDocs = await getAllDocsPaged('universities');
+  const bahriRecords = universityDocs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(isBahriUniversityRecord);
+  universities = bahriRecords;
+
+  // Firestore security rules require these exact values for a usable university.
+  const active = bahriRecords.filter(u =>
+    u.is_active === true && u.is_archived === false
+  );
   if (active.length === 1) return { university: active[0], reason: '' };
   if (!active.length) return { university: null, reason: 'inactive' };
 
