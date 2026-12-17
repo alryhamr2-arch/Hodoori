@@ -631,7 +631,12 @@ service cloud.firestore {
       allow get: if isValidId(uid) && (
         (isVerifiedUser() && request.auth.uid == uid) ||
         isAdmin() ||
-        (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id))
+        (isUniversityAdmin() && (
+          resource == null ||
+          resource.data.university_id == myProfile().university_id ||
+          (exists(/databases/$(database)/documents/head_requests/$(uid)) &&
+           get(/databases/$(database)/documents/head_requests/$(uid)).data.university_id == myProfile().university_id)
+        ))
       );
       allow list: if isAdmin() || universityTenantMatches(resource.data);
       allow create: if isValidId(uid) &&
@@ -974,7 +979,9 @@ service cloud.firestore {
     // Approved head assignments: only central admins can create or change these records,
     // and each write must be atomic with the matching final approval and head profile.
     match /head_assignments/{slotId} {
-      allow get, list: if isAdmin() || isHead();
+      allow get: if isAdmin() || isHead() ||
+        (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id));
+      allow list: if isAdmin() || isHead() || universityTenantMatches(resource.data);
       allow create: if (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
