@@ -1056,10 +1056,10 @@ th{background:#eaf3ee;color:#214e3e}
         <form id="loggedHeadRequestForm">
           <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required readonly></div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="loggedHeadUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
-            <div class="field"><label>الكلية</label><select id="loggedHeadCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-            <div class="field"><label>التخصص المطلوب</label><select id="loggedHeadMajor" required disabled><option value="">اختر الكلية أولاً</option></select></div>
-            <div class="field"><label>النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
+            <div class="field"><label for="loggedHeadUniName">الجامعة المسجلة في حسابك</label><input id="loggedHeadUniName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadCollegeName">الكلية المسجلة في حسابك</label><input id="loggedHeadCollegeName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadMajorName">تخصصك المسجل (طلب الرئاسة لهذا التخصص فقط)</label><input id="loggedHeadMajorName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadGender">النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
           </div>
           <button class="btn full" type="submit">إرسال طلب الرئاسة للمراجعة</button>
         </form>
@@ -4033,30 +4033,14 @@ async function loadStudentHeadRequestPanel(st) {
   const form = $('loggedHeadRequestForm');
   const statusBox = $('loggedHeadStatus');
   const badge = $('studentHeadRequestBadge');
-  if (!form || !statusBox) return;
-  if (!requireDb() || !auth?.currentUser) return;
+  if (!form || !statusBox || !requireDb() || !auth?.currentUser) return;
+
   $('loggedHeadName').value = st.full_name || auth.currentUser.displayName || '';
+  $('loggedHeadUniName').value = st.university_name || 'غير مسجلة';
+  $('loggedHeadCollegeName').value = st.college_name || 'غير مسجلة';
+  $('loggedHeadMajorName').value = st.major || 'غير مسجل';
+
   try {
-    await loadPublicAcademicCatalogs();
-    populateHeadRequestCatalogs();
-    const studentUniKey = normalizeAcademicName(st.university_name, 'university');
-    const studentCollegeKey = normalizeAcademicName(st.college_name, 'college');
-    const studentMajorKey = normalizeAcademicName(st.major, 'specialization');
-    const uniMatches = universities.filter(x => isActiveRecord(x) && academicNamesEquivalent(x.name, st.university_name, 'university'));
-    const uni = uniMatches.length === 1 ? uniMatches[0] : null;
-    if (uni && $('loggedHeadUni')) {
-      $('loggedHeadUni').value = uni.id;
-      $('loggedHeadUni').dispatchEvent(new Event('change'));
-      const collegeMatches = colleges.filter(x => isActiveRecord(x) && x.university_id === uni.id && academicNamesEquivalent(x.name, st.college_name, 'college'));
-      const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
-      if (college && $('loggedHeadCollege')) {
-        $('loggedHeadCollege').value = college.id;
-        $('loggedHeadCollege').dispatchEvent(new Event('change'));
-        const specMatches = specializations.filter(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && academicNamesEquivalent(x.name, st.major, 'specialization'));
-        const spec = specMatches.length === 1 ? specMatches[0] : null;
-        if (spec && $('loggedHeadMajor')) $('loggedHeadMajor').value = spec.id;
-      }
-    }
     const requestSnap = await getDoc(doc(db, 'head_requests', auth.currentUser.uid));
     if (requestSnap.exists()) {
       const req = requestSnap.data();
@@ -4091,7 +4075,6 @@ async function loadStudentHeadRequestPanel(st) {
     statusBox.textContent = 'تعذر تحميل حالة طلب الرئاسة حالياً. حدّث الصفحة وحاول مجدداً.';
   }
 }
-
 function renderStudentPortal(st) {
   studentRecord = st;
   profile = null;
@@ -4695,76 +4678,89 @@ async function headRequestSignup(e) {
 async function submitLoggedHeadRequest(e) {
   e.preventDefault();
   if (!requireDb()) return;
-  const user = auth.currentUser;
+  const user = auth?.currentUser;
   if (!user) return;
-  const fullName = $('loggedHeadName').value.trim().slice(0, 120);
-  const universityId = $('loggedHeadUni').value;
-  const collegeId = $('loggedHeadCollege').value;
-  const specializationId = $('loggedHeadMajor').value;
-  const selectedUniversity = universities.find(u => u.id === universityId && isActiveRecord(u));
-  const selectedCollege = colleges.find(c => c.id === collegeId && c.university_id === universityId && isActiveRecord(c));
-  const selectedSpecialization = specializations.find(sp => sp.id === specializationId && sp.university_id === universityId && sp.college_id === collegeId && isActiveRecord(sp));
-  const uniInput = selectedUniversity?.name || '';
-  const collegeName = selectedCollege?.name || '';
-  const major = selectedSpecialization?.name || '';
-  const gender = $('loggedHeadGender').value;
-  if (!['male', 'female'].includes(gender)) { notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error'); return; }
-  if (!fullName || !selectedUniversity || !selectedCollege || !selectedSpecialization) {
-    notify('اختر جامعة وكلية نشطتين وتخصصاً معتمداً تابعاً للكلية قبل إرسال الطلب.', 'error');
+
+  const gender = $('loggedHeadGender')?.value || '';
+  if (!['male', 'female'].includes(gender)) {
+    notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error');
     return;
   }
+
   try {
+    // Always read the authoritative student record; never trust editable form values.
     const studentSnap = await getDoc(doc(db, 'students', user.uid));
     if (!studentSnap.exists() || !isActiveRecord(studentSnap.data())) {
       notify('يجب أن يكون لديك سجل طالب نشط قبل طلب رئاسة التخصص.', 'warn');
       return;
     }
     const student = studentSnap.data();
-    const sameUniversity = academicNamesEquivalent(student.university_name, uniInput, 'university');
-    const sameCollege = academicNamesEquivalent(student.college_name, collegeName, 'college');
-    const sameMajor = academicNamesEquivalent(student.major, major, 'specialization');
-    if (!sameUniversity || !sameCollege || !sameMajor) {
-      notify('يجب اختيار الجامعة والكلية والتخصص المطابق لبيانات حسابك الطلابي. راجع الخيارات المحددة.', 'error');
+    const fullName = String(student.full_name || '').trim().slice(0, 120);
+    const universityName = String(student.university_name || '').trim();
+    const collegeName = String(student.college_name || '').trim();
+    const major = String(student.major || '').trim();
+
+    if (!fullName || !universityName || !collegeName || !major) {
+      notify('بيانات الجامعة أو الكلية أو التخصص غير مكتملة في حسابك. راجع إدارة المنصة لتصحيحها أولاً.', 'error');
       return;
     }
-  } catch (error) {
-    notify('تعذر التحقق من سجل الطالب: ' + friendlyError(error), 'error');
-    return;
-  }
-  const resolved = await resolveUniversityAndSpec(uniInput, major, universityId, specializationId);
-  if (!resolved.uniId || !resolved.specId) {
-    notify('تعذر مطابقة الجامعة والتخصص مع السجل الأكاديمي المعتمد. حدّث الصفحة وحاول مجدداً.', 'error');
-    return;
-  }
-  try {
-    await setDoc(doc(db, 'head_requests', user.uid), {
+
+    await loadPublicAcademicCatalogs();
+    const uniMatches = universities.filter(x => isActiveRecord(x) &&
+      academicNamesEquivalent(x.name, universityName, 'university'));
+    const university = uniMatches.length === 1 ? uniMatches[0] : null;
+
+    const collegeMatches = university
+      ? colleges.filter(x => isActiveRecord(x) && x.university_id === university.id &&
+          academicNamesEquivalent(x.name, collegeName, 'college'))
+      : [];
+    const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
+
+    const specializationMatches = university && college
+      ? specializations.filter(x => isActiveRecord(x) &&
+          x.university_id === university.id && x.college_id === college.id &&
+          academicNamesEquivalent(x.name, major, 'specialization'))
+      : [];
+    const specialization = specializationMatches.length === 1 ? specializationMatches[0] : null;
+
+    if (!university || !college || !specialization) {
+      notify('تعذر مطابقة بيانات جامعتك وكليتك وتخصصك مع السجل الأكاديمي المعتمد. لا يمكن إرسال الطلب قبل اعتماد هذه البيانات.', 'error');
+      return;
+    }
+
+    const requestRef = doc(db, 'head_requests', user.uid);
+    const existingRequest = await getDoc(requestRef);
+    if (existingRequest.exists()) {
+      notify('لديك طلب رئاسة تخصص مسجل بالفعل. راجع حالة الطلب الظاهرة في حسابك.', 'warn');
+      await loadStudentHeadRequestPanel(student);
+      return;
+    }
+
+    await setDoc(requestRef, {
       user_id: user.uid,
       full_name: fullName,
       email: String(user.email || '').slice(0, 150),
-      specialization_id: resolved.specId,
-      university_id: resolved.uniId,
-      university_name: resolved.uniName || uniInput,
-      college_id: collegeId,
-      college_name: collegeName,
-      major: resolved.major,
+      specialization_id: specialization.id,
+      university_id: university.id,
+      university_name: university.name,
+      college_id: college.id,
+      college_name: college.name,
+      major: specialization.name,
       gender,
       status: 'pending',
       is_archived: false,
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
+
     clearPendingRecord(PENDING_HEAD_KEY, user.uid);
     await afterLogin(user);
-    notify('تم إرسال طلب رئاسة التخصص وهو الآن قيد مراجعة مدير الجامعة المختص.', 'good');
+    notify('تم إرسال طلب رئاسة تخصصك المسجل وهو الآن قيد مراجعة مدير الجامعة المختص.', 'good');
   } catch (error) {
-    try {
-      handleFirestoreError(error, OperationType.CREATE, `head_requests/${user.uid}`);
-    } catch (err) {
-      notify('تعذر إرسال الطلب: ' + friendlyError(err), 'error');
-    }
+    console.error('Student head request submission failed:', error);
+    notify('تعذر إرسال الطلب: ' + friendlyError(error), 'error');
   }
 }
-
 async function checkEmailVerification() {
   const user = auth?.currentUser;
   if (!user) return;
