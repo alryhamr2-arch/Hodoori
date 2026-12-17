@@ -1008,7 +1008,16 @@ service cloud.firestore {
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
       allow list: if isAdmin();
-      allow create: if false;
+      allow create: if isValidId(requestId) &&
+        isVerifiedUser() &&
+        requestId == request.auth.uid &&
+        isValidUniversityManagerRequest(incoming()) &&
+        incoming().user_id == request.auth.uid &&
+        incoming().email.lower() == request.auth.token.email.lower() &&
+        incoming().status == 'pending' &&
+        incoming().is_archived == false &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
       allow update: if isValidId(requestId) &&
         isAdmin() &&
         isValidUniversityManagerRequest(incoming()) &&
