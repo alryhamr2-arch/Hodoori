@@ -5023,12 +5023,28 @@ async function submitLoggedHeadRequest(e) {
 
   try {
     // Always read the authoritative student record; never trust editable form values.
-    const studentSnap = await getDoc(doc(db, 'students', user.uid));
-    if (!studentSnap.exists() || !isActiveRecord(studentSnap.data())) {
-      notify('يجب أن يكون لديك سجل طالب نشط قبل طلب رئاسة التخصص.', 'warn');
+    let studentSnap = await getDoc(doc(db, 'students', user.uid));
+    let student = studentSnap.exists() ? studentSnap.data() : null;
+
+    // Older student records may use a document ID different from the Auth UID.
+    // Resolve the signed-in student's own record by user_id before rejecting the request.
+    if (!student) {
+      const studentQuery = query(
+        collection(db, 'students'),
+        where('user_id', '==', user.uid),
+        limit(1)
+      );
+      const studentMatches = await getDocs(studentQuery);
+      if (!studentMatches.empty) {
+        studentSnap = studentMatches.docs[0];
+        student = studentSnap.data();
+      }
+    }
+
+    if (!student || !isActiveRecord(student)) {
+      notify('لم نعثر على سجل طالب نشط مرتبط بهذا الحساب. سجّل الدخول بالحساب الذي سُجلت به بيانات الطالب أو تواصل مع الإدارة لربط السجل.', 'warn');
       return;
     }
-    const student = studentSnap.data();
     const fullName = String(student.full_name || '').trim().slice(0, 120);
     const universityName = String(student.university_name || '').trim();
     const collegeName = String(student.college_name || '').trim();
@@ -5040,9 +5056,22 @@ async function submitLoggedHeadRequest(e) {
     }
 
     await loadPublicAcademicCatalogs();
-    const uniMatches = universities.filter(x => isActiveRecord(x) &&
+    const activeUniversities = universities.filter(x => isActiveRecord(x));
+    const uniMatches = activeUniversities.filter(x =>
       academicNamesEquivalent(x.name, universityName, 'university'));
-    const university = uniMatches.length === 1 ? uniMatches[0] : null;
+    // Hodoori is currently restricted to Bahri. If an older student record uses
+    // the short university label while the catalog uses another spelling,
+    // resolve the sole active university rather than submitting an empty ID.
+    const university = uniMatches.length === 1
+      ? uniMatches[0]
+      : (student.university_id
+          ? activeUniversities.find(x => x.id === student.university_id) || null
+          : activeUniversities.length === 1 ? activeUniversities[0] : null);
+
+    if (!university?.id) {
+      notify('تعذر تحديد سجل جامعة بحري النشط. لم نرسل طلباً ناقص البيانات؛ راجع سجل الجامعة من لوحة المدير.', 'error');
+      return;
+    }
 
     const collegeMatches = university
       ? colleges.filter(x => isActiveRecord(x) && x.university_id === university.id &&
@@ -5071,9 +5100,9 @@ async function submitLoggedHeadRequest(e) {
       user_id: user.uid,
       full_name: fullName,
       email: String(user.email || '').slice(0, 150),
-      specialization_id: specialization?.id || '',
-      university_id: university?.id || student.university_id || '',
-      university_name: university?.name || universityName || INSTITUTIONAL_TITLE,
+      specialization_id: specialization?.id || student.specialization_id || '',
+      university_id: university.id,
+      university_name: university.name || universityName || INSTITUTIONAL_TITLE,
       college_id: college?.id || student.college_id || '',
       college_name: college?.name || collegeName,
       major: specialization?.name || major,
@@ -8853,11 +8882,24 @@ function switchHeadAuthTab(tab) {
 }
 
 function showLoginMode(mode) {
-  // Prevent an authenticated, already-registered student from seeing login or new-registration panels.
-  if (auth?.currentUser && authorizedPortal === 'student' && studentRecord) {
-    setRouteHash('student');
-    renderStudentPortal(studentRecord);
-    return;
+  // Any authenticated user must be resolved through afterLogin before a login/signup
+  // panel is shown. This prevents registered students from briefly landing on signup
+  // while their Firestore student record is still being restored.
+  if (auth?.currentUser) {
+    if (authorizedPortal === 'student' && studentRecord) {
+      setRouteHash('student');
+      renderStudentPortal(studentRecord);
+      return;
+    }
+    if (mode === 'student') {
+      hideAllLoggedViews();
+      setRouteHash('student');
+      afterLogin(auth.currentUser).catch(error => {
+        console.error('Student portal restore failed:', error);
+        notify('تعذر استعادة لوحة الطالب: ' + friendlyError(error), 'error');
+      });
+      return;
+    }
   }
   if (!mode) {
     goHomeGateway();
