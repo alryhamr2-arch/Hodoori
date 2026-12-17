@@ -1083,7 +1083,7 @@ service cloud.firestore {
             isUniversityAdmin() &&
             existing().user_id == requestId &&
             existing().user_id != request.auth.uid &&
-            existing().status == 'pending' &&
+            existing().status in ['pending', 'university_approved'] &&
             (!('is_archived' in existing()) || existing().is_archived != true) &&
             existing().gender in ['male', 'female'] &&
             existing().university_id == myProfile().university_id &&
