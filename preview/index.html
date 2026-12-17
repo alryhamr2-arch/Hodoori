@@ -476,6 +476,10 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
 }
 
 
+/* Bahri-only product scope: retire university onboarding while keeping Bahri admin login */
+#page-universities,[data-page="universities"],#universityManagerRequestsCard,
+#universityAuthRequestPane,[data-action="university-auth-tab"][data-tab="request"]{display:none!important}
+#uniFormWrap{display:none!important}
 /* Bahri University student extras */
 .bahri-emblem{width:170px;height:170px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .bahri-university-logo{display:block;width:100%;height:100%;object-fit:contain}
@@ -897,7 +901,7 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
         <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">▦</span><div><strong>هوية جامعية رقمية</strong><small>بطاقة طالب ورمز QR خاص لكل طالب.</small></div></div>
         <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">✓</span><div><strong>حضور أكثر دقة</strong><small>تسجيل سريع وتقليل التكرار والأخطاء.</small></div></div>
         <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">▤</span><div><strong>تقارير وسجلات</strong><small>متابعة الحضور والغياب بصورة منظمة.</small></div></div>
-        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">◇</span><div><strong>مساحات مستقلة</strong><small>لكل جامعة وطاقمها وطلابها صلاحيات محددة.</small></div></div>
+        <div class="home-benefit"><span class="home-benefit-icon" aria-hidden="true">◇</span><div><strong>إدارة أكاديمية موحدة</strong><small>لكليات جامعة بحري وتخصصاتها وطلابها بصلاحيات واضحة.</small></div></div>
       </section>
 
       <div class="welcome-bottom-bar">
@@ -2697,7 +2701,7 @@ function applyRole() {
   $('profileName').textContent = profile?.full_name || 'مدير النظام';
   $('profileAvatar').textContent = (profile?.full_name || '✓').trim().slice(0, 1);
   $('profileRole').textContent = protectedPrimary ? 'مدير النظام الرئيسي' : 'مدير النظام';
-  $('profileSubLabel').textContent = 'صلاحية الإدارة المركزية الكاملة';
+  $('profileSubLabel').textContent = 'إدارة النظام الجامعي لجامعة بحري';
   $('primaryAdminBadge').classList.toggle('hidden', !protectedPrimary);
   $('welcomeLine').textContent = 'أهلاً ' + (profile?.full_name || 'بك') + ' في بوابة مدير النظام';
   $('logoutTop').classList.remove('hidden');
@@ -3975,7 +3979,7 @@ async function afterLogin(passedUser = null) {
         return;
       }
       if (requestedRoute === 'university' || effectiveIntent === 'university_admin') {
-        showUnauthorizedAccess('لا يوجد طلب معتمد أو حساب مدير جامعة مرتبط بهذا الحساب. يمكنك تقديم طلب من بوابة مدير الجامعة.', false);
+        showUnauthorizedAccess('لا يوجد حساب مسؤول معتمد مرتبط بجامعة بحري لهذا الحساب. يرجى التواصل مع مدير النظام.', false);
         return;
       }
     }
