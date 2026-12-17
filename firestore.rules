@@ -1079,6 +1079,7 @@ service cloud.firestore {
         incoming().user_id == request.auth.uid &&
         incoming().status == 'pending' &&
         incoming().gender in ['male', 'female'] &&
+        isActiveUniversityRecord(incoming().university_id) &&
         incoming().college_id is string && incoming().college_id.size() >= 1 &&
         incoming().college_name is string && incoming().college_name.size() >= 1 &&
         exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
