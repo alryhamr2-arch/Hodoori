@@ -6728,7 +6728,7 @@ async function setStaffStatus(id, { toggleActive = false, archive = null }) {
 }
 
 // ==================== LECTURES ====================
-async function getBahriAdministrationSharedCourses() {
+async function ensureBahriAdministrationSharedCourses(existingLectures) {
   if (!roleIsHead() || !profile?.major) return [];
   const norm = value => String(value || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/[\u064B-\u065F]/g,'').replace(/\s+/g,' ');
   const isAdminCollege = value => norm(value).includes('علوم') && norm(value).includes('اداري');
@@ -6748,19 +6748,28 @@ async function getBahriAdministrationSharedCourses() {
   }
   if (!isAdminCollege(collegeName)) return [];
   const names = ['Statistics','financial accounting','computer science','قانون تجاري','سلوك تنظيمي','الإقتصاد','Administration in English','محاسبه البنوك'];
-  return names.map((title,index) => ({
-    id: 'bahri_admin_shared_course_' + (index + 1),
-    title,
-    lecture_date: '',
-    major: String(profile.major).trim(),
-    specialization_id: profile.specialization_id || '',
-    university_id: profile.university_id || '',
-    university_name: profile.university_name || 'جامعة بحري',
-    department: 'الكل',
-    is_active: true,
-    is_archived: false,
-    is_shared_course: true
-  }));
+  const existingTitles = new Set(existingLectures.filter(l => !isArchived(l)).map(l => String(l.title || '').trim().toLocaleLowerCase()));
+  const created = [];
+  for (const title of names) {
+    if (existingTitles.has(title.toLocaleLowerCase())) continue;
+    const ref = await addDoc(collection(db, 'lectures'), {
+      title,
+      lecture_date: new Date().toISOString().slice(0, 10),
+      specialization_id: profile.specialization_id || '',
+      major: String(profile.major).trim(),
+      department: 'الكل',
+      university_id: profile.university_id || '',
+      university_name: profile.university_name || 'جامعة بحري',
+      is_active: true,
+      is_archived: false,
+      created_by: profile.id,
+      created_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+    created.push({id: ref.id, title});
+    existingTitles.add(title.toLocaleLowerCase());
+  }
+  return created;
 }
 
 async function loadLectures() {
@@ -6779,9 +6788,11 @@ async function loadLectures() {
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
     if (roleIsHead()) {
-      const sharedCourses = await getBahriAdministrationSharedCourses();
-      const existingTitles = new Set(lectures.filter(l => !isArchived(l)).map(l => String(l.title || '').trim().toLocaleLowerCase()));
-      lectures = [...sharedCourses.filter(course => !existingTitles.has(course.title.toLocaleLowerCase())), ...lectures];
+      await ensureBahriAdministrationSharedCourses(lectures);
+      const refreshedDocs = await getAllDocsPaged('lectures', constraints);
+      lectures = refreshedDocs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
       renderHeadLectures();
       fillHeadLectureSelects();
       updateHeadDashboardStats();
