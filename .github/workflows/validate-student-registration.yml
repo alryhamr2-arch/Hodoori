@@ -73,7 +73,7 @@ jobs:
           html = open('index.html', encoding='utf-8').read()
           service_worker = open('sw.js', encoding='utf-8').read()
           checks = {
-              'service worker shell cache version is refreshed': "hodoori-shell-v31" in service_worker,
+              'service worker shell cache version is refreshed': "hodoori-shell-v32" in service_worker,
               'student list excludes inactive records': "mode === 'active' && !isActiveRecord(s)" in html,
               'head student list applies active, archived and all filters': "archiveMode === 'active' && archived" in html and "archiveMode === 'archived' && !archived" in html,
               'manual attendance excludes inactive students': "studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major" in html,
