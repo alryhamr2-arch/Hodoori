@@ -2890,19 +2890,27 @@ function applyUniversityAdminPortal() {
 async function loadUniversityAdminData() {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const universityId = String(profile.university_id);
+  const namedRead = async (name, task) => {
+    try {
+      return await task();
+    } catch (error) {
+      if (error && typeof error === 'object') error.universityAdminReadName = name;
+      throw error;
+    }
+  };
   try {
-    const uniSnap = await getDoc(doc(db, 'universities', universityId));
+    const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
     const [collegeDocs, specDocs, studentDocs, studentCount, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
-      getAllDocsPaged('colleges', [universityConstraint]),
-      getAllDocsPaged('specializations', [universityConstraint]),
-      getAllDocsPaged('students', [universityConstraint]),
-      getActiveCount('students', [universityConstraint]),
-      getActiveCount('lectures', [universityConstraint]),
-      getActiveCount('attendance', [universityConstraint]),
-      getAllDocsPaged('profiles', [universityConstraint]),
-      getAllDocsPaged('head_requests', [universityConstraint]),
-      getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))])
+      namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
+      namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
+      namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
+      namedRead('students count', () => getActiveCount('students', [universityConstraint])),
+      namedRead('lectures count', () => getActiveCount('lectures', [universityConstraint])),
+      namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
+      namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
+      namedRead('head_requests', () => getAllDocsPaged('head_requests', [universityConstraint])),
+      namedRead('academic_submissions', () => getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))]))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -2932,8 +2940,9 @@ async function loadUniversityAdminData() {
     $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
     $('uniAdminDataNotice').className = 'notice good';
   } catch (error) {
-    console.error('University admin scoped load failed:', error);
-    $('uniAdminDataNotice').textContent = 'تعذر تحميل بيانات الجامعة: ' + friendlyError(error) + '. تأكد من نشر قواعد Firestore المحدّثة ومن اتصال الإنترنت.';
+    console.error('University admin scoped load failed:', error?.universityAdminReadName || 'unknown operation', error);
+    const failedRead = error?.universityAdminReadName ? ' (العملية: ' + error.universityAdminReadName + ')' : '';
+    $('uniAdminDataNotice').textContent = 'تعذر تحميل بيانات الجامعة' + failedRead + ': ' + friendlyError(error) + '. تأكد من اتصال الإنترنت وصلاحيات هذه المجموعة.';
     $('uniAdminDataNotice').className = 'notice error';
   }
 }
