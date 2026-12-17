@@ -526,3 +526,107 @@ test('clients cannot directly create counterpart head attendance records', async
     status: 'present', recorded_at: serverTimestamp()
   }));
 });
+
+
+// University-manager head approval must atomically promote the student profile,
+// create the assignment slot, and approve the request under the deployed rules.
+test('university manager can atomically approve a head request and preserve legacy profile fields', async () => {
+  const managerUid = 'university_manager_a';
+  const candidateUid = 'head_candidate_a';
+  const createdAt = new Date('2026-01-01T00:00:00.000Z');
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'profiles/' + candidateUid), {
+      id: candidateUid,
+      full_name: 'مرشح رئيس التخصص',
+      email: 'candidate@example.test',
+      role: 'student',
+      roles: ['student'],
+      university_id: 'uni_a',
+      university_name: 'جامعة أ',
+      college_id: 'college_a',
+      college_name: 'كلية أ',
+      specialization_id: 'spec_a',
+      major: 'علوم الحاسوب',
+      gender: 'male',
+      is_active: true,
+      is_archived: false,
+      is_primary_admin: false,
+      created_at: createdAt,
+      updated_at: createdAt,
+      legacy_student_metadata: { source: 'older-registration-flow' }
+    });
+    await setDoc(doc(db, 'head_requests/' + candidateUid), {
+      user_id: candidateUid,
+      full_name: 'مرشح رئيس التخصص',
+      email: 'candidate@example.test',
+      university_id: 'uni_a',
+      university_name: 'جامعة أ',
+      college_id: 'college_a',
+      college_name: 'كلية أ',
+      specialization_id: 'spec_a',
+      major: 'علوم الحاسوب',
+      gender: 'male',
+      status: 'pending',
+      is_archived: false,
+      created_at: createdAt,
+      updated_at: createdAt
+    });
+  });
+
+  const db = env.authenticatedContext(managerUid, {
+    email: 'manager@example.test',
+    email_verified: true
+  }).firestore();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'profiles/' + candidateUid), {
+    id: candidateUid,
+    full_name: 'مرشح رئيس التخصص',
+    email: 'candidate@example.test',
+    role: 'head',
+    roles: ['head', 'student'],
+    university_id: 'uni_a',
+    university_name: 'جامعة أ',
+    college_id: 'college_a',
+    college_name: 'كلية أ',
+    specialization_id: 'spec_a',
+    major: 'علوم الحاسوب',
+    gender: 'male',
+    is_active: true,
+    is_archived: false,
+    is_primary_admin: false,
+    created_at: createdAt,
+    updated_at: stamp,
+    legacy_student_metadata: { source: 'older-registration-flow' }
+  });
+  batch.set(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    uid: candidateUid,
+    gender: 'male',
+    university_id: 'uni_a',
+    college_id: 'college_a',
+    specialization_id: 'spec_a',
+    is_active: true,
+    approved_by: managerUid,
+    approved_at: stamp
+  });
+  batch.update(doc(db, 'head_requests/' + candidateUid), {
+    status: 'approved',
+    university_reviewed_by: managerUid,
+    university_reviewed_at: stamp,
+    university_review_note: '',
+    approved_by: managerUid,
+    approved_at: stamp,
+    updated_at: stamp
+  });
+
+  await assertSucceeds(batch.commit());
+  const promoted = await getDoc(doc(db, 'profiles/' + candidateUid));
+  assert.equal(promoted.data().role, 'head');
+  assert.deepEqual(promoted.data().roles, ['head', 'student']);
+  assert.deepEqual(promoted.data().legacy_student_metadata, { source: 'older-registration-flow' });
+  const request = await getDoc(doc(db, 'head_requests/' + candidateUid));
+  assert.equal(request.data().status, 'approved');
+  const assignment = await getDoc(doc(db, 'head_assignments/uni_a__spec_a__male'));
+  assert.equal(assignment.data().uid, candidateUid);
+});
