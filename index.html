@@ -5053,11 +5053,8 @@ async function submitLoggedHeadRequest(e) {
       : [];
     const specialization = specializationMatches.length === 1 ? specializationMatches[0] : null;
 
-    if (!university || !college || !specialization) {
-      notify('تعذر مطابقة بيانات جامعتك وكليتك وتخصصك مع السجل الأكاديمي المعتمد. لا يمكن إرسال الطلب قبل اعتماد هذه البيانات.', 'error');
-      return;
-    }
-
+    // Allow the applicant to submit even when college/specialization have not
+    // yet been approved in the academic catalog. The request remains pending.
     const requestRef = doc(db, 'head_requests', user.uid);
     const existingRequest = await getDoc(requestRef);
     if (existingRequest.exists()) {
@@ -5070,12 +5067,12 @@ async function submitLoggedHeadRequest(e) {
       user_id: user.uid,
       full_name: fullName,
       email: String(user.email || '').slice(0, 150),
-      specialization_id: specialization.id,
-      university_id: university.id,
-      university_name: university.name,
-      college_id: college.id,
-      college_name: college.name,
-      major: specialization.name,
+      specialization_id: specialization?.id || '',
+      university_id: university?.id || student.university_id || '',
+      university_name: university?.name || universityName || INSTITUTIONAL_TITLE,
+      college_id: college?.id || student.college_id || '',
+      college_name: college?.name || collegeName,
+      major: specialization?.name || major,
       gender,
       status: 'pending',
       is_archived: false,
