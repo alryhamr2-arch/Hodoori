@@ -66,12 +66,12 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
   await db.doc("head_requests/male_head_request").set({
     user_id: maleHead.uid, full_name: "Male Head", email: maleHead.email,
-    university_id: "uni_a", university_name: "جامعة أ",
+    university_id: "uni_a", university_name: "جامعة بحري",
     college_id: "college_a", college_name: "كلية أ",
     specialization_id: "spec_a", major: "علوم الحاسوب",
     gender: "male", status: "pending", is_archived: false
   });
-  await db.doc("universities/uni_a").set({ is_active: true, is_archived: false });
+  await db.doc("universities/uni_a").set({ name: "جامعة بحري", is_active: true, is_archived: false });
   await db.doc("colleges/college_a").set({
     university_id: "uni_a", is_active: true, is_archived: false
   });
@@ -81,12 +81,12 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
   await db.doc(`students/${maleHead.uid}`).set({
     user_id: maleHead.uid, full_name: "Male Head", university_number: "1001",
-    university_name: "جامعة أ", college_name: "كلية أ", major: "علوم الحاسوب",
+    university_name: "جامعة بحري", college_name: "كلية أ", major: "علوم الحاسوب",
     gender: "male", gender_verified: false, is_active: true, is_archived: false
   });
   await db.doc("academic_submissions/" + maleHead.uid).set({
     user_id: maleHead.uid, student_id: maleHead.uid, full_name: "Male Head",
-    university_number: "1001", university_name: "جامعة أ", college_name: "كلية أ",
+    university_number: "1001", university_name: "جامعة بحري", college_name: "كلية أ",
     major: "علوم الحاسوب", batch: "2026", status: "reviewed"
   });
 
