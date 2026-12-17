@@ -20,8 +20,8 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
-    await setDoc(doc(db, 'universities/uni_a'), { name: 'جامعة أخرىحري', is_active: true, is_archived: false });
-    await setDoc(doc(db, 'universities/uni_b'), { name: 'جامعة أخرىحريخرى', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'universities/uni_a'), { name: 'جامعة بحري', is_active: true, is_archived: false });
+    await setDoc(doc(db, 'universities/uni_b'), { name: 'جامعة أخرى', is_active: true, is_archived: false });
     await setDoc(doc(db, 'colleges/college_a'), { university_id: 'uni_a', name: 'كلية أ', is_active: true, is_archived: false });
     await setDoc(doc(db, 'colleges/college_b'), { university_id: 'uni_b', name: 'كلية ب', is_active: true, is_archived: false });
     await setDoc(doc(db, 'specializations/spec_a'), { university_id: 'uni_a', college_id: 'college_a', name: 'علوم الحاسوب', is_active: true, is_archived: false });
@@ -31,7 +31,7 @@ beforeEach(async () => {
       specialization_id: 'spec_a', is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'profiles/university_manager_a'), {
-      role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة أخرىحري',
+      role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة بحري',
       is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'profiles/university_manager_b'), {
@@ -40,14 +40,14 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, 'students/assigned_a'), {
       user_id: 'student_a', full_name: 'Student A', university_number: '1001',
-      university_name: 'جامعة أخرىحري', college_name: 'كلية أ', major: 'علوم الحاسوب',
+      university_name: 'جامعة بحري', college_name: 'كلية أ', major: 'علوم الحاسوب',
       university_id: 'uni_a', specialization_id: 'spec_a', qr_token: 'qr_assigned_a',
       created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
       is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/assigned_b'), {
       user_id: 'student_b', full_name: 'Student B', university_number: '2001',
-      university_name: 'جامعة أخرىحريخرى', college_name: 'كلية ب', major: 'علوم الحاسوب',
+      university_name: 'جامعة أخرى', college_name: 'كلية ب', major: 'علوم الحاسوب',
       university_id: 'uni_b', specialization_id: 'spec_b', qr_token: 'qr_assigned_b',
       created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
       is_active: true, is_archived: false
@@ -209,7 +209,7 @@ test('admin-created student records must atomically create their canonical globa
   });
   batch.set(doc(db, 'students/admin_student_1'), {
     user_id: '', full_name: 'Student Example', university_number: '2026001',
-    major: 'علوم الحاسوب', university_id: 'uni_a', university_name: 'جامعة أخرىحري',
+    major: 'علوم الحاسوب', university_id: 'uni_a', university_name: 'جامعة بحري',
     college_id: 'college_a', college_name: 'كلية الحاسوب',
     specialization_id: 'spec_a', lock_id: 'sl_2026001',
     qr_token: 'qr_token_admin_student', is_active: true, is_archived: false,
@@ -244,7 +244,7 @@ test('global university-number lock prevents a second account registering the sa
     user_id: uid,
     full_name: 'Student Example',
     university_number: '2026001',
-    university_name: 'جامعة أخرىحريخرى',
+    university_name: 'جامعة أخرى',
     college_name: 'كلية أخرى',
     major: 'هندسة',
     batch: '2026',
@@ -377,9 +377,9 @@ test('admin can create a head profile with a matching active university and spec
     is_primary_admin: false,
     is_active: true,
     is_archived: false,
-    university_id: 'uni_b',
-    university_name: 'جامعة أخرى',
-    specialization_id: 'spec_b',
+    university_id: 'uni_a',
+    university_name: 'جامعة بحري',
+    specialization_id: 'spec_a',
     major: 'علوم الحاسوب',
     created_at: serverTimestamp(),
     updated_at: serverTimestamp()
@@ -467,7 +467,7 @@ test('head request requires an active college and a specialization belonging to 
   }).firestore();
   const valid = {
     user_id: 'head_applicant', full_name: 'Applicant Example', email: 'applicant@example.test',
-    university_id: 'uni_a', university_name: 'جامعة أخرىحري',
+    university_id: 'uni_a', university_name: 'جامعة بحري',
     college_id: 'college_a', college_name: 'كلية أ',
     specialization_id: 'spec_a', major: 'علوم الحاسوب', gender: 'male',
     status: 'pending', is_archived: false,
@@ -493,7 +493,7 @@ test('university manager cannot directly advance a head request to university_ap
     await setDoc(doc(context.firestore(), 'head_requests/head_applicant'), {
       user_id: 'head_applicant', full_name: 'Applicant Example',
       email: 'applicant@example.test', university_id: 'uni_a',
-      university_name: 'جامعة أخرىحري', college_id: 'college_a',
+      university_name: 'جامعة بحري', college_id: 'college_a',
       college_name: 'كلية أ', specialization_id: 'spec_a',
       major: 'علوم الحاسوب', gender: 'male', status: 'pending',
       is_archived: false, created_at: new Date(), updated_at: new Date()
@@ -520,7 +520,7 @@ test('university manager cannot directly create or activate a head profile', asy
     id: 'new_head', full_name: 'New Head', email: 'newhead@example.test',
     role: 'head', roles: ['head', 'student'], gender: 'male',
     is_primary_admin: false, is_active: true, is_archived: false,
-    university_id: 'uni_a', university_name: 'جامعة أخرىحري',
+    university_id: 'uni_a', university_name: 'جامعة بحري',
     college_id: 'college_a', college_name: 'كلية أ',
     specialization_id: 'spec_a', major: 'علوم الحاسوب',
     created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -556,7 +556,7 @@ test('university manager can approve a head request when the applicant profile d
       full_name: 'مرشح بدون ملف مسبق',
       email: 'candidate-new@example.test',
       university_id: 'uni_a',
-      university_name: 'جامعة أخرىحري',
+      university_name: 'جامعة بحري',
       college_id: 'college_a',
       college_name: 'كلية أ',
       specialization_id: 'spec_a',
@@ -584,7 +584,7 @@ test('university manager can approve a head request when the applicant profile d
     role: 'head',
     roles: ['head', 'student'],
     university_id: 'uni_a',
-    university_name: 'جامعة أخرىحري',
+    university_name: 'جامعة بحري',
     college_id: 'college_a',
     college_name: 'كلية أ',
     specialization_id: 'spec_a',
@@ -639,7 +639,7 @@ test('university manager can atomically approve a head request and preserve lega
       role: 'student',
       roles: ['student'],
       university_id: 'uni_a',
-      university_name: 'جامعة أخرىحري',
+      university_name: 'جامعة بحري',
       college_id: 'college_a',
       college_name: 'كلية أ',
       specialization_id: 'spec_a',
@@ -657,7 +657,7 @@ test('university manager can atomically approve a head request and preserve lega
       full_name: 'مرشح رئيس التخصص',
       email: 'candidate@example.test',
       university_id: 'uni_a',
-      university_name: 'جامعة أخرىحري',
+      university_name: 'جامعة بحري',
       college_id: 'college_a',
       college_name: 'كلية أ',
       specialization_id: 'spec_a',
@@ -683,7 +683,7 @@ test('university manager can atomically approve a head request and preserve lega
     role: 'head',
     roles: ['head', 'student'],
     university_id: 'uni_a',
-    university_name: 'جامعة أخرىحري',
+    university_name: 'جامعة بحري',
     college_id: 'college_a',
     college_name: 'كلية أ',
     specialization_id: 'spec_a',
