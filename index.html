@@ -4495,7 +4495,7 @@ async function loadExamScopeOptions() {
   if (!universitySelect || !collegeSelect) return;
   try {
     const [universityDocs, collegeDocs] = await Promise.all([
-      getActiveBahriUniversityDocs(),
+      getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]),
       getAllDocsPaged('colleges', [where('is_active', '==', true), where('is_archived', '==', false)])
     ]);
     examUniversities = universityDocs.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord);
@@ -5200,7 +5200,7 @@ async function logout() {
 async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
-    const docs = await getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]);
+    const docs = await getActiveBahriUniversityDocs();
     const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isBahriUniversityRecord(u) && !isArchived(u));
     const dl = $('universitiesDatalist');
     if (dl) {
