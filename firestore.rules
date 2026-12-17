@@ -950,6 +950,7 @@ service cloud.firestore {
     match /university_manager_requests/{requestId} {
       allow get: if isValidId(requestId) && (
         isAdmin() ||
+        (isUniversityAdmin() && resource != null && existing().university_id == myProfile().university_id) ||
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
       allow list: if isAdmin();
