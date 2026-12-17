@@ -1482,7 +1482,7 @@ th{background:#eaf3ee;color:#214e3e}
 
     <nav class="nav admin-nav no-print" id="mainNav">
       <button class="active" data-action="show-page" data-page="dashboard"><span>🏠</span>الرئيسية</button>
-      <button data-action="show-page" data-page="universities" data-admin-only="1"><span>🏛️</span>الجامعات</button>
+      
       <button data-action="show-page" data-page="colleges" data-admin-only="1"><span>🏢</span>الكليات</button>
       <button data-action="show-page" data-page="specializations" data-admin-only="1"><span>🏫</span>التخصصات</button>
       <button data-action="show-page" data-page="departments" data-admin-only="1"><span>🗂️</span>الأقسام</button>
@@ -1500,8 +1500,8 @@ th{background:#eaf3ee;color:#214e3e}
       <div class="dashboard-hero">
         <div class="dashboard-hero-copy">
           <span class="dashboard-kicker" id="dashboardKicker">لوحة المتابعة المركزية</span>
-          <h2 id="dashboardHeroTitle">إدارة الحضور والمنصة الجامعية</h2>
-          <p id="dashboardMessage">تابع الجامعات والتخصصات والأقسام والطلاب ورؤساء التخصصات وسجّل الحضور من مكان واحد.</p>
+          <h2 id="dashboardHeroTitle">إدارة الحضور – جامعة بحري</h2>
+          <p id="dashboardMessage">تابع كليات جامعة بحري وتخصصاتها وأقسامها وطلابها ورؤساء التخصصات وسجّل الحضور من مكان واحد.</p>
         </div>
         <div class="dashboard-hero-mark" aria-hidden="true">✓</div>
       </div>
@@ -1533,7 +1533,7 @@ th{background:#eaf3ee;color:#214e3e}
         </button>
       </div>
 
-      <div id="universityManagerRequestsCard" class="card hidden">
+      <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true" style="display:none">
         <div class="section-title"><h2>طلبات مديري الجامعات المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
         <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
       </div>
@@ -1565,7 +1565,7 @@ th{background:#eaf3ee;color:#214e3e}
     </section>
 
     <!-- 2. Universities (Admin only) -->
-    <section class="page hidden" id="page-universities">
+    <section class="page hidden" id="page-universities" style="display:none">
       <div class="card">
         <div class="section-title"><h2>طلبات مديري الجامعات</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
         <p class="hint">اعتماد الطلب هنا لا يمنح الصلاحية تلقائياً؛ بعد الموافقة عيّن الحساب مديراً للجامعة من إدارة الطاقم واربطه بالجامعة الصحيحة.</p>
@@ -2410,7 +2410,8 @@ function selectedUniFilter() {
 }
 
 function matchesGlobalUni(item) {
-  const uniId = selectedUniFilter();
+  const bahri = universities.find(isBahriUniversityRecord);
+  const uniId = bahri?.id || selectedUniFilter();
   if (!uniId) return true;
   // Keep student-entered records visible for census until an admin assigns a tenant ID.
   if (!item?.university_id) return true;
@@ -4032,7 +4033,7 @@ async function loadHeadPortalData() {
 
 function updateDashboardStats() {
   if (currentPortal !== 'admin') return;
-  const activeUnis = universities.filter(isActiveRecord);
+  const activeUnis = universities.filter(u => isBahriUniversityRecord(u) && isActiveRecord(u));
   const activeSpecs = specializations.filter(s => !isArchived(s) && matchesGlobalUni(s));
   const activeDepts = departments.filter(d => !isArchived(d) && matchesGlobalUni(d));
   const activeStudentCount = studentCount;
@@ -4460,6 +4461,8 @@ async function adminLogin(e) {
 
 async function universityManagerRequestSignup(e) {
   e.preventDefault();
+  notify('بوابة طلبات مديري الجامعات الأخرى غير متاحة؛ المنصة مخصصة لجامعة بحري فقط.', 'error');
+  return;
   if (!requireDb()) return;
   const fullName = $('uniManagerApplicantName').value.trim().slice(0, 120);
   const universityName = $('uniManagerApplicantUniversity').value.trim().slice(0, 140);
@@ -4942,7 +4945,7 @@ async function loadDepartmentsDatalist() {
 
 function populateUniversitySelects() {
   const activeUnis = universities.filter(isActiveRecord);
-  const allUnis = universities.filter(u => !isArchived(u));
+  const allUnis = universities.filter(u => isBahriUniversityRecord(u) && !isArchived(u));
   const formOpts = '<option value="">بدون تحديد جامعة</option>' +
     activeUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.code)})</option>`).join('');
   ['specUniId', 'editSpecUniId', 'deptUniId', 'editDeptUniId', 'studentUniId', 'editStudentUniId', 'lectureUniId', 'editLectureUniId', 'editStaffUniId']
@@ -5007,12 +5010,19 @@ function populateDepartmentAndMajorSelects() {
 }
 
 // ==================== UNIVERSITIES ====================
+function isBahriUniversityRecord(u) {
+  const name = String(u?.name || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ');
+  return name.includes('جامعة بحري') || name.includes('university of bahri') || name.includes('bahri university');
+}
+
 async function loadUniversities() {
   if (!db || !roleIsAdmin()) return;
   try {
     const docs = await getAllDocsPaged('universities');
+    // Keep legacy university records untouched; only Bahri is visible in the live app.
     universities = docs
       .map(d => ({ id: d.id, ...d.data() }))
+      .filter(isBahriUniversityRecord)
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
     populateUniversitySelects();
     populateCollegeUniversitySelects();
@@ -5065,6 +5075,8 @@ function renderUniversities() {
 
 async function addUniversity(e) {
   e.preventDefault();
+  notify('إضافة جامعات أخرى غير متاحة حالياً. المنصة مخصصة لجامعة بحري فقط.', 'warn');
+  return;
   if (!requireDb() || !roleIsAdmin()) return;
   const name = $('uniName').value.trim().slice(0, 140);
   const code = $('uniCode').value.trim().slice(0, 30) || ('UNI-' + Date.now().toString().slice(-10));
@@ -5347,7 +5359,7 @@ async function loadColleges() {
 
 function renderColleges() {
   const search = ($('collegeSearch')?.value || '').trim().toLowerCase();
-  const uniId = $('collegeUniFilter')?.value || '';
+  const uniId = universities.find(isBahriUniversityRecord)?.id || '';
   const mode = $('collegeArchiveFilter')?.value || 'active';
   const rows = colleges.filter(c => {
     if (mode === 'active' && isArchived(c)) return false;
@@ -5376,7 +5388,8 @@ function renderColleges() {
 async function addCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsAdmin()) return;
-  const uni = findUniversityById($('collegeUniversityId').value);
+  const bahri = universities.find(isBahriUniversityRecord);
+  const uni = bahri && findUniversityById(bahri.id);
   const name = $('collegeNameNew').value.trim().slice(0, 140);
   const code = $('collegeCodeNew').value.trim().slice(0, 30);
   const description = $('collegeDescriptionNew').value.trim().slice(0, 300);
@@ -8447,6 +8460,7 @@ function switchHeadAuthTab(tab) {
 }
 
 function showLoginMode(mode) {
+  if (mode === 'university') { notify('الموقع مخصص لجامعة بحري فقط.', 'warn'); goHomeGateway(); return; }
   if (!mode) {
     goHomeGateway();
     return;
