@@ -836,6 +836,7 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
 .dashboard-hero{border-radius:26px;background:linear-gradient(115deg,#073d32,#087b58 70%,#14966d);box-shadow:0 14px 34px rgba(5,72,50,.18)}.dashboard-hero-mark{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);border-radius:22px}
 .shortcut-card{border:1px solid #deebe4;border-radius:20px;background:#fff;box-shadow:0 7px 20px rgba(9,67,46,.05)}.shortcut-primary{background:linear-gradient(145deg,#087d5b,#07513f);color:#fff}.pill{border-radius:999px}.item{border-radius:17px;border-color:#e4eee8;background:#fff}
 @media(max-width:640px){.top{padding:17px 15px 21px;border-radius:0 0 26px 26px}.brand h1{font-size:22px}.logo.bahri-header-logo{width:56px;height:56px;border-radius:16px}.wrap{padding:16px 12px 36px}.welcome-panel{border-radius:25px}.welcome-copy{padding:25px 17px}.welcome-emblem.bahri-emblem{width:94px;height:94px;border-radius:23px}.welcome-copy h2{font-size:29px}.welcome-copy>p{font-size:15px}.welcome-role{min-height:76px;padding:12px}.dashboard-hero{padding:20px!important}.card{border-radius:20px;padding:16px}}
+.uni-context-select,#collegeUniFilter,#specUniFilter,#deptUniFilter{display:none!important}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -4959,7 +4960,7 @@ async function loadUniversitiesDatalist() {
   if (!db) return;
   try {
     const docs = await getAllDocsPaged('universities', [where('is_active', '==', true), where('is_archived', '==', false)]);
-    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(u => !isArchived(u));
+    const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(u => isBahriUniversityRecord(u) && !isArchived(u));
     const dl = $('universitiesDatalist');
     if (dl) {
       dl.innerHTML = [...new Set(list.map(u => u.name).filter(Boolean))]
