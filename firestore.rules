@@ -201,11 +201,6 @@ service cloud.firestore {
 
     function isValidProfile(data, uid) {
       return data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
-        data.keys().hasOnly([
-          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
-          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
-          'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
-        ]) &&
         isValidId(data.id) &&
         data.id == uid &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
@@ -642,6 +637,11 @@ service cloud.firestore {
       );
       allow list: if isAdmin() || universityTenantMatches(resource.data);
       allow create: if isValidId(uid) &&
+        incoming().keys().hasOnly([
+          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+          'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
+        ]) &&
         isValidProfile(incoming(), uid) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
@@ -650,7 +650,11 @@ service cloud.firestore {
           approvedManagerHeadRequest(uid, incoming())
         );
       allow update: if isValidId(uid) &&
-        (isAdmin() || approvedManagerHeadRequest(uid, incoming())) &&
+        ((isAdmin() && incoming().keys().hasOnly([
+          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+          'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
+        ])) || approvedManagerHeadRequest(uid, incoming())) &&
         isValidProfile(incoming(), uid) &&
         incoming().id == existing().id &&
         incoming().created_at == existing().created_at &&
