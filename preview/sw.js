@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hodoori-preview-shell-v28';
+const CACHE_NAME = 'hodoori-preview-shell-v29';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html', './firebase-applet-config.json'];
 
 self.addEventListener('install', event => {
