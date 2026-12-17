@@ -6553,11 +6553,11 @@ async function reviewAcademicSubmission(id, status) {
         const collegeRef = doc(collection(db, 'colleges'));
         await setDoc(collegeRef, {
           university_id: university.id, university_name: university.name,
-          name: String(row.college_name || '').trim().replace(/\\s+/g, ' ').slice(0, 140),
+          name: String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140),
           is_active: true, is_archived: false,
           created_by: auth.currentUser.uid, created_at: now, updated_at: now
         });
-        college = { id: collegeRef.id, university_id: university.id, university_name: university.name, name: String(row.college_name || '').trim().replace(/\\s+/g, ' ').slice(0, 140), is_active: true, is_archived: false };
+        college = { id: collegeRef.id, university_id: university.id, university_name: university.name, name: String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140), is_active: true, is_archived: false };
         colleges.push(college);
       }
       const specMatches = specializations.filter(sp => isActiveRecord(sp) &&
@@ -6567,7 +6567,7 @@ async function reviewAcademicSubmission(id, status) {
       let specialization = specMatches[0] || null;
       if (!specialization) {
         const specRef = doc(collection(db, 'specializations'));
-        const specName = String(row.major || '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+        const specName = String(row.major || '').trim().replace(/\s+/g, ' ').slice(0, 120);
         await setDoc(specRef, {
           name: specName, college_id: college.id, college_name: college.name,
           university_id: university.id, university_name: university.name,
