@@ -98,14 +98,14 @@ function studentDb() {
   }).firestore();
 }
 
-test('student can register with typed university, college, specialization and batch without pre-created catalog entries', async () => {
+test('student can register at Bahri University with typed college, specialization and batch without pre-created catalog entries', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
   const student = {
     user_id: uid,
     full_name: 'Student Example',
     university_number: '2026001',
-    university_name: 'جامعة المثال',
+    university_name: 'جامعة بحري',
     college_name: 'كلية الحاسوب',
     major: 'علوم الحاسوب',
     batch: '2026',
@@ -127,6 +127,25 @@ test('student can register with typed university, college, specialization and ba
   });
   batch.set(doc(db, 'students/' + uid), student);
   await assertSucceeds(batch.commit());
+});
+
+test('student cannot self-register under a university other than Bahri', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2026002'), {
+    user_id: uid, university_number: '2026002',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Example', university_number: '2026002',
+    university_name: 'جامعة أخرى', college_name: 'كلية الحاسوب',
+    major: 'علوم الحاسوب', batch: '2026',
+    qr_token: 'qr_token_other_university', lock_id: 'sl_2026002',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertFails(batch.commit());
 });
 
 test('student cannot self-verify gender in their registration or academic submission', async () => {
