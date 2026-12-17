@@ -1296,9 +1296,7 @@ th{background:#eaf3ee;color:#214e3e}
 
       <section id="headAdminSciencesCoursesCard" class="card hidden">
         <div class="section-title"><h2>مقررات كلية العلوم الإدارية</h2><span class="pill">جامعة بحري</span></div>
-        <div class="course-batch-group"><h3>دفعة 2023</h3><p class="hint">المقررات المخصصة لطلاب دفعة 2023.</p><div id="headAdminSciencesCourses2023" class="course-grid"></div></div>
-        <div class="divider"></div>
-        <div class="course-batch-group"><h3>دفعة 2024</h3><p class="hint">المستوى الثاني – السمستر الأول.</p><div id="headAdminSciencesCourses2024" class="course-grid"></div></div>
+        <div class="course-batch-group"><h3>دفعتا 2023 و2024 – مجموعة واحدة</h3><p class="hint">نفس القاعات والتخصصات والمحاضرات للدفعتين.</p><div id="headAdminSciencesCourses2023" class="course-grid"></div></div>
       </section>
 
       <div class="card">
@@ -4062,7 +4060,6 @@ async function renderHeadAdminSciencesCourses() {
     ).join('');
   };
   render('headAdminSciencesCourses2023');
-  render('headAdminSciencesCourses2024');
 }
 
 async function loadHeadPortalData() {
@@ -6731,6 +6728,41 @@ async function setStaffStatus(id, { toggleActive = false, archive = null }) {
 }
 
 // ==================== LECTURES ====================
+async function getBahriAdministrationSharedCourses() {
+  if (!roleIsHead() || !profile?.major) return [];
+  const norm = value => String(value || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/[\u064B-\u065F]/g,'').replace(/\s+/g,' ');
+  const isAdminCollege = value => norm(value).includes('علوم') && norm(value).includes('اداري');
+  let collegeName = profile.college_name || profile.college || profile.faculty_name || '';
+  if (!isAdminCollege(collegeName)) {
+    try {
+      const docs = await getAllDocsPaged('students', [
+        where('university_id', '==', profile.university_id),
+        where('specialization_id', '==', profile.specialization_id),
+        where('major', '==', profile.major)
+      ]);
+      const found = docs.map(d => d.data()).find(st => isAdminCollege(st.college_name || st.college || st.faculty_name));
+      collegeName = found?.college_name || found?.college || found?.faculty_name || '';
+    } catch (error) {
+      console.warn('تعذر التحقق من كلية العلوم الإدارية:', error);
+    }
+  }
+  if (!isAdminCollege(collegeName)) return [];
+  const names = ['Statistics','financial accounting','computer science','قانون تجاري','سلوك تنظيمي','الإقتصاد','Administration in English','محاسبه البنوك'];
+  return names.map((title,index) => ({
+    id: 'bahri_admin_shared_course_' + (index + 1),
+    title,
+    lecture_date: '',
+    major: String(profile.major).trim(),
+    specialization_id: profile.specialization_id || '',
+    university_id: profile.university_id || '',
+    university_name: profile.university_name || 'جامعة بحري',
+    department: 'الكل',
+    is_active: true,
+    is_archived: false,
+    is_shared_course: true
+  }));
+}
+
 async function loadLectures() {
   if (!db || !profile) return;
   await loadExams();
@@ -6747,6 +6779,9 @@ async function loadLectures() {
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')));
     if (roleIsHead()) {
+      const sharedCourses = await getBahriAdministrationSharedCourses();
+      const existingTitles = new Set(lectures.filter(l => !isArchived(l)).map(l => String(l.title || '').trim().toLocaleLowerCase()));
+      lectures = [...sharedCourses.filter(course => !existingTitles.has(course.title.toLocaleLowerCase())), ...lectures];
       renderHeadLectures();
       fillHeadLectureSelects();
       updateHeadDashboardStats();
