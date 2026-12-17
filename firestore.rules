@@ -610,7 +610,8 @@ service cloud.firestore {
         incoming().university_id is string &&
         isValidId(incoming().university_id) &&
         exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        isBahriUniversity(get(/databases/$(database)/documents/universities/$(incoming().university_id)).data) &&
+           get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
         get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
         incoming().university_name is string &&
         incoming().university_name.size() >= 1 &&
@@ -825,7 +826,7 @@ service cloud.firestore {
            !('university_id' in incoming()) &&
            !('college_id' in incoming()) &&
            !('specialization_id' in incoming()) &&
-           incoming().university_name is string && incoming().university_name.size() >= 2 &&
+           incoming().university_name == 'جامعة بحري' &&
            incoming().college_name is string && incoming().college_name.size() >= 2 &&
            incoming().batch is string && incoming().batch.size() >= 1 &&
            !('gender' in incoming()) &&
