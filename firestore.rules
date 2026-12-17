@@ -75,9 +75,18 @@ service cloud.firestore {
       );
     }
 
+    function isBahriUniversity(data) {
+      return data.name is string && (
+        data.name.lower() == 'جامعة بحري' ||
+        data.name.lower() == 'university of bahri' ||
+        data.name.lower() == 'bahri university'
+      );
+    }
+
     function isActiveUniversityRecord(universityId) {
       let university = get(/databases/$(database)/documents/universities/$(universityId));
-      return university.data.is_active == true &&
+      return isBahriUniversity(university.data) &&
+        university.data.is_active == true &&
         university.data.is_archived == false;
     }
 
@@ -120,6 +129,7 @@ service cloud.firestore {
         myProfile().university_id is string &&
         myProfile().university_id.size() >= 1 &&
         exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
+        isBahriUniversity(get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data) &&
         get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
         get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false;
     }
@@ -559,18 +569,21 @@ service cloud.firestore {
       allow get: if isSignedIn();
     }
 
-    // Universities (multi-university central management)
+    // Bahri University is the only active tenant in the current product.
+    // Historical university documents are retained but are not exposed to non-admin users.
     match /universities/{uniId} {
-      allow get: if isValidId(uniId) && (isAdmin() || (isUniversityAdmin() && uniId == myProfile().university_id) || (resource.data.is_active == true && resource.data.is_archived == false));
-      allow list: if isAdmin() || (resource.data.is_active == true && resource.data.is_archived == false);
-      allow create: if isValidId(uniId) &&
-        isAdmin() &&
-        isValidUniversity(incoming()) &&
-        incoming().created_by == request.auth.uid &&
-        incoming().created_at == request.time &&
-        incoming().updated_at == request.time;
+      allow get: if isValidId(uniId) && (
+        isAdmin() ||
+        (isUniversityAdmin() && uniId == myProfile().university_id) ||
+        (isBahriUniversity(resource.data) && resource.data.is_active == true && resource.data.is_archived == false)
+      );
+      allow list: if isAdmin() ||
+        (isBahriUniversity(resource.data) && resource.data.is_active == true && resource.data.is_archived == false);
+      allow create: if false;
       allow update: if isValidId(uniId) &&
         isAdmin() &&
+        isBahriUniversity(existing()) &&
+        isBahriUniversity(incoming()) &&
         isValidUniversity(incoming()) &&
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
@@ -994,6 +1007,9 @@ service cloud.firestore {
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
       allow list: if isAdmin();
+      allow create: if false;
+      /* Legacy requests remain readable/reviewable by administrators, but new
+         university-manager applications are disabled for the Bahri-only product.
       allow create: if isValidId(requestId) &&
         isVerifiedUser() &&
         requestId == request.auth.uid &&
@@ -1003,7 +1019,7 @@ service cloud.firestore {
         incoming().status == 'pending' &&
         (!('is_archived' in incoming()) || incoming().is_archived == false) &&
         incoming().created_at == request.time &&
-        incoming().updated_at == request.time;
+        incoming().updated_at == request.time; */
       allow update: if isValidId(requestId) &&
         isAdmin() &&
         isValidUniversityManagerRequest(incoming()) &&
