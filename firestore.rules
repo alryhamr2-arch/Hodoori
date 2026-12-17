@@ -138,8 +138,10 @@ service cloud.firestore {
       let requestPath = /databases/$(database)/documents/head_requests/$(uid);
       let approvedRequest = getAfter(requestPath);
       let manager = myProfile();
-      let college = get(/databases/$(database)/documents/colleges/$(data.college_id));
-      let specialization = get(/databases/$(database)/documents/specializations/$(data.specialization_id));
+      let collegePath = /databases/$(database)/documents/colleges/$(data.college_id);
+      let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
+      let college = get(collegePath);
+      let specialization = get(specializationPath);
       return isUniversityAdmin() &&
         existsAfter(requestPath) &&
         approvedRequest.data.status == 'approved' &&
@@ -163,12 +165,12 @@ service cloud.firestore {
         data.is_active == true &&
         data.is_archived == false &&
         data.is_primary_admin == false &&
-        college.exists() &&
+        exists(collegePath) &&
         college.data.university_id == manager.university_id &&
         college.data.name == data.college_name &&
         college.data.is_active == true &&
         college.data.is_archived == false &&
-        specialization.exists() &&
+        exists(specializationPath) &&
         specialization.data.university_id == manager.university_id &&
         specialization.data.college_id == data.college_id &&
         specialization.data.name == data.major &&
