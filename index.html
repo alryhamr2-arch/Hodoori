@@ -3296,8 +3296,11 @@ function normalizeAcademicName(value, kind = '') {
   if (kind === 'college') name = name.replace(/^(?:ال)?كليه\s+/, '');
   // Gender labels describe the student group, not the academic identity.
   const genderLabels = new Set(['طلاب', 'الطلاب', 'طالبات', 'الطالبات', 'بنين', 'بنات', 'ذكور', 'الذكور', 'اناث', 'الاناث']);
-  name = name.split(' ').filter(token => !genderLabels.has(token)).join(' ');
-  return name.replace(/^ال(?=\S)/, '').replace(/\s+/g, ' ').trim();
+  name = name.split(' ')
+    .filter(token => !genderLabels.has(token))
+    .map(token => token.startsWith('ال') && token.length > 2 ? token.slice(2) : token)
+    .join(' ');
+  return name.replace(/\s+/g, ' ').trim();
 }
 
 async function resolveUniversityAndSpec(uniNameInput, majorInput, universityIdInput = '', specializationIdInput = '') {
