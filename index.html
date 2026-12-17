@@ -927,7 +927,6 @@ th{background:#eaf3ee;color:#214e3e}
         </div>
         <div class="auth-tabs" id="headAuthTabs">
           <button type="button" class="auth-tab-btn active" data-action="head-auth-tab" data-tab="login">دخول رئيس التخصص</button>
-          <button type="button" class="auth-tab-btn" data-action="head-auth-tab" data-tab="request" id="headRequestTabBtn">طلب رئاسة تخصص</button>
         </div>
         <div id="headAuthLoginPane">
           <p class="hint">سجّل الدخول بحسابك المعتمد لفتح لوحة تخصصك على جهازك المرتبط فقط.</p>
@@ -937,25 +936,6 @@ th{background:#eaf3ee;color:#214e3e}
             <div class="field"><label>كلمة المرور</label><input id="headLoginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور"></div>
             <button class="btn full" type="submit">دخول بوابة رئيس التخصص</button>
           </form>
-        </div>
-        <div id="headAuthRequestPane" class="hidden">
-          <div id="headSelfRequestWrap">
-            <p class="hint">حدد الجامعة والتخصص المطلوب لإرسال طلبك إلى مدير النظام للاعتماد.</p>
-            <form id="headRequestForm">
-              <div class="field"><label>الاسم الكامل</label><input id="headApplicantName" maxlength="120" required></div>
-              <div class="field"><label>النوع</label><select id="headApplicantGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
-              <div class="grid">
-                <div class="field"><label>الجامعة</label><select id="headApplicantUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
-                <div class="field"><label>الكلية</label><select id="headApplicantCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-                <div class="field"><label>التخصص المطلوب</label><select id="headApplicantMajor" required disabled><option value="">اختر الكلية أولاً</option></select></div>
-              </div>
-              <div class="field"><label>البريد الإلكتروني</label><input id="headApplicantEmail" type="email" maxlength="150" required></div>
-              <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="headApplicantPassword" type="password" minlength="6" required></div>
-              <button class="btn secondary full" type="submit">إرسال طلب رئاسة التخصص</button>
-            </form>
-            <p class="hint">يمر الطلب بمراجعة مدير الجامعة أولاً ثم الاعتماد النهائي من مدير النظام قبل تفعيل صلاحيات رئيس التخصص.</p>
-          </div>
-          <div id="headRequestDisabledNotice" class="notice error hidden">تقديم طلبات رئاسة التخصص متوقف مؤقتاً من إعدادات المنصة.</div>
         </div>
       </div>
 
@@ -1067,6 +1047,24 @@ th{background:#eaf3ee;color:#214e3e}
           <p class="hint">اعرض هذا الرمز للمخول بتسجيل الحضور في تخصصك.</p>
         </div>
       </div>
+      <section id="studentHeadRequestCard" class="card">
+        <div class="section-title">
+          <h2>طلب رئاسة التخصص</h2>
+          <span class="pill neutral" id="studentHeadRequestBadge">تقديم طلب</span>
+        </div>
+        <p class="hint">قدّم طلبك من حسابك الطلابي الحالي. سيُربط الطلب تلقائياً بملفك ورقمك الجامعي، ولن تحتاج إلى إنشاء حساب جديد.</p>
+        <form id="loggedHeadRequestForm">
+          <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required readonly></div>
+          <div class="grid">
+            <div class="field"><label>الجامعة</label><select id="loggedHeadUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+            <div class="field"><label>الكلية</label><select id="loggedHeadCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
+            <div class="field"><label>التخصص المطلوب</label><select id="loggedHeadMajor" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+            <div class="field"><label>النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
+          </div>
+          <button class="btn full" type="submit">إرسال طلب الرئاسة للمراجعة</button>
+        </form>
+        <div id="loggedHeadStatus" class="notice hidden"></div>
+      </section>
       <section id="studentExamsCard" class="card">
         <div class="section-title"><h2>مواعيد امتحانات كليتك</h2><span class="pill">حسب الجامعة والكلية</span></div>
         <p class="hint">تظهر هنا المواعيد المعلنة لجامعتك وكليتك فقط، مع عدّ تنازلي يتحدث تلقائياً.</p>
@@ -1091,21 +1089,11 @@ th{background:#eaf3ee;color:#214e3e}
   <template id="tpl-head-applicant-portal">
     <section id="headApplicantPortal" class="card">
       <div class="section-title">
-        <h2>طلب رئاسة تخصص</h2>
-        <span class="pill warn" id="headApplicantBadge">بانتظار الاعتماد</span>
+        <h2>حالة طلب رئاسة التخصص</h2>
+        <span class="pill warn" id="headApplicantBadge">قيد المراجعة</span>
       </div>
-      <p class="hint">حسابك مسجل، ولا يملك أي صلاحيات لرئاسة التخصص أو لوحة الإدارة إلا بعد مراجعة وموافقة مدير النظام.</p>
-      <form id="loggedHeadRequestForm">
-        <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required></div>
-        <div class="grid">
-          <div class="field"><label>الجامعة</label><select id="loggedHeadUni" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
-          <div class="field"><label>الكلية</label><select id="loggedHeadCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
-          <div class="field"><label>التخصص المطلوب</label><select id="loggedHeadMajor" required disabled><option value="">اختر الكلية أولاً</option></select></div>
-          <div class="field"><label>النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
-        </div>
-        <button class="btn full" type="submit">إرسال الطلب للمراجعة</button>
-      </form>
-      <div id="loggedHeadStatus" class="notice hidden"></div>
+      <p class="hint">تقديم طلبات رئاسة التخصص متاح من داخل بوابة الطالب فقط، لضمان ارتباط الطلب بملف الطالب النشط.</p>
+      <div id="headApplicantStatus" class="notice warn">إذا كنت طالباً نشطاً، سجّل الدخول إلى بوابة الطالب لتقديم الطلب.</div>
       <button class="btn light full" data-action="logout" style="margin-top:10px">خروج</button>
     </section>
   </template>
@@ -3906,6 +3894,63 @@ function updateDashboardStats() {
   if ($('statAttendance')) $('statAttendance').textContent = String(activeAttCount);
 }
 
+async function loadStudentHeadRequestPanel(st) {
+  const form = $('loggedHeadRequestForm');
+  const statusBox = $('loggedHeadStatus');
+  const badge = $('studentHeadRequestBadge');
+  if (!form || !statusBox) return;
+  if (!requireDb() || !auth?.currentUser) return;
+  $('loggedHeadName').value = st.full_name || auth.currentUser.displayName || '';
+  try {
+    await loadPublicAcademicCatalogs();
+    populateHeadRequestCatalogs();
+    const uni = universities.find(x => isActiveRecord(x) && x.name === st.university_name);
+    if (uni && $('loggedHeadUni')) {
+      $('loggedHeadUni').value = uni.id;
+      $('loggedHeadUni').dispatchEvent(new Event('change'));
+      const college = colleges.find(x => isActiveRecord(x) && x.university_id === uni.id && x.name === st.college_name);
+      if (college && $('loggedHeadCollege')) {
+        $('loggedHeadCollege').value = college.id;
+        $('loggedHeadCollege').dispatchEvent(new Event('change'));
+        const spec = specializations.find(x => isActiveRecord(x) && x.university_id === uni.id && x.college_id === college.id && x.name === st.major);
+        if (spec && $('loggedHeadMajor')) $('loggedHeadMajor').value = spec.id;
+      }
+    }
+    const requestSnap = await getDoc(doc(db, 'head_requests', auth.currentUser.uid));
+    if (requestSnap.exists()) {
+      const req = requestSnap.data();
+      form.classList.add('hidden');
+      statusBox.classList.remove('hidden');
+      if (req.status === 'pending') {
+        statusBox.className = 'notice warn';
+        statusBox.textContent = 'طلب رئاسة تخصصك قيد المراجعة. ستظهر صلاحيات الرئاسة بعد اكتمال الموافقات المطلوبة.';
+        if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
+      } else if (req.status === 'university_approved') {
+        statusBox.className = 'notice warn';
+        statusBox.textContent = 'وافقت الجامعة على طلبك، والطلب بانتظار الاعتماد النهائي من مدير النظام.';
+        if (badge) { badge.textContent = 'بانتظار الاعتماد النهائي'; badge.className = 'pill warn'; }
+      } else if (req.status === 'approved') {
+        statusBox.className = 'notice good';
+        statusBox.textContent = 'تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك وفتح بوابة رئيس التخصص.';
+        if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
+      } else {
+        statusBox.className = 'notice error';
+        statusBox.textContent = 'تم رفض الطلب. يمكنك مراجعة إدارة الجامعة لمعرفة التفاصيل.';
+        if (badge) { badge.textContent = 'مرفوض'; badge.className = 'pill danger'; }
+      }
+    } else {
+      form.classList.remove('hidden');
+      statusBox.classList.add('hidden');
+      if (badge) { badge.textContent = 'تقديم طلب'; badge.className = 'pill neutral'; }
+    }
+  } catch (error) {
+    console.error('Student head request panel could not load:', error);
+    statusBox.classList.remove('hidden');
+    statusBox.className = 'notice warn';
+    statusBox.textContent = 'تعذر تحميل حالة طلب الرئاسة حالياً. حدّث الصفحة وحاول مجدداً.';
+  }
+}
+
 function renderStudentPortal(st) {
   studentRecord = st;
   profile = null;
@@ -3930,6 +3975,7 @@ function renderStudentPortal(st) {
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
+  loadStudentHeadRequestPanel(st);
   if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
@@ -4993,7 +5039,6 @@ async function loadPublicAcademicCatalogs() {
 
 function populateHeadRequestCatalogs() {
   const pairs = [
-    { universityId: 'headApplicantUni', collegeId: 'headApplicantCollege', specializationId: 'headApplicantMajor' },
     { universityId: 'loggedHeadUni', collegeId: 'loggedHeadCollege', specializationId: 'loggedHeadMajor' }
   ];
   const activeUniversities = universities.filter(u => isActiveRecord(u));
