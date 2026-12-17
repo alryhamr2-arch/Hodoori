@@ -530,6 +530,90 @@ test('clients cannot directly create counterpart head attendance records', async
 
 // University-manager head approval must atomically promote the student profile,
 // create the assignment slot, and approve the request under the deployed rules.
+
+test('university manager can approve a head request when the applicant profile does not exist yet', async () => {
+  const managerUid = 'university_manager_a';
+  const candidateUid = 'head_candidate_without_profile';
+  const createdAt = new Date('2026-02-01T00:00:00.000Z');
+
+  // Deliberately seed only the pending request. The candidate profile is absent,
+  // matching the real-world case after a student's profile document was removed.
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'head_requests/' + candidateUid), {
+      user_id: candidateUid,
+      full_name: 'مرشح بدون ملف مسبق',
+      email: 'candidate-new@example.test',
+      university_id: 'uni_a',
+      university_name: 'جامعة أ',
+      college_id: 'college_a',
+      college_name: 'كلية أ',
+      specialization_id: 'spec_a',
+      major: 'علوم الحاسوب',
+      gender: 'female',
+      status: 'pending',
+      is_archived: false,
+      created_at: createdAt,
+      updated_at: createdAt
+    });
+  });
+
+  const db = env.authenticatedContext(managerUid, {
+    email: 'manager@example.test',
+    email_verified: true
+  }).firestore();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+
+  // This is a create, not an update: no profiles/{candidateUid} document exists.
+  batch.set(doc(db, 'profiles/' + candidateUid), {
+    id: candidateUid,
+    full_name: 'مرشح بدون ملف مسبق',
+    email: 'candidate-new@example.test',
+    role: 'head',
+    roles: ['head', 'student'],
+    university_id: 'uni_a',
+    university_name: 'جامعة أ',
+    college_id: 'college_a',
+    college_name: 'كلية أ',
+    specialization_id: 'spec_a',
+    major: 'علوم الحاسوب',
+    gender: 'female',
+    is_active: true,
+    is_archived: false,
+    is_primary_admin: false,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  batch.set(doc(db, 'head_assignments/uni_a__spec_a__female'), {
+    uid: candidateUid,
+    gender: 'female',
+    university_id: 'uni_a',
+    college_id: 'college_a',
+    specialization_id: 'spec_a',
+    is_active: true,
+    approved_by: managerUid,
+    approved_at: stamp
+  });
+  batch.update(doc(db, 'head_requests/' + candidateUid), {
+    status: 'approved',
+    university_reviewed_by: managerUid,
+    university_reviewed_at: stamp,
+    university_review_note: '',
+    approved_by: managerUid,
+    approved_at: stamp,
+    updated_at: stamp
+  });
+
+  await assertSucceeds(batch.commit());
+  const promoted = await getDoc(doc(db, 'profiles/' + candidateUid));
+  assert.equal(promoted.data().role, 'head');
+  assert.deepEqual(promoted.data().roles, ['head', 'student']);
+  const request = await getDoc(doc(db, 'head_requests/' + candidateUid));
+  assert.equal(request.data().status, 'approved');
+  const assignment = await getDoc(doc(db, 'head_assignments/uni_a__spec_a__female'));
+  assert.equal(assignment.data().uid, candidateUid);
+});
+
 test('university manager can atomically approve a head request and preserve legacy profile fields', async () => {
   const managerUid = 'university_manager_a';
   const candidateUid = 'head_candidate_a';
