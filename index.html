@@ -6341,7 +6341,7 @@ function renderDashboardHeadRequests() {
     ? pending.map(r => `<div class="item">
         <div class="item-main"><strong>${esc(r.full_name)}</strong><small>${r.university_name ? esc(r.university_name) + ' · ' : ''}${esc(r.major || 'غير محدد')} · ${esc(r.email || '')}</small></div>
         <div class="item-actions">
-          ${r.status === 'university_approved' ? '<span class="pill">موافقة الجامعة تمت</span><button class="btn small" data-action="approve-head" data-id="' + esc(r.id) + '">اعتماد نهائي</button>' : '<span class="pill warn">بانتظار الجامعة</span>'}
+          ${r.status === 'university_approved' ? '<span class="pill">تمت موافقة الجامعة؛ لا يلزم اعتماد آخر</span>' : '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>'}
           <button class="btn danger small" data-action="reject-head" data-id="${esc(r.id)}">رفض</button>
         </div>
       </div>`).join('')
@@ -6380,7 +6380,7 @@ function renderHeadsPageRequests() {
             <small>${r.university_name ? 'الجامعة: ' + esc(r.university_name) + ' · ' : ''}التخصص: ${esc(r.major)} · ${esc(r.email)}</small>
           </div>
           <div class="item-actions">
-            ${!arch && r.status === 'university_approved' ? `<button class="btn small" data-action="approve-head" data-id="${esc(r.id)}">اعتماد نهائي</button><button class="btn danger small" data-action="reject-head" data-id="${esc(r.id)}">رفض</button>` : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>' : '')}
+            ${!arch && r.status === 'university_approved' ? '<span class="pill">تمت الموافقة من مدير الجامعة</span>' : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>' : '')}
             <button class="btn ${arch ? 'secondary' : 'light'} small" data-action="${arch ? 'restore-head-req' : 'archive-head-req'}" data-id="${esc(r.id)}">${arch ? 'استرجاع' : 'أرشفة'}</button>
           </div>
         </div>`;
@@ -6390,6 +6390,10 @@ function renderHeadsPageRequests() {
 
 async function updateHeadRequest(id, status) {
   if (!requireDb() || !roleIsAdmin()) return;
+  if (status === 'approved') {
+    notify('اعتماد طلب رئاسة التخصص يتم مباشرة من مدير الجامعة، ولا توجد مرحلة اعتماد إضافية من مدير النظام.', 'warn');
+    return;
+  }
   const req = headRequests.find(r => r.id === id);
   if (!req || isArchived(req)) return;
   try {
