@@ -497,12 +497,31 @@ test('head request requires an active college and a specialization belonging to 
   await assertFails(setDoc(doc(db, 'head_requests/head_applicant_missing_gender'), {
     ...withoutGender, user_id: 'head_applicant_missing_gender'
   }));
-  const wrongCollegeDb = env.authenticatedContext('head_applicant_bad', {
-    email: 'applicant-bad@example.test', email_verified: true
+  // Unapproved college and specialization names must be accepted as pending requests.
+  // Empty catalog IDs are intentional: the university manager will review the typed names.
+  const unapprovedAcademicDb = env.authenticatedContext('head_applicant_unapproved', {
+    email: 'applicant-unapproved@example.test', email_verified: true
   }).firestore();
-  await assertFails(setDoc(doc(wrongCollegeDb, 'head_requests/head_applicant_bad'), {
-    ...valid, user_id: 'head_applicant_bad', email: 'applicant-bad@example.test',
-    college_id: 'college_b', college_name: 'كلية ب'
+  await assertSucceeds(setDoc(doc(unapprovedAcademicDb, 'head_requests/head_applicant_unapproved'), {
+    ...valid,
+    user_id: 'head_applicant_unapproved',
+    email: 'applicant-unapproved@example.test',
+    college_id: '',
+    college_name: 'كلية جديدة غير معتمدة',
+    specialization_id: '',
+    major: 'تخصص جديد غير معتمد'
+  }));
+
+  // The exception applies only to unapproved academic catalog entries at Bahri University.
+  const otherUniversityDb = env.authenticatedContext('head_applicant_other_uni', {
+    email: 'applicant-other@example.test', email_verified: true
+  }).firestore();
+  await assertFails(setDoc(doc(otherUniversityDb, 'head_requests/head_applicant_other_uni'), {
+    ...valid,
+    user_id: 'head_applicant_other_uni',
+    email: 'applicant-other@example.test',
+    university_id: 'uni_b',
+    university_name: 'جامعة أخرى'
   }));
 });
 
