@@ -140,6 +140,18 @@ test('student can submit the four registration fields for university review', as
     });
   });
   const db = studentDb();
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'هندسة', department: 'تقنية المعلومات',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'علوم الحاسوب', department: 'قسم مختلف',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
   await assertSucceeds(setDoc(doc(db, 'academic_submissions/' + uid), {
     user_id: uid, student_id: uid, full_name: 'Student Example',
     university_number: '2026003', university_name: 'جامعة بحري',
