@@ -4774,17 +4774,32 @@ async function loadStudentHeadRequestPanel(st) {
       return;
     }
 
-    if (!st.university_id || !st.specialization_id) {
+    // Resolve old student records by normalized academic names; missing catalog IDs
+    // must not hide the request form or force students to register again.
+    const activeUniversities = universities.filter(x => isActiveRecord(x) && isBahriUniversityRecord(x));
+    const matchedUniversity = activeUniversities.find(x =>
+      academicNamesEquivalent(x.name, st.university_name || INSTITUTIONAL_TITLE, 'university'));
+    const resolvedUniversityId = st.university_id || matchedUniversity?.id || '';
+    const matchedCollege = colleges.filter(x => isActiveRecord(x) &&
+      x.university_id === resolvedUniversityId &&
+      academicNamesEquivalent(x.name, st.college_name, 'college'));
+    const resolvedCollege = matchedCollege.length === 1 ? matchedCollege[0] : null;
+    const matchedSpecs = specializations.filter(x => isActiveRecord(x) &&
+      x.university_id === resolvedUniversityId &&
+      (!resolvedCollege || x.college_id === resolvedCollege.id) &&
+      academicNamesEquivalent(x.name, st.major, 'specialization'));
+    const resolvedSpec = matchedSpecs.length === 1 ? matchedSpecs[0] : null;
+    if (!resolvedUniversityId || !resolvedSpec?.id) {
       form.classList.remove('hidden');
       statusBox.classList.add('hidden');
       if (badge) {
-        badge.textContent = 'متاح بعد ربط التخصص';
+        badge.textContent = 'متاح للتقديم';
         badge.className = 'pill neutral';
       }
       return;
     }
 
-    const slotBase = st.university_id + '__' + st.specialization_id + '__';
+    const slotBase = resolvedUniversityId + '__' + resolvedSpec.id + '__';
     const [maleSlot, femaleSlot] = await Promise.all([
       getDoc(doc(db, 'head_assignments', slotBase + 'male')),
       getDoc(doc(db, 'head_assignments', slotBase + 'female'))
@@ -5796,7 +5811,7 @@ function isBahriUniversityRecord(u) {
 async function getActiveBahriUniversityDocs() {
   // Each query proves a Bahri alias accepted by Firestore Rules.
   // Never select an arbitrary record when duplicate active aliases exist.
-  const supportedNames = ['جامعة بحري', 'بحري', 'university of bahri', 'bahri university'];
+  const supportedNames = ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'];
   // One alias query can be denied or temporarily unavailable without invalidating
   // the other exact-name queries. Keep every successful match and deduplicate by ID.
   const results = await Promise.allSettled(supportedNames.map(name => getAllDocsPaged('universities', [
