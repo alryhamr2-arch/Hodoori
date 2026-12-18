@@ -6698,7 +6698,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
     if (collegeMatches.length > 1) throw new Error('اسم الكلية يطابق أكثر من سجل داخل الجامعة.');
     let college = collegeMatches[0] || null;
     if (!college) {
-      const collegeName = String(row.college_name || '').trim().replace(/\\s+/g, ' ').slice(0, 140);
+      const collegeName = String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140);
       if (!collegeName) throw new Error('اسم الكلية المقترحة غير صالح.');
       const collegeRef = await addDoc(collection(db, 'colleges'), {
         university_id: university.id, university_name: university.name,
@@ -6716,7 +6716,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
     if (specMatches.length > 1) throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية.');
     let specialization = specMatches[0] || null;
     if (!specialization) {
-      const specName = String(row.major || '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+      const specName = String(row.major || '').trim().replace(/\s+/g, ' ').slice(0, 120);
       if (!specName) throw new Error('اسم التخصص المقترح غير صالح.');
       const specRef = await addDoc(collection(db, 'specializations'), {
         name: specName, college_id: college.id, college_name: college.name,
