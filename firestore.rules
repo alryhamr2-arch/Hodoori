@@ -1448,7 +1448,7 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures', 'exams'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
@@ -1462,7 +1462,8 @@ service cloud.firestore {
               'university_disable_head',
               'university_update_student',
               'archive_student',
-              'restore_student'
+              'restore_student',
+              'set_exam_start'
             ])
         );
       allow update, delete: if false;
