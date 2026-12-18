@@ -1056,6 +1056,7 @@ service cloud.firestore {
           (
             isUniversityAdmin() &&
             incoming().university_id == myProfile().university_id &&
+            incoming().university_name == get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name &&
             incoming().specialization_id is string &&
             exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
             get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
@@ -1081,6 +1082,7 @@ service cloud.firestore {
             isUniversityAdmin() &&
             existing().university_id == myProfile().university_id &&
             incoming().university_id == existing().university_id &&
+            incoming().university_name == existing().university_name &&
             incoming().specialization_id == existing().specialization_id &&
             incoming().major == existing().major &&
             exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
