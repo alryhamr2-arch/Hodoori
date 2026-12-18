@@ -692,7 +692,7 @@ service cloud.firestore {
           (isAdmin() &&
             isValidProfile(incoming(), uid) &&
             (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())) ||
-          approvedManagerHeadRequest(uid, incoming())
+          false
         );
       allow update: if isValidId(uid) &&
         incoming().id == existing().id &&
@@ -719,7 +719,7 @@ service cloud.firestore {
                  (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin))
               : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()))
           ) ||
-          (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing()))
+          (false && !isProtectedAdminData(existing()))
         );
       allow delete: if false;
     }
@@ -1038,7 +1038,7 @@ service cloud.firestore {
       allow get: if isAdmin() || isHead() ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id));
       allow list: if isAdmin() || isHead() || universityTenantMatches(resource.data);
-      allow create: if (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
+      allow create: if (isAdmin() || false) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
@@ -1053,7 +1053,7 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
         existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
-      allow update: if (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
+      allow update: if (isAdmin() || false) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
@@ -1136,14 +1136,14 @@ service cloud.firestore {
             (!('is_archived' in existing()) || existing().is_archived != true) &&
             existing().gender in ['male', 'female'] &&
             existing().university_id == myProfile().university_id &&
-            incoming().status in ['approved', 'university_approved', 'rejected'] &&
+            incoming().status in ['university_approved', 'rejected'] &&
             incoming().university_reviewed_by == request.auth.uid &&
             incoming().university_reviewed_at == request.time &&
             incoming().university_review_note is string &&
             incoming().university_review_note.size() <= 240 &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'university_reviewed_by', 'university_reviewed_at',
-              'university_review_note', 'approved_by', 'approved_at', 'updated_at'
+              'university_review_note', 'updated_at'
             ]) &&
             (
               incoming().status != 'approved' ||
