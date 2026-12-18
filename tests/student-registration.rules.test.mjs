@@ -458,6 +458,31 @@ test('head can archive only students in the assigned university and specializati
   }));
 });
 
+test('head cannot record attendance for inactive students or inactive lectures', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  const attendance = {
+    student_id: 'assigned_a', student_uid: 'student_a',
+    student_name: 'Student A', university_number: '1001',
+    major: 'علوم الحاسوب', university_id: 'uni_a',
+    specialization_id: 'spec_a', lecture_id: 'lecture_a',
+    lecture_title: 'Lecture A', lecture_date: '2026-12-18',
+    source: 'qr', status: 'present', is_archived: false,
+    recorded_by: headUid, attended_at: serverTimestamp()
+  };
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'students/assigned_a'), { is_active: false });
+  });
+  await assertFails(setDoc(doc(db, 'attendance/lecture_a_assigned_a'), attendance));
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'students/assigned_a'), { is_active: true });
+    await updateDoc(doc(context.firestore(), 'lectures/lecture_a'), { is_active: false });
+  });
+  await assertFails(setDoc(doc(db, 'attendance/lecture_a_assigned_a'), attendance));
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
