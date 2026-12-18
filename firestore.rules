@@ -399,6 +399,30 @@ service cloud.firestore {
         (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
     }
 
+    function canUniversityManagerUpdateSpecialization(existingSpec, incomingSpec) {
+      let manager = isUniversityAdmin();
+      let profile = myProfile();
+      return manager &&
+        existingSpec.university_id == profile.university_id &&
+        incomingSpec.university_id == profile.university_id &&
+        incomingSpec.college_id is string &&
+        isValidId(incomingSpec.college_id) &&
+        isValidSpecialization(incomingSpec) &&
+        incomingSpec.keys().hasAll(['college_id', 'university_id']) &&
+        exists(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.university_id == profile.university_id &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.name == incomingSpec.college_name &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_archived == false &&
+        incomingSpec.created_by == existingSpec.created_by &&
+        incomingSpec.created_at == existingSpec.created_at &&
+        (!('updated_at' in incomingSpec) || incomingSpec.updated_at == request.time) &&
+        incomingSpec.diff(existingSpec).affectedKeys().hasOnly([
+          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
+          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+        ]);
+    }
+
     function isValidDepartment(data) {
       return data.keys().hasAll(['name', 'code', 'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
@@ -831,23 +855,25 @@ service cloud.firestore {
         (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time;
-      allow update: if isValidId(specId) &&
-        (isAdmin() || (universityTenantMatches(existing()) && managesUniversity(incoming().university_id) &&
-          incoming().university_id == existing().university_id)) &&
-        isValidSpecialization(incoming()) &&
-        incoming().keys().hasAll(['college_id', 'university_id']) &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
-        incoming().created_by == existing().created_by &&
-        incoming().created_at == existing().created_at &&
-        (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
-          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-        ]);
+      allow update: if isValidId(specId) && (
+        (
+          isAdmin() &&
+          isValidSpecialization(incoming()) &&
+          incoming().keys().hasAll(['college_id', 'university_id']) &&
+          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+          incoming().created_by == existing().created_by &&
+          incoming().created_at == existing().created_at &&
+          (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
+            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+          ])
+        ) ||
+        canUniversityManagerUpdateSpecialization(existing(), incoming())
+      );
       allow delete: if false;
     }
 
