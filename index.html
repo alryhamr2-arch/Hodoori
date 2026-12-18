@@ -3451,8 +3451,7 @@ async function resolveUniversityResultReview(caseId){
  if(warnings.length&&!confirm('تنبيه: '+warnings.join('، ')+'. أنت بصفتك مدير الجامعة تؤكد أن هذا هو الطالب الصحيح وأن بيانات المصدر تخصه. هل تعتمد الربط؟'))return;
  const field=c.result_type+'_result';
  const resultRef=doc(db,'student_results',student.user_id||student.id);
- const existing=await getDoc(resultRef),previous=existing.exists()?existing.data():{};
- const resultData={student_uid:student.user_id||student.id,university_id:profile.university_id,university_number:student.university_number||c.student_number,student_name:student.full_name||c.source_name,college_name:c.college_name,subjects:previous.subjects||[],specialization:student.major||student.specialization_name||c.source_specialization,batch:resultStudentBatch(student)||c.batch,academic_year:c.academic_year,[field]:{subjects:c.subjects||[],gpa:c.gpa||'',academic_status:c.academic_status||'',result_type:c.result_type},updated_at:serverTimestamp()};
+ const resultData={student_uid:student.user_id||student.id,university_id:profile.university_id,university_number:student.university_number||c.student_number,student_name:student.full_name||c.source_name,college_name:c.college_name,subjects:[],specialization:student.major||student.specialization_name||c.source_specialization,batch:resultStudentBatch(student)||c.batch,academic_year:c.academic_year,[field]:{subjects:c.subjects||[],gpa:c.gpa||'',academic_status:c.academic_status||'',result_type:c.result_type},updated_at:serverTimestamp()};
  const writer=writeBatch(db);
  writer.set(resultRef,resultData,{merge:true});
  writer.update(caseRef,{status:'resolved',resolved_student_uid:resultData.student_uid,resolved_student_name:resultData.student_name,resolved_by:auth.currentUser.uid,resolved_at:serverTimestamp(),updated_by:auth.currentUser.uid,updated_at:serverTimestamp()});
