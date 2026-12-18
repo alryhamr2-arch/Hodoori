@@ -717,6 +717,46 @@ test('university manager can create and manage lecture schedules only in their u
   }));
 });
 
+test('central admin can verify student gender through a scoped Firestore batch', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'students/gender_student'), {
+      user_id: 'gender_student', full_name: 'Gender Student',
+      university_number: '7001', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', major: 'علوم الحاسوب', batch: '2026',
+      university_id: 'uni_a', college_id: 'college_a',
+      specialization_id: 'spec_a', qr_token: 'gender_student_qr',
+      is_active: true, is_archived: false, created_by: 'gender_student',
+      created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'academic_submissions/gender_student'), {
+      user_id: 'gender_student', student_id: 'gender_student',
+      full_name: 'Gender Student', university_number: '7001',
+      university_name: 'جامعة بحري', college_name: 'كلية أ',
+      major: 'علوم الحاسوب', batch: '2026', status: 'reviewed',
+      reviewed_by: 'university_manager_a', reviewed_at: stamp,
+      created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('central_admin', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'students/gender_student'), {
+    gender: 'male', gender_verified: true,
+    gender_verified_by: 'central_admin',
+    gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'academic_submissions/gender_student'), {
+    gender: 'male', gender_verified: true,
+    gender_verified_by: 'central_admin',
+    gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
