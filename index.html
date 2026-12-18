@@ -3233,12 +3233,36 @@ function renderUniversityAdminCatalogs() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const collegesEl = $('uniAdminCollegeList');
   const specsEl = $('uniAdminSpecList');
-  if (collegesEl) collegesEl.innerHTML = universityAdminCache.colleges.length
-    ? universityAdminCache.colleges.map(c => '<div class="item"><div class="item-main"><strong>' + esc(c.name) + '</strong><small>' + (c.code ? 'الرمز: ' + esc(c.code) + ' · ' : '') + (isArchived(c) ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة') + '</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="college" data-id="' + esc(c.id) + '">تعديل</button>(isArchived(c) ? '' : '<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="college" data-id="' + esc(c.id) + '">' + (c.is_active === false ? 'تفعيل' : 'تعطيل') + '</button>')<button class="btn danger small" data-action="' + (isArchived(c) ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog') + '" data-kind="college" data-id="' + esc(c.id) + '">' + (isArchived(c) ? 'استرجاع' : 'أرشفة') + '</button></div></div>').join('')
-    : '<div class="empty">لا توجد كليات مسجلة بعد.</div>';
-  if (specsEl) specsEl.innerHTML = universityAdminCache.specializations.length
-    ? universityAdminCache.specializations.map(sp => '<div class="item"><div class="item-main"><strong>' + esc(sp.name) + '</strong><small>' + esc(sp.college_name || 'كلية غير محددة') + ' · ' + (isArchived(sp) ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط') + '</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="specialization" data-id="' + esc(sp.id) + '">تعديل</button>(isArchived(sp) ? '' : '<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="specialization" data-id="' + esc(sp.id) + '">' + (sp.is_active === false ? 'تفعيل' : 'تعطيل') + '</button>')<button class="btn danger small" data-action="' + (isArchived(sp) ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog') + '" data-kind="specialization" data-id="' + esc(sp.id) + '">' + (isArchived(sp) ? 'استرجاع' : 'أرشفة') + '</button></div></div>').join('')
-    : '<div class="empty">لا توجد تخصصات مسجلة بعد.</div>';
+  if (collegesEl) {
+    collegesEl.innerHTML = universityAdminCache.colleges.length
+      ? universityAdminCache.colleges.map(c => {
+          const archived = isArchived(c);
+          return `<div class="item">
+            <div class="item-main"><strong>${esc(c.name)}</strong><small>${c.code ? 'الرمز: ' + esc(c.code) + ' · ' : ''}${archived ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
+            <div class="item-actions">
+              <button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="college" data-id="${esc(c.id)}">تعديل</button>
+              ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="college" data-id="${esc(c.id)}">${c.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
+              <button class="btn danger small" data-action="${archived ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog'}" data-kind="college" data-id="${esc(c.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="empty">لا توجد كليات مسجلة بعد.</div>';
+  }
+  if (specsEl) {
+    specsEl.innerHTML = universityAdminCache.specializations.length
+      ? universityAdminCache.specializations.map(sp => {
+          const archived = isArchived(sp);
+          return `<div class="item">
+            <div class="item-main"><strong>${esc(sp.name)}</strong><small>${esc(sp.college_name || 'كلية غير محددة')} · ${archived ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط'}</small></div>
+            <div class="item-actions">
+              <button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="specialization" data-id="${esc(sp.id)}">تعديل</button>
+              ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="specialization" data-id="${esc(sp.id)}">${sp.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
+              <button class="btn danger small" data-action="${archived ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog'}" data-kind="specialization" data-id="${esc(sp.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button>
+            </div>
+          </div>`;
+        }).join('')
+      : '<div class="empty">لا توجد تخصصات مسجلة بعد.</div>';
+  }
   renderUniversityAdminHeads();
 }
 
