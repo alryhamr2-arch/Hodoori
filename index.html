@@ -3355,7 +3355,7 @@ async function importUniversityResults(){
   const field=type+'_result',writer=writeBatch(db);let count=0;
   old.docs.filter(d=>!!d.data()[field]).forEach(d=>{writer.update(d.ref,{[field]:null,updated_at:serverTimestamp()});count++;});
   for(const [uid,g] of groups){
-   writer.set(doc(db,'student_results',uid),{student_uid:uid,university_id:profile.university_id,university_number:g.student.university_number,student_name:g.student.full_name,college_name:college.name,specialization:g.student.major||g.student.specialization_name||'',batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()},{merge:true});
+   writer.set(doc(db,'student_results',uid),{student_uid:uid,university_id:profile.university_id,university_number:g.student.university_number,student_name:g.student.full_name,college_name:college.name,subjects:[],specialization:g.student.major||g.student.specialization_name||'',batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()},{merge:true});
    count++;if(count>=450)throw new Error('عدد السجلات كبير؛ قسّم الملف قبل الاستيراد.');
   }
   await writer.commit();status.textContent='تم استيراد '+rows.length+' مقررًا لعدد '+groups.size+' طالبًا. استُبدلت النتيجة من النوع المحدد لهذه الكلية والدفعة فقط.';status.className='notice good';
@@ -4934,25 +4934,35 @@ async function loadStudentOwnResult(student) {
     if (badge) { badge.textContent = 'لم تُنشر بعد'; badge.className = 'pill neutral'; }
     return;
   }
-  const result = snap.data();
-  if (result.student_uid !== auth.currentUser.uid) {
+  const record = snap.data();
+  if (record.student_uid !== auth.currentUser.uid) {
     target.textContent = 'تعذر التحقق من ملكية سجل النتيجة.';
     if (badge) { badge.textContent = 'مقيدة'; badge.className = 'pill danger'; }
     return;
   }
-  const courses = Array.isArray(result.subjects) ? result.subjects : (Array.isArray(result.courses) ? result.courses : []);
-  const rows = courses.map((course,index) => {
-    const en = String(course.name_en || course.name || course.subject_en || '—');
-    const ar = String(course.name_ar || course.subject_ar || RESULT_COURSE_NAMES_AR[en] || 'سيُضاف الاسم العربي بعد المراجعة');
-    return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade || '—')+'</td><td>'+esc(course.credit_hours ?? course.hours ?? '—')+'</td></tr>';
-  }).join('');
-  const type = result.result_type === 'supplementary' ? 'نتيجة ملاحق' : result.result_type === 'repeat' ? 'نتيجة إعادة' : 'النتيجة النهائية';
-  target.innerHTML = '<div class="notice good"><b>'+esc(type)+'</b> · '+esc(resultArabicStatus(result.academic_status || result.status))+'</div>'+
-    '<div class="grid"><div class="stat"><b>'+esc(result.gpa ?? '—')+'</b><small>المعدل التراكمي GPA</small></div><div class="stat"><b>'+esc(result.total_credit_hours ?? '—')+'</b><small>الساعات المعتمدة</small></div></div>'+
-    '<p class="hint">الاسم: '+esc(result.student_name || student.full_name)+' · التخصص: '+esc(result.specialization || student.major)+' · الدفعة: '+esc(result.batch || student.batch || '—')+'</p>'+
-    (rows ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>م</th><th>المقرر / Course</th><th>التقدير / Grade</th><th>الساعات / CH</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<div class="empty">لم تُضف تفاصيل المقررات لهذه النتيجة بعد.</div>')+
-    (result.remarks ? '<p class="notice">'+esc(result.remarks)+'</p>' : '')+'<p class="hint">آخر تحديث: '+esc(formatDateTime(result.updated_at))+'</p>';
-  if (badge) { badge.textContent = type; badge.className = 'pill'; }
+  const entries = [
+    {key:'final_result', title:'النتيجة النهائية'},
+    {key:'supplementary_result', title:'نتيجة الملاحق'},
+    {key:'repeat_result', title:'نتيجة الإعادة'}
+  ].filter(x => record[x.key] && Array.isArray(record[x.key].subjects));
+  if (!entries.length) {
+    target.innerHTML = '<div class="empty">لم تُنشر نتيجة لهذا الحساب حتى الآن.</div>';
+    if (badge) { badge.textContent = 'لم تُنشر بعد'; badge.className = 'pill neutral'; }
+    return;
+  }
+  target.innerHTML = entries.map(entry => {
+    const result=record[entry.key], courses=result.subjects||[];
+    const rows=courses.map((course,index)=>{
+      const en=String(course.name_en||course.name||course.subject_en||'—');
+      const ar=String(course.name_ar||course.subject_ar||RESULT_COURSE_NAMES_AR[en]||'سيُضاف الاسم العربي بعد المراجعة');
+      return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade||'—')+'</td><td>'+esc(course.credit_hours??course.hours??'—')+'</td></tr>';
+    }).join('');
+    return '<div class="notice good"><b>'+entry.title+'</b> · '+esc(resultArabicStatus(result.academic_status))+'</div>'+
+      '<div class="grid"><div class="stat"><b>'+esc(result.gpa||'—')+'</b><small>المعدل التراكمي GPA</small></div><div class="stat"><b>'+esc(record.batch||student.batch||'—')+'</b><small>الدفعة</small></div></div>'+
+      '<p class="hint">الكلية: '+esc(record.college_name||student.college_name||'—')+' · التخصص: '+esc(record.specialization||student.major||'—')+'</p>'+
+      (rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>م</th><th>المقرر / Course</th><th>التقدير / Grade</th><th>الساعات / CH</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">لا توجد تفاصيل مقررات.</div>');
+  }).join('<hr>');
+  if (badge) { badge.textContent = entries.length>1 ? 'أكثر من نتيجة' : entries[0].title; badge.className = 'pill'; }
 }
 
 function renderStudentPortal(st) {
