@@ -568,6 +568,60 @@ test('head and university manager can edit only name and department inside their
   }));
 });
 
+test('university manager can deactivate only head appointments in their own university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'profiles/head_a'), {
+      id: 'head_a', full_name: 'Head A', email: 'head@example.test',
+      role: 'head', gender: 'male', university_id: 'uni_a',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      created_at: stamp, updated_at: stamp
+    }, { merge: true });
+    await setDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+      uid: 'head_a', gender: 'male', university_id: 'uni_a',
+      college_id: 'college_a', specialization_id: 'spec_a',
+      is_active: true, approved_by: 'university_manager_a', approved_at: stamp
+    });
+    await setDoc(doc(db, 'profiles/head_b'), {
+      id: 'head_b', full_name: 'Head B', email: 'head-b@example.test',
+      role: 'head', gender: 'male', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', college_id: 'college_b',
+      college_name: 'كلية ب', specialization_id: 'spec_b',
+      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+      uid: 'head_b', gender: 'male', university_id: 'uni_b',
+      college_id: 'college_b', specialization_id: 'spec_b',
+      is_active: true, approved_by: 'admin_a', approved_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'profiles/head_a'), {
+    is_active: false, updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    is_active: false
+  });
+  await assertSucceeds(batch.commit());
+
+  const foreignBatch = (await import('firebase/firestore')).writeBatch(db);
+  foreignBatch.update(doc(db, 'profiles/head_b'), {
+    is_active: false, updated_at: serverTimestamp()
+  });
+  foreignBatch.update(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+    is_active: false
+  });
+  await assertFails(foreignBatch.commit());
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
