@@ -1104,11 +1104,12 @@ body{background:#f4f7f6;color:#19343a}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والتخصص والقسم فقط. ستراجع إدارة الجامعة التخصص قبل ربط حسابك بالكلية المعتمدة.
+              <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والقسم. ستراجع إدارة الجامعة البيانات الأكاديمية قبل اعتمادها.
             </div>
             <form id="studentSignupForm">
               <div class="field"><label>الاسم</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
+              <div class="field"><label>الكلية</label><input id="signupStudentCollege" maxlength="140" list="collegesDatalist" required placeholder="اكتب اسم الكلية كما تعرفها"></div>
               <div class="grid">
                 <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required placeholder="اكتب اسم التخصص"></div>
                 <div class="field"><label>القسم</label><input id="signupStudentDepartment" maxlength="120" list="departmentsDatalist" required placeholder="اكتب اسم القسم"></div>
@@ -1212,13 +1213,14 @@ body{background:#f4f7f6;color:#19343a}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>تسجيل الطالب:</strong> أدخل البيانات الأربعة فقط. ستراجع إدارة الجامعة التخصص وتربطه بالكلية المعتمدة تلقائياً.
+          <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والقسم. ستراجع إدارة الجامعة الأسماء وتربطها بالسجلات المعتمدة.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
+          <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"></div>
           <div class="grid">
-            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما هو معتمد في الجامعة.</small></div>
+            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما تعرفه؛ ستراجعه الجامعة.</small></div>
             <div class="field"><label>القسم</label><input id="completeStudentDepartment" maxlength="120" list="departmentsDatalist" autocomplete="off" required placeholder="اكتب اسم القسم"></div>
           </div>
           <button class="btn full" type="submit">حفظ البيانات وإنشاء رمز QR</button>
@@ -4084,6 +4086,7 @@ async function flushPendingRegistrations(user) {
           university_number: universityNumber,
           major: String(pendingStudent.major || '').trim().slice(0, 120),
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
+          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           department: String(pendingStudent.department || '').trim().slice(0, 120),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
@@ -4104,6 +4107,7 @@ async function flushPendingRegistrations(user) {
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: String(pendingStudent.university_number || '').trim().slice(0, 40),
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
+          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           major: String(pendingStudent.major || '').trim().slice(0, 120),
           department: String(pendingStudent.department || '').trim().slice(0, 120),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -4734,6 +4738,7 @@ function renderStudentPortal(st) {
     '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
     '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
     '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
+    (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
@@ -5176,6 +5181,7 @@ async function studentSignup(e) {
   setSavedIntent('student');
   const fullName = $('signupStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
+  const collegeName = $('signupStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const department = $('signupStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const email = $('signupStudentEmail').value.trim();
@@ -5193,7 +5199,7 @@ async function studentSignup(e) {
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName, university_number: universityNumber,
-      university_name: INSTITUTIONAL_TITLE, major, department
+      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, department
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم أكد حسابك لتثبيت بياناتك.', 'good');
@@ -5217,6 +5223,7 @@ async function completeStudentProfile(e) {
   const fullName = $('completeStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
   const universityName = INSTITUTIONAL_TITLE;
+  const collegeName = $('completeStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const department = $('completeStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
 
@@ -5259,7 +5266,7 @@ async function completeStudentProfile(e) {
     }
     batch.set(doc(db, 'students', user.uid), {
       user_id: user.uid, full_name: fullName, university_number: universityNumber,
-      university_name: universityName, major, department,
+      university_name: universityName, college_name: collegeName, major, department,
       qr_token: crypto.randomUUID(), lock_id: lockId,
       is_active: true, is_archived: false, created_by: user.uid,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -5269,7 +5276,7 @@ async function completeStudentProfile(e) {
       await setDoc(doc(db, 'academic_submissions', user.uid), {
         user_id: user.uid, student_id: user.uid, full_name: fullName,
         university_number: universityNumber, university_name: universityName,
-        major, department, status: 'pending',
+        college_name: collegeName, major, department, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
       notify('تم حفظ البيانات الأربعة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
@@ -5277,7 +5284,7 @@ async function completeStudentProfile(e) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
         full_name: fullName, university_number: universityNumber,
-        university_name: universityName, major, department
+        university_name: universityName, college_name: collegeName, major, department
       });
       notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال طلب المراجعة حالياً. سنعيد المحاولة عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
     }
