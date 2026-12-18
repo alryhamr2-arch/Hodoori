@@ -5576,14 +5576,9 @@ async function loadDepartmentsDatalist() {
       if (d.code) codes.add(String(d.code).trim());
       if (d.name) codes.add(String(d.name).trim());
     });
-    const opts = '<option value="">اختر القسم</option>' + [...codes].filter(Boolean).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     const departmentList = $('departmentsDatalist');
     if (departmentList) departmentList.innerHTML = [...codes].filter(Boolean)
       .map(c => `<option value="${esc(c)}"></option>`).join('');
-    ['signupStudentDepartment', 'completeStudentDepartment'].forEach(id => {
-      const el = $(id);
-      if (el) el.innerHTML = opts;
-    });
   } catch {
     // Non-blocking helper
   }
