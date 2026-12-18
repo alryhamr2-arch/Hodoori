@@ -1254,6 +1254,44 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Ambiguous imported results are private to the university manager and platform admin.
+    // Students and specialization heads cannot read or list these review records.
+    match /result_review_cases/{caseId} {
+      allow get, list: if isValidId(caseId) && (
+        isAdmin() ||
+        (isUniversityAdmin() && resource != null &&
+          resource.data.university_id == myProfile().university_id)
+      );
+      allow create: if isValidId(caseId) && (
+        isAdmin() ||
+        (isUniversityAdmin() &&
+          request.resource.data.university_id == myProfile().university_id &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.student_number is string &&
+          request.resource.data.student_number.size() > 0 &&
+          request.resource.data.source_name is string &&
+          request.resource.data.subjects is list &&
+          request.resource.data.result_type in ['final', 'supplementary', 'repeat'])
+      );
+      allow update: if isAdmin() || (
+        isUniversityAdmin() &&
+        resource.data.university_id == myProfile().university_id &&
+        request.resource.data.university_id == resource.data.university_id &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'resolved_student_uid', 'resolved_student_name',
+          'resolved_by', 'resolved_at', 'updated_by', 'updated_at'
+        ]) &&
+        request.resource.data.status in ['pending', 'resolved'] &&
+        (request.resource.data.status != 'resolved' ||
+          (request.resource.data.resolved_by == request.auth.uid &&
+           request.resource.data.resolved_student_uid is string &&
+           request.resource.data.resolved_at == request.time))
+      );
+      allow delete: if isAdmin() ||
+        (isUniversityAdmin() &&
+          resource.data.university_id == myProfile().university_id);
+    }
+
     // Private academic results: a student can read only the document whose ID
     // is their own Firebase Auth UID. University managers/admins may import/update
     // results; students and heads cannot list or alter any result.
