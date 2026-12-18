@@ -1220,13 +1220,11 @@ body{background:#f4f7f6;color:#19343a}
         <div class="actions">
           <button class="btn" type="button" data-action="check-verification">تحقق من التفعيل الآن</button>
           <button class="btn secondary" type="button" data-action="resend-verification">إعادة إرسال رابط التأكيد</button>
-          <button class="btn light" type="button" data-action="logout">خروج</button>
         </div>
       </div>
       <div id="studentCompleteCard" class="card hidden">
         <div class="section-title">
           <div><div class="muted">إكمال تسجيل الطالب</div><h2>بيانات الطالب</h2></div>
-          <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
           <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والقسم. ستراجع إدارة الجامعة الأسماء وتربطها بالسجلات المعتمدة.
@@ -1251,8 +1249,7 @@ body{background:#f4f7f6;color:#19343a}
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
-            <button class="btn light small" data-action="logout">خروج</button>
-          </div>
+            </div>
         </div>
         <div id="studentPortalDetails"></div>
         <div class="notice good" id="studentLockNotice" style="margin-bottom:12px">
@@ -2807,7 +2804,8 @@ function mountPortalTemplate(templateId, portalKey) {
   mount.innerHTML = '';
   mount.appendChild(tpl.content.cloneNode(true));
   currentPortal = portalKey;
-  $('logoutTop')?.classList.remove('hidden');
+  if (portalKey === 'student') $('logoutTop')?.classList.add('hidden');
+  else $('logoutTop')?.classList.remove('hidden');
   return true;
 }
 
