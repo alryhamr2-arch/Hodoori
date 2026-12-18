@@ -894,18 +894,35 @@ service cloud.firestore {
               incoming().major == existing().major)
           ) &&
           incoming().updated_at == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-          ]) &&
-          incoming().is_archived is bool &&
-          incoming().is_active == !incoming().is_archived &&
           (
-            (incoming().is_archived == true &&
-              incoming().archived_by == request.auth.uid &&
-              incoming().archived_at == request.time) ||
-            (incoming().is_archived == false &&
-              incoming().archived_by == '' &&
-              incoming().archived_at == null)
+            (
+              isUniversityAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'major', 'department', 'updated_at']) &&
+              incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
+              incoming().major is string && incoming().major.size() >= 1 && incoming().major.size() <= 120 &&
+              incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
+            ) ||
+            (
+              isHead() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
+              incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
+              incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+              ]) &&
+              incoming().is_archived is bool &&
+              incoming().is_active == !incoming().is_archived &&
+              (
+                (incoming().is_archived == true &&
+                  incoming().archived_by == request.auth.uid &&
+                  incoming().archived_at == request.time) ||
+                (incoming().is_archived == false &&
+                  incoming().archived_by == '' &&
+                  incoming().archived_at == null)
+              )
+            )
           )
         )
       );
