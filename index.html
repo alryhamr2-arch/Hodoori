@@ -3018,10 +3018,18 @@ function renderUniversityAdminHeads() {
           '<button class="btn danger small" data-action="uni-admin-reject-head" data-id="' + esc(r.id) + '">رفض</button></div></div>';
       }).join('')
     : '<div class="empty">لا توجد طلبات رئاسة تخصص معلقة لجامعتك.</div>';
-  const heads = universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p));
+  const heads = universityAdminCache.profiles.filter(p => p.role === 'head' && !isArchived(p));
   if (headsEl) headsEl.innerHTML = heads.length
-    ? heads.map(p => '<div class="item"><div class="item-main"><strong>' + esc(p.full_name || 'رئيس تخصص') + '</strong><small>' + esc(p.major || '') + ' · ' + esc(p.email || '') + '</small></div><span class="pill">معتمد</span></div>').join('')
-    : '<div class="empty">لا يوجد رؤساء تخصصات معتمدون بعد.</div>';
+    ? heads.map(p => {
+        const active = isActiveRecord(p);
+        return '<div class="item"><div class="item-main"><strong>' + esc(p.full_name || 'رئيس تخصص') +
+          '</strong><small>' + esc(p.major || '') + ' · ' + esc(p.email || '') + '</small></div>' +
+          '<div class="item-actions"><span class="pill ' + (active ? '' : 'warn') + '">' +
+          (active ? 'معتمد ونشط' : 'موقوف') + '</span>' +
+          (active ? '<button class="btn danger small" data-action="uni-admin-disable-head" data-id="' + esc(p.id) + '">إيقاف التعيين</button>' : '') +
+          '</div></div>';
+      }).join('')
+    : '<div class="empty">لا يوجد رؤساء تخصصات مسجلون لجامعتك بعد.</div>';
 }
 
 async function reviewUniversityHeadRequest(id, status) {
@@ -3123,6 +3131,52 @@ async function reviewUniversityHeadRequest(id, status) {
   } catch (error) {
     console.error('University head appointment approval failed:', error);
     notify('تعذر اعتماد الطلب: ' + friendlyError(error), 'error');
+  }
+}
+
+async function disableUniversityAdminHead(uid) {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const head = universityAdminCache.profiles.find(p =>
+    p.id === uid && p.role === 'head' &&
+    p.university_id === profile.university_id && !isArchived(p) && isActiveRecord(p));
+  if (!head) {
+    notify('رئيس التخصص غير موجود أو لا يتبع جامعتك أو أنه موقوف بالفعل.', 'error');
+    return;
+  }
+  if (!confirm('سيتم إيقاف صلاحيات رئيس التخصص (' + (head.full_name || head.email || uid) +
+      ') وإلغاء تعيينه النشط. هل تريد المتابعة؟')) return;
+  const slotId = [head.university_id, head.specialization_id, head.gender].join('__');
+  const profileRef = doc(db, 'profiles', uid);
+  const slotRef = doc(db, 'head_assignments', slotId);
+  try {
+    await runTransaction(db, async transaction => {
+      const [profileSnap, slotSnap] = await Promise.all([
+        transaction.get(profileRef), transaction.get(slotRef)
+      ]);
+      if (!profileSnap.exists() || !slotSnap.exists()) {
+        throw new Error('ملف الرئيس أو سجل التعيين غير موجود.');
+      }
+      const fresh = profileSnap.data(), slot = slotSnap.data();
+      if (fresh.role !== 'head' || fresh.university_id !== profile.university_id ||
+          fresh.is_active !== true || fresh.is_archived === true ||
+          slot.uid !== uid || slot.university_id !== profile.university_id ||
+          slot.specialization_id !== fresh.specialization_id ||
+          slot.gender !== fresh.gender || slot.is_active !== true) {
+        throw new Error('تغيرت بيانات التعيين أو لم يعد تابعاً لجامعتك؛ حدّث الصفحة.');
+      }
+      transaction.update(profileRef, {
+        is_active: false, updated_at: serverTimestamp()
+      });
+      transaction.update(slotRef, { is_active: false });
+    });
+    await writeAuditLog('university_disable_head', 'head_assignments', slotId,
+      head.full_name || head.email || uid,
+      'إيقاف رئيس التخصص وإلغاء التعيين النشط داخل الجامعة', head.university_id);
+    await loadUniversityAdminData();
+    notify('تم إيقاف رئيس التخصص وإلغاء تعيينه النشط.', 'good');
+  } catch (error) {
+    console.error('University head deactivation failed:', error);
+    notify('تعذر إيقاف رئيس التخصص: ' + friendlyError(error), 'error');
   }
 }
 
@@ -9314,6 +9368,7 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
+    else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
     else if (a === 'uni-admin-edit-student') openUniversityAdminStudentEdit(b.dataset.id);
     else if (a === 'head-edit-student') openHeadStudentEdit(b.dataset.id);
 
