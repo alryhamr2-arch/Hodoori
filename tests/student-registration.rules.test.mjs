@@ -629,6 +629,54 @@ test('university manager can deactivate only head appointments in their own univ
   await assertFails(foreignBatch.commit());
 });
 
+test('university manager can edit college and specialization records only inside their university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'colleges/manager_college_a'), {
+      university_id: 'uni_a', university_name: 'جامعة بحري',
+      name: 'كلية إدارة', code: 'M1', description: '',
+      is_active: true, is_archived: false,
+      created_by: 'university_manager_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'specializations/manager_spec_a'), {
+      name: 'إدارة', code: 'M1', college_id: 'manager_college_a',
+      college_name: 'كلية إدارة', university_id: 'uni_a',
+      university_name: 'جامعة بحري', is_active: true, is_archived: false,
+      created_by: 'university_manager_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'colleges/manager_college_b'), {
+      university_id: 'uni_b', university_name: 'جامعة أخرى',
+      name: 'كلية أخرى', code: 'B1', description: '',
+      is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'specializations/manager_spec_b'), {
+      name: 'تخصص آخر', code: 'B1', college_id: 'college_b',
+      college_name: 'كلية ب', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertSucceeds(updateDoc(doc(db, 'colleges/manager_college_a'), {
+    name: 'كلية الإدارة الجديدة', code: 'M2', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'specializations/manager_spec_a'), {
+    name: 'إدارة الأعمال', code: 'M2', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'colleges/manager_college_b'), {
+    name: 'محاولة تعديل خارج الجامعة', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'specializations/manager_spec_b'), {
+    name: 'محاولة تعديل خارج الجامعة', updated_at: serverTimestamp()
+  }));
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
