@@ -3256,7 +3256,7 @@ async function manageUniversityAdminCatalog(kind, id, operation) {
     if (operation === 'edit') {
       const name = prompt(isCollege ? 'اسم الكلية الجديد' : 'اسم التخصص الجديد', row.name || '');
       if (name === null) return;
-      const cleanName = name.trim().replace(/\\s+/g, ' ').slice(0, isCollege ? 140 : 120);
+      const cleanName = name.trim().replace(/\s+/g, ' ').slice(0, isCollege ? 140 : 120);
       if (!cleanName) return notify('الاسم لا يمكن أن يكون فارغاً.', 'error');
       const code = prompt('الرمز (اتركه فارغاً إذا لم يوجد)', row.code || '');
       if (code === null) return;
