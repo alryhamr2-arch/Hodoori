@@ -1232,7 +1232,7 @@ body{background:#f4f7f6;color:#19343a}
         <form id="completeStudentForm">
           <div class="field"><label>الاسم</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
-          <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"></div>
+          <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"><small class="hint" id="collegeSpellcheckHint">اختلاف ة و ه لا ينشئ كلية جديدة.</small></div>
           <div class="grid">
             <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما تعرفه؛ ستراجعه الجامعة.</small></div>
             <div class="field"><label>القسم</label><input id="completeStudentDepartment" maxlength="120" list="departmentsDatalist" autocomplete="off" required placeholder="اكتب اسم القسم"></div>
@@ -3529,6 +3529,13 @@ async function addUniversityAdminCollege(e) {
   const code = $('uniAdminCollegeCode').value.trim().slice(0, 30);
   const description = $('uniAdminCollegeDescription').value.trim().slice(0, 300);
   if (!uni || !name) { notify('أدخل اسم الكلية.', 'error'); return; }
+  const duplicateCollege = (universityAdminCache.colleges || []).find(c => isActiveRecord(c) &&
+    c.university_id === uni.id && academicNamesEquivalent(c.name, name, 'college'));
+  if (duplicateCollege) {
+    notify('هذه الكلية موجودة بالفعل؛ اختلاف ة/ه لا ينشئ كلية جديدة: ' + duplicateCollege.name, 'warn');
+    $('uniAdminCollegeName').value = duplicateCollege.name;
+    return;
+  }
   try {
     const collegeRef = await addDoc(collection(db, 'colleges'), {
       university_id: uni.id, university_name: uni.name, name, code, description,
@@ -3551,8 +3558,15 @@ async function addUniversityAdminSpecialization(e) {
   const collegeName = $('uniAdminSpecCollege').value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
   const name = $('uniAdminSpecName').value.trim().slice(0, 120);
   const code = $('uniAdminSpecCode').value.trim().slice(0, 30);
-  const college = universityAdminCache.colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName && isActiveRecord(c));
+  const collegeMatches = (universityAdminCache.colleges || []).filter(c => isActiveRecord(c) &&
+    academicNamesEquivalent(c.name, collegeName, 'college'));
+  const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
+  if (collegeMatches.length > 1) { notify('اسم الكلية يطابق أكثر من سجل؛ راجع السجلات قبل إضافة التخصص.', 'error'); return; }
   if (!uni || !college || !name) { notify('اكتب اسم كلية مسجلة ونشطة في جامعتك، ثم اسم التخصص.', 'error'); return; }
+  const duplicateSpec = (universityAdminCache.specializations || []).find(sp => isActiveRecord(sp) &&
+    sp.university_id === uni.id && sp.college_id === college.id &&
+    academicNamesEquivalent(sp.name, name, 'specialization'));
+  if (duplicateSpec) { notify('هذا التخصص موجود بالفعل، ولن ننشئ تخصصاً مكرراً بسبب اختلاف الكتابة: ' + duplicateSpec.name, 'warn'); $('uniAdminSpecName').value = duplicateSpec.name; return; }
   try {
     const specRef = await addDoc(collection(db, 'specializations'), {
       name, code, college_id: college.id, college_name: college.name,
@@ -3990,24 +4004,21 @@ function bindAcademicSpellcheck() {
   academicSpellcheckBound = true;
   document.addEventListener('focusout', async event => {
     const input = event.target;
-    if (!input || input.id !== 'completeStudentMajor') return;
+    if (!input || !['completeStudentCollege', 'completeStudentMajor'].includes(input.id)) return;
     try {
-      if (!specializations.length) await loadPublicAcademicCatalogs();
-      const kind = 'specialization';
-      const rows = specializations;
+      if (!colleges.length || !specializations.length) await loadPublicAcademicCatalogs();
+      const isCollege = input.id === 'completeStudentCollege';
+      const kind = isCollege ? 'college' : 'specialization';
+      const rows = isCollege ? colleges : specializations;
+      const hint = $(isCollege ? 'collegeSpellcheckHint' : 'majorSpellcheckHint');
       const result = suggestAcademicNameCorrection(input.value, rows, kind);
-      const hint = $('majorSpellcheckHint');
       if (result.type === 'match' && result.value !== input.value.trim()) {
         input.value = result.value;
-        if (hint) hint.textContent = 'صحح النظام اختلاف الكتابة وطابق الاسم مع السجل المعتمد: ' + result.value;
+        if (hint) hint.textContent = 'تم توحيد اختلاف الكتابة مع السجل المعتمد: ' + result.value;
       } else if (result.type === 'ambiguous') {
-        if (hint) hint.textContent = 'الاسم قريب من أكثر من سجل؛ سيُرسل كما كتبته لمراجعة الإدارة.';
+        if (hint) hint.textContent = 'الاسم يطابق أكثر من سجل؛ لن ننشئ سجلاً جديداً تلقائياً. ستراجعه الإدارة.';
       } else if (result.type === 'new') {
-        if (hint) hint.textContent = 'اسم جديد: سيُرسل إلى مدير النظام لاعتماده، ولن يُرفض بسبب اختلاف الكتابة.';
-      } else if (hint) {
-        hint.textContent = kind === 'college'
-          ? 'اكتب اسم الكلية؛ إذا كانت جديدة ستصل للإدارة لاعتمادها.'
-          : 'اكتب اسم التخصص؛ إذا كان جديداً سيصل للإدارة لاعتماده.';
+        if (hint) hint.textContent = 'اسم غير موجود حالياً؛ لن يُرفض بسبب اختلاف الكتابة، وستراجعه الإدارة.';
       }
     } catch (error) {
       console.warn('Academic spell assistance unavailable:', error);
@@ -6224,6 +6235,13 @@ async function addCollege(e) {
     notify('اكتب اسم جامعة مسجلة ونشطة بنفس الاسم، ثم أدخل اسم الكلية.', 'error');
     return;
   }
+  const duplicateCollege = colleges.find(c => isActiveRecord(c) &&
+    c.university_id === uni.id && academicNamesEquivalent(c.name, name, 'college'));
+  if (duplicateCollege) {
+    notify('هذه الكلية موجودة بالفعل. وحّدنا اختلاف الكتابة (مثل ة/ه) ولم ننشئ سجلاً مكرراً: ' + duplicateCollege.name, 'warn');
+    $('collegeNameNew').value = duplicateCollege.name;
+    return;
+  }
   let collegeRef;
   try {
     collegeRef = await addDoc(collection(db, 'colleges'), {
@@ -6385,12 +6403,23 @@ async function addSpec(e) {
   const universityName = $('specUniversityName').value.trim().slice(0, 140);
   const collegeName = $('specCollegeName').value.trim().slice(0, 140);
   const uni = findAcademicRecordByName(universities, universityName);
-  const college = colleges.find(c => String(c.name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar') === collegeName.replace(/\s+/g, ' ').toLocaleLowerCase('ar') && c.university_id === uni?.id && isActiveRecord(c));
+  const collegeMatches = colleges.filter(c => isActiveRecord(c) &&
+    c.university_id === uni?.id && academicNamesEquivalent(c.name, collegeName, 'college'));
+  const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
+  if (collegeMatches.length > 1) { notify('اسم الكلية يطابق أكثر من سجل؛ وحّد السجلات أولاً.', 'error'); return; }
   if (!name || !uni || !college) {
     notify('اكتب اسم جامعة مسجلة واسم كلية مسجلة تابعة لها، بنفس طريقة كتابتهما في السجل.', 'error');
     return;
   }
 
+  const duplicateSpec = specializations.find(sp => isActiveRecord(sp) &&
+    sp.university_id === uni.id && sp.college_id === college.id &&
+    academicNamesEquivalent(sp.name, name, 'specialization'));
+  if (duplicateSpec) {
+    notify('هذا التخصص موجود بالفعل؛ اختلاف ة/ه لا ينشئ تخصصاً جديداً: ' + duplicateSpec.name, 'warn');
+    $('specName').value = duplicateSpec.name;
+    return;
+  }
   try {
     const ref = await addDoc(collection(db, 'specializations'), {
       name, code, college_id: college.id, college_name: college.name,
