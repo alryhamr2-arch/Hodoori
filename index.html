@@ -1214,18 +1214,16 @@ body{background:#f4f7f6;color:#19343a}
           <button class="btn light small" data-action="logout">خروج</button>
         </div>
         <div class="notice warn">
-          <strong>التسجيل الأكاديمي الذاتي:</strong> أدخل بيانات جامعتك وكليتك وتخصصك والدفعة. ستصل للمراجعة في الإدارة العامة والجامعة المعنية.
+          <strong>تسجيل الطالب:</strong> أدخل البيانات الأربعة فقط. ستراجع إدارة الجامعة التخصص وتربطه بالكلية المعتمدة تلقائياً.
         </div>
         <form id="completeStudentForm">
-          <div class="field"><label>الاسم الكامل</label><input id="completeStudentName" maxlength="120" required></div>
+          <div class="field"><label>الاسم</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
           <div class="grid">
-            <div class="field"><label>الجامعة</label><input id="completeStudentUniversityName" maxlength="140" value="جامعة بحري" readonly required><small class="hint">جامعة بحري</small></div>
-            <div class="field"><label>اسم الكلية</label><input id="completeStudentCollegeName" maxlength="140" list="collegesDatalist" autocomplete="off" required><small class="hint" id="collegeSpellcheckHint">اكتب اسم الكلية؛ إذا كانت جديدة ستصل للإدارة لاعتمادها.</small></div>
-            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص؛ إذا كان جديداً سيصل للإدارة لاعتماده.</small></div>
-            <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
+            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما هو معتمد في الجامعة.</small></div>
+            <div class="field"><label>القسم</label><input id="completeStudentDepartment" maxlength="120" list="departmentsDatalist" autocomplete="off" required placeholder="اكتب اسم القسم"></div>
           </div>
-          <button class="btn full" type="submit">حفظ وتثبيت البيانات وإنشاء رمز QR</button>
+          <button class="btn full" type="submit">حفظ البيانات وإنشاء رمز QR</button>
         </form>
       </div>
       <div id="studentMainCard" class="card">
@@ -3935,13 +3933,13 @@ function bindAcademicSpellcheck() {
   academicSpellcheckBound = true;
   document.addEventListener('focusout', async event => {
     const input = event.target;
-    if (!input || !['completeStudentCollegeName', 'completeStudentMajor'].includes(input.id)) return;
+    if (!input || input.id !== 'completeStudentMajor') return;
     try {
-      if (!universities.length || !colleges.length || !specializations.length) await loadPublicAcademicCatalogs();
-      const kind = input.id === 'completeStudentCollegeName' ? 'college' : 'specialization';
-      const rows = kind === 'college' ? colleges : specializations;
+      if (!specializations.length) await loadPublicAcademicCatalogs();
+      const kind = 'specialization';
+      const rows = specializations;
       const result = suggestAcademicNameCorrection(input.value, rows, kind);
-      const hint = $(kind === 'college' ? 'collegeSpellcheckHint' : 'majorSpellcheckHint');
+      const hint = $('majorSpellcheckHint');
       if (result.type === 'match' && result.value !== input.value.trim()) {
         input.value = result.value;
         if (hint) hint.textContent = 'صحح النظام اختلاف الكتابة وطابق الاسم مع السجل المعتمد: ' + result.value;
@@ -4087,9 +4085,8 @@ async function flushPendingRegistrations(user) {
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: universityNumber,
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          university_name: String(pendingStudent.university_name || '').trim().slice(0, 140),
-          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
-          batch: String(pendingStudent.batch || '').trim().slice(0, 40),
+          university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
+          department: String(pendingStudent.department || '').trim().slice(0, 120),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -4108,10 +4105,9 @@ async function flushPendingRegistrations(user) {
           user_id: user.uid, student_id: user.uid,
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
           university_number: String(pendingStudent.university_number || '').trim().slice(0, 40),
-          university_name: String(pendingStudent.university_name || '').trim().slice(0, 140),
-          college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
+          university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          batch: String(pendingStudent.batch || '').trim().slice(0, 40),
+          department: String(pendingStudent.department || '').trim().slice(0, 120),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
       }
@@ -4576,10 +4572,8 @@ async function afterLogin(passedUser = null) {
     const pendingStudent = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
     if ($('completeStudentName')) $('completeStudentName').value = pendingStudent?.full_name || user.displayName || '';
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
-    if ($('completeStudentUniversityName')) $('completeStudentUniversityName').value = INSTITUTIONAL_TITLE;
-    if ($('completeStudentCollegeName')) $('completeStudentCollegeName').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
-    if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
+    if ($('completeStudentDepartment')) $('completeStudentDepartment').value = pendingStudent?.department || '';
     await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
   };
 
@@ -5230,15 +5224,18 @@ async function completeStudentProfile(e) {
   if (!requireDb()) return;
   const user = auth.currentUser;
   if (!user) return;
-  const fullName = $('completeStudentName').value.trim().slice(0, 120);
+  const fullName = $('completeStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
   const universityName = INSTITUTIONAL_TITLE;
-  const collegeName = $('completeStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  const department = $('completeStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
 
-  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
-    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
+  if (!fullName || !universityNumber || !major || !department) {
+    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
+    return;
+  }
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}\s\-_/().]*$/u.test(universityNumber)) {
+    notify('تحقق من كتابة الرقم الجامعي بصورة صحيحة.', 'error');
     return;
   }
 
@@ -5260,61 +5257,46 @@ async function completeStudentProfile(e) {
       String(existingLockSnap.data().university_number || '').toLowerCase() !== universityNumber.toLowerCase() ||
       existingLockSnap.data().is_archived === true
     )) {
-      notify('هذا الرقم الجامعي مرتبط بتسجيل سابق أو بقفل غير نشط. راجع الرقم أو تواصل مع إدارة المنصة إذا كان التسجيل السابق يخصك.', 'error');
+      notify('هذا الرقم الجامعي مرتبط بتسجيل سابق أو بقفل غير نشط. راجع الرقم أو تواصل مع إدارة المنصة.', 'error');
       return;
     }
     const batch = writeBatch(db);
-    // Reuse a lock already owned by this account; never overwrite another user's lock.
     if (!existingLockSnap.exists()) {
       batch.set(lockRef, {
-        user_id: user.uid,
-        university_number: universityNumber.toLowerCase(),
-        is_archived: false,
-        created_at: serverTimestamp(),
-        updated_at: serverTimestamp()
+        user_id: user.uid, university_number: universityNumber.toLowerCase(),
+        is_archived: false, created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
     }
     batch.set(doc(db, 'students', user.uid), {
-      user_id: user.uid,
-      full_name: fullName,
-      university_number: universityNumber,
-      university_name: universityName,
-      college_name: collegeName,
-      major,
-      batch: batchName,
-      qr_token: crypto.randomUUID(),
-      lock_id: lockId,
-      is_active: true,
-      is_archived: false,
-      created_by: user.uid,
-      created_at: serverTimestamp(),
-      updated_at: serverTimestamp()
+      user_id: user.uid, full_name: fullName, university_number: universityNumber,
+      university_name: universityName, major, department,
+      qr_token: crypto.randomUUID(), lock_id: lockId,
+      is_active: true, is_archived: false, created_by: user.uid,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
     await batch.commit();
     try {
       await setDoc(doc(db, 'academic_submissions', user.uid), {
-        user_id: user.uid, student_id: user.uid,
-        full_name: fullName, university_number: universityNumber,
-        university_name: universityName, college_name: collegeName,
-        major, batch: batchName, status: 'pending',
+        user_id: user.uid, student_id: user.uid, full_name: fullName,
+        university_number: universityNumber, university_name: universityName,
+        major, department, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
-      notify('تم حفظ بيانات الطالب وإنشاء رمز QR وإرسال بياناته الأكاديمية للمراجعة.', 'good');
+      notify('تم حفظ البيانات الأربعة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
     } catch (submissionError) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
         full_name: fullName, university_number: universityNumber,
-        university_name: universityName, college_name: collegeName,
-        major, batch: batchName
+        university_name: universityName, major, department
       });
-      notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال المقترح حالياً. سنعيد محاولة إرساله عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
+      notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال طلب المراجعة حالياً. سنعيد المحاولة عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
     }
     await afterLogin(user);
   } catch (error) {
     const msg = String(error?.message || '').toLowerCase();
     if (msg.includes('permission') || error?.code === 'permission-denied') {
       console.warn('Student profile write was rejected by Firestore rules.', error);
-      notify('رفضت قواعد Firestore حفظ بيانات الطالب. راجع صلاحيات students وstudent_locks أو تحقق من أن الرقم الجامعي غير مستخدم. بيانات النموذج ما زالت ظاهرة ويمكن إعادة المحاولة.', 'error');
+      notify('رفضت قواعد Firestore حفظ بيانات الطالب. راجع صلاحيات students وstudent_locks أو تحقق من أن الرقم الجامعي غير مستخدم.', 'error');
       return;
     }
     try {
