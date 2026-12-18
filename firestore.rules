@@ -1060,30 +1060,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Private academic results: students can only get the document keyed by their own UID.
-    match /student_results/{studentUid} {
-      allow get: if isValidId(studentUid) && isVerifiedUser() && (
-        isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_id == myProfile().university_id) ||
-        (request.auth.uid == studentUid && resource.data.student_uid == request.auth.uid)
-      );
-      allow list: if isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_id == myProfile().university_id);
-      allow create, update: if isValidId(studentUid) && isVerifiedUser() &&
-        studentUid == incoming().student_uid &&
-        incoming().student_uid is string &&
-        incoming().university_id is string &&
-        incoming().university_number is string &&
-        incoming().student_name is string &&
-        incoming().specialization is string &&
-        incoming().result_type in ['final', 'supplementary', 'repeat'] &&
-        incoming().courses is list &&
-        incoming().updated_at == request.time &&
-        (isAdmin() || (isUniversityAdmin() &&
-          incoming().university_id == myProfile().university_id));
-      allow delete: if false;
-    }
-
     // Lectures
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
