@@ -9306,7 +9306,10 @@ async function recordCounterpartHeadAttendance() {
     await loadHeadLectureAttendance();
   } catch (error) {
     console.error('Counterpart head attendance failed:', error);
-    headLocalNotice('تعذر تسجيل حضور الرئيس/ة المقابل: ' + friendlyError(error), 'error');
+    const unavailable = ['functions/not-found', 'functions/unavailable', 'functions/failed-precondition'].includes(error?.code);
+    headLocalNotice(unavailable
+      ? 'خدمة حضور الرئيس/ة المقابل غير منشورة. تشغيلها يحتاج Cloud Functions، ونشر الوظائف يتطلب خطة Firebase Blaze المدفوعة.'
+      : 'تعذر تسجيل حضور الرئيس/ة المقابل: ' + friendlyError(error), 'error');
   }
 }
 
