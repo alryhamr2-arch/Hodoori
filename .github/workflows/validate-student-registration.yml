@@ -75,7 +75,8 @@ jobs:
           checks = {
               'service worker shell cache version is refreshed': "hodoori-shell-v32" in service_worker,
               'student list excludes inactive records': "mode === 'active' && !isActiveRecord(s)" in html,
-              'head student list applies active, archived and all filters': "archiveMode === 'active' && archived" in html and "archiveMode === 'archived' && !archived" in html,
+              'head student list excludes inactive records from active view': "archiveMode === 'active' && !isActiveRecord(s)" in html and "archiveMode === 'archived' && !archived" in html,
+              'QR attendance excludes inactive student records': "if (!isActiveRecord(student) || student.is_active === false)" in html,
               'manual attendance excludes inactive students': "studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major" in html,
               'student aggregate uses active-record counter': "studentCount = await getActiveCount('students')" in html,
               'filtered census retains unassigned records': "unassigned student records remain visible under a university filter" in html,
