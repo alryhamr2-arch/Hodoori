@@ -3352,13 +3352,18 @@ async function importUniversityResults(){
   if(unmatched.length)throw new Error('أوقفنا الاستيراد لوجود طلاب غير مطابقين. صحح البيانات أولاً.');
   if(!confirm('سيتم استبدال '+type+' لكلية '+college.name+' دفعة '+batch+' فقط. بقية الكليات والنتائج الأخرى لن تتأثر. هل تتابع؟'))return;
   const old=await getDocs(query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name),where('batch','==',batch)));
-  const field=type+'_result',writer=writeBatch(db);let count=0;
-  old.docs.filter(d=>!!d.data()[field]).forEach(d=>{writer.update(d.ref,{[field]:null,updated_at:serverTimestamp()});count++;});
+  const field=type+'_result', operations=[];
+  const incomingIds=new Set([...groups.keys()]);
+  old.docs.filter(d=>!!d.data()[field]&&!incomingIds.has(d.id)).forEach(d=>operations.push({kind:'clear',ref:d.ref}));
   for(const [uid,g] of groups){
-   writer.set(doc(db,'student_results',uid),{student_uid:uid,university_id:profile.university_id,university_number:g.student.university_number,student_name:g.student.full_name,college_name:college.name,subjects:[],specialization:g.student.major||g.student.specialization_name||'',batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()},{merge:true});
-   count++;if(count>=450)throw new Error('عدد السجلات كبير؛ قسّم الملف قبل الاستيراد.');
+   operations.push({kind:'set',ref:doc(db,'student_results',uid),data:{student_uid:uid,university_id:profile.university_id,university_number:g.student.university_number,student_name:g.student.full_name,college_name:college.name,subjects:[],specialization:g.student.major||g.student.specialization_name||'',batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()}});
   }
-  await writer.commit();status.textContent='تم استيراد '+rows.length+' مقررًا لعدد '+groups.size+' طالبًا. استُبدلت النتيجة من النوع المحدد لهذه الكلية والدفعة فقط.';status.className='notice good';
+  for(let n=0;n<operations.length;n+=400){
+   const writer=writeBatch(db);
+   operations.slice(n,n+400).forEach(op=>op.kind==='clear'?writer.update(op.ref,{[field]:null,updated_at:serverTimestamp()}):writer.set(op.ref,op.data,{merge:true}));
+   await writer.commit();
+  }
+  status.textContent='تم استيراد '+rows.length+' مقررًا لعدد '+groups.size+' طالبًا. استُبدلت النتيجة من النوع المحدد لهذه الكلية والدفعة فقط.';status.className='notice good';
  }catch(e){console.error(e);status.textContent='لم يكتمل الاستيراد: '+friendlyError(e);status.className='notice error';}
 }
 async function clearUniversitySupplementaryResults(){
