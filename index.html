@@ -4870,11 +4870,11 @@ async function loadStudentOwnResult(student) {
     if (badge) { badge.textContent = 'مقيدة'; badge.className = 'pill danger'; }
     return;
   }
-  const courses = Array.isArray(result.courses) ? result.courses : [];
+  const courses = Array.isArray(result.subjects) ? result.subjects : (Array.isArray(result.courses) ? result.courses : []);
   const rows = courses.map((course,index) => {
-    const en = String(course.name_en || course.name || '—');
-    const ar = String(course.name_ar || RESULT_COURSE_NAMES_AR[en] || 'سيُضاف الاسم العربي بعد المراجعة');
-    return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade || '—')+'</td><td>'+esc(course.credit_hours ?? '—')+'</td></tr>';
+    const en = String(course.name_en || course.name || course.subject_en || '—');
+    const ar = String(course.name_ar || course.subject_ar || RESULT_COURSE_NAMES_AR[en] || 'سيُضاف الاسم العربي بعد المراجعة');
+    return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade || '—')+'</td><td>'+esc(course.credit_hours ?? course.hours ?? '—')+'</td></tr>';
   }).join('');
   const type = result.result_type === 'supplementary' ? 'نتيجة ملاحق' : result.result_type === 'repeat' ? 'نتيجة إعادة' : 'النتيجة النهائية';
   target.innerHTML = '<div class="notice good"><b>'+esc(type)+'</b> · '+esc(resultArabicStatus(result.academic_status || result.status))+'</div>'+
