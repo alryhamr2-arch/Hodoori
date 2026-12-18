@@ -1492,6 +1492,25 @@ service cloud.firestore {
           incoming().reviewed_at == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
         ) || (
+          isAdmin() &&
+          existing().status == 'reviewed' &&
+          incoming().status == existing().status &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().university_name == existing().university_name &&
+          incoming().created_at == existing().created_at &&
+          incoming().reviewed_by == existing().reviewed_by &&
+          incoming().reviewed_at == existing().reviewed_at &&
+          incoming().gender in ['male', 'female'] &&
+          incoming().gender_verified == true &&
+          incoming().gender_verified_by == request.auth.uid &&
+          incoming().gender_verified_at == request.time &&
+          incoming().updated_at == request.time &&
+          isValidAcademicSubmission(incoming(), submissionId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at', 'updated_at'
+          ])
+        ) || (
           isUniversityAdmin() &&
           existing().university_name == myProfile().university_name &&
           existing().status == 'pending' &&
