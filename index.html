@@ -3345,6 +3345,115 @@ async function manageUniversityAdminCatalog(kind, id, operation) {
   }
 }
 
+function renderUniversityAdminLectures() {
+  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const select = $('uniAdminLectureSpecialization');
+  if (select) {
+    const current = select.value;
+    const activeSpecs = universityAdminCache.specializations.filter(sp => isActiveRecord(sp));
+    select.innerHTML = '<option value="">اختر التخصص</option>' + activeSpecs.map(sp =>
+      '<option value="' + esc(sp.id) + '">' + esc(sp.name) + ' · ' + esc(sp.college_name || '') + '</option>'
+    ).join('');
+    if (activeSpecs.some(sp => sp.id === current)) select.value = current;
+  }
+  const list = $('uniAdminLectureList');
+  if (!list) return;
+  const rows = universityAdminCache.lectures || [];
+  list.innerHTML = rows.length ? rows.slice()
+    .sort((a,b) => String(b.lecture_date || '').localeCompare(String(a.lecture_date || '')))
+    .map(lecture => {
+      const archived = isArchived(lecture);
+      return `<div class="item">
+        <div class="item-main"><strong>${esc(lecture.title)}</strong><small>${esc(lecture.lecture_date || '')} · ${esc(lecture.major || '')} · ${esc(lecture.department || 'الكل')} · ${archived ? 'مؤرشفة' : lecture.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
+        <div class="item-actions">
+          <button class="btn secondary small" data-action="uni-admin-edit-lecture" data-id="${esc(lecture.id)}">تعديل</button>
+          ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-lecture" data-id="${esc(lecture.id)}">${lecture.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
+          <button class="btn danger small" data-action="${archived ? 'uni-admin-restore-lecture' : 'uni-admin-archive-lecture'}" data-id="${esc(lecture.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty">لا توجد مقررات أو محاضرات مسجلة لجامعتك.</div>';
+}
+
+async function addUniversityAdminLecture(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const university = universityAdminCache.university;
+  const title = $('uniAdminLectureTitle').value.trim().slice(0,160);
+  const lecture_date = $('uniAdminLectureDate').value;
+  const specializationId = $('uniAdminLectureSpecialization').value;
+  const department = $('uniAdminLectureDepartment').value.trim().slice(0,120) || 'الكل';
+  const specialization = universityAdminCache.specializations.find(sp =>
+    sp.id === specializationId && isActiveRecord(sp) && sp.university_id === profile.university_id);
+  if (!university || !title || !/^\d{4}-\d{2}-\d{2}$/.test(lecture_date) || !specialization) {
+    notify('أكمل اسم المقرر والتاريخ واختر تخصصاً نشطاً من جامعتك.', 'error');
+    return;
+  }
+  try {
+    const ref = await addDoc(collection(db, 'lectures'), {
+      title, lecture_date, specialization_id: specialization.id,
+      major: specialization.name, department,
+      university_id: university.id, university_name: university.name,
+      is_active: true, is_archived: false,
+      created_by: auth.currentUser.uid,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
+    });
+    await writeAuditLog('university_create_lecture', 'lectures', ref.id, title,
+      'إضافة مقرر أو محاضرة إلى جدول الجامعة', university.id);
+    $('uniAdminLectureForm').reset();
+    notify('تمت إضافة المقرر إلى جدول الجامعة.', 'good');
+    await loadUniversityAdminData();
+  } catch (error) {
+    console.error('University lecture creation failed:', error);
+    notify('تعذر إضافة المقرر: ' + friendlyError(error), 'error');
+  }
+}
+
+async function manageUniversityAdminLecture(id, operation) {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const lecture = (universityAdminCache.lectures || []).find(item =>
+    item.id === id && item.university_id === profile.university_id);
+  if (!lecture) return notify('المقرر غير موجود ضمن جامعتك.', 'error');
+  const patch = { updated_at: serverTimestamp() };
+  let details = '';
+  try {
+    if (operation === 'edit') {
+      const title = prompt('اسم المقرر أو المحاضرة', lecture.title || '');
+      if (title === null) return;
+      const cleanTitle = title.trim().slice(0,160);
+      if (!cleanTitle) return notify('اسم المقرر لا يمكن أن يكون فارغاً.', 'error');
+      const date = prompt('التاريخ بصيغة YYYY-MM-DD', lecture.lecture_date || '');
+      if (date === null) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) return notify('صيغة التاريخ غير صحيحة.', 'error');
+      const department = prompt('القسم أو اكتب الكل', lecture.department || 'الكل');
+      if (department === null) return;
+      patch.title = cleanTitle;
+      patch.lecture_date = date.trim();
+      patch.department = department.trim().slice(0,120) || 'الكل';
+      details = 'تعديل بيانات المقرر أو الجدول';
+    } else if (operation === 'toggle') {
+      if (isArchived(lecture)) return notify('استرجع المحاضرة أولاً قبل تفعيلها.', 'error');
+      patch.is_active = lecture.is_active === false;
+      details = patch.is_active ? 'تفعيل المقرر' : 'تعطيل المقرر';
+    } else if (operation === 'archive' || operation === 'restore') {
+      const archive = operation === 'archive';
+      if (!confirm((archive ? 'أرشفة' : 'استرجاع') + ' هذا المقرر؟')) return;
+      patch.is_archived = archive;
+      patch.is_active = !archive;
+      patch.archived_at = archive ? serverTimestamp() : null;
+      patch.archived_by = archive ? profile.id : null;
+      details = archive ? 'أرشفة المقرر' : 'استرجاع المقرر';
+    } else return;
+    await updateDoc(doc(db, 'lectures', id), patch);
+    await writeAuditLog('university_update_lecture', 'lectures', id, patch.title || lecture.title,
+      details, profile.university_id);
+    await loadUniversityAdminData();
+    notify('تم تحديث المقرر أو الجدول.', 'good');
+  } catch (error) {
+    console.error('University lecture update failed:', error);
+    notify('تعذر تحديث المقرر: ' + friendlyError(error), 'error');
+  }
+}
+
 async function addUniversityAdminCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
@@ -9476,6 +9585,10 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-toggle-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'toggle');
     else if (a === 'uni-admin-archive-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'archive');
     else if (a === 'uni-admin-restore-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'restore');
+    else if (a === 'uni-admin-edit-lecture') await manageUniversityAdminLecture(b.dataset.id, 'edit');
+    else if (a === 'uni-admin-toggle-lecture') await manageUniversityAdminLecture(b.dataset.id, 'toggle');
+    else if (a === 'uni-admin-archive-lecture') await manageUniversityAdminLecture(b.dataset.id, 'archive');
+    else if (a === 'uni-admin-restore-lecture') await manageUniversityAdminLecture(b.dataset.id, 'restore');
     else if (a === 'uni-admin-edit-student') openUniversityAdminStudentEdit(b.dataset.id);
     else if (a === 'head-edit-student') openHeadStudentEdit(b.dataset.id);
 
@@ -9683,6 +9796,7 @@ const FORM_SUBMIT_HANDLERS = {
   headStudentEditForm: saveHeadStudentEdit,
   uniAdminCollegeForm: addUniversityAdminCollege,
   uniAdminSpecForm: addUniversityAdminSpecialization,
+  uniAdminLectureForm: addUniversityAdminLecture,
   loginForm: login,
   headLoginForm: headLogin,
   universityAdminLoginForm: universityAdminLogin,
