@@ -536,7 +536,7 @@ service cloud.firestore {
     function isValidAcademicSubmission(data, uid) {
       return data.keys().hasAll([
           'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'major', 'department',
+          'university_name', 'major',
           'status', 'created_at', 'updated_at'
         ]) &&
         data.keys().hasOnly([
@@ -551,9 +551,10 @@ service cloud.firestore {
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
-        (('department' in data && data.department is string && data.department.size() >= 1 && data.department.size() <= 120) ||
-          (('college_name' in data && data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140) &&
-           ('batch' in data && data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40))) &&
+        ((!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
+          (!('college_name' in data) || (data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140)) &&
+          (!('batch' in data) || (data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40)) &&
+          (('department' in data) || (('college_name' in data) && ('batch' in data)))) &&
         data.status in ['pending', 'reviewed', 'rejected'] &&
         data.created_at is timestamp && data.updated_at is timestamp &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
