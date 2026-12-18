@@ -512,6 +512,27 @@ service cloud.firestore {
         (!('updated_at' in data) || data.updated_at is timestamp);
     }
 
+    function canAdminVerifySubmissionGender(existingSubmission, incomingSubmission) {
+      let admin = isAdmin();
+      return admin &&
+        existingSubmission.status == 'reviewed' &&
+        incomingSubmission.status == existingSubmission.status &&
+        incomingSubmission.user_id == existingSubmission.user_id &&
+        incomingSubmission.student_id == existingSubmission.student_id &&
+        incomingSubmission.university_name == existingSubmission.university_name &&
+        incomingSubmission.created_at == existingSubmission.created_at &&
+        incomingSubmission.reviewed_by == existingSubmission.reviewed_by &&
+        incomingSubmission.reviewed_at == existingSubmission.reviewed_at &&
+        incomingSubmission.gender in ['male', 'female'] &&
+        incomingSubmission.gender_verified == true &&
+        incomingSubmission.gender_verified_by == request.auth.uid &&
+        incomingSubmission.gender_verified_at == request.time &&
+        incomingSubmission.updated_at == request.time &&
+        incomingSubmission.diff(existingSubmission).affectedKeys().hasOnly([
+          'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at', 'updated_at'
+        ]);
+    }
+
     function isValidAcademicSubmission(data, uid) {
       return data.keys().hasAll([
           'user_id', 'student_id', 'full_name', 'university_number',
@@ -1480,6 +1501,7 @@ service cloud.firestore {
         existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
         getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid;
       allow update: if isValidId(submissionId) && (
+        canAdminVerifySubmissionGender(existing(), incoming()) ||
         (
           isAdmin() &&
           isValidAcademicSubmission(incoming(), submissionId) &&
@@ -1491,25 +1513,6 @@ service cloud.firestore {
           incoming().reviewed_by == request.auth.uid &&
           incoming().reviewed_at == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
-        ) || (
-          isAdmin() &&
-          existing().status == 'reviewed' &&
-          incoming().status == existing().status &&
-          incoming().user_id == existing().user_id &&
-          incoming().student_id == existing().student_id &&
-          incoming().university_name == existing().university_name &&
-          incoming().created_at == existing().created_at &&
-          incoming().reviewed_by == existing().reviewed_by &&
-          incoming().reviewed_at == existing().reviewed_at &&
-          incoming().gender in ['male', 'female'] &&
-          incoming().gender_verified == true &&
-          incoming().gender_verified_by == request.auth.uid &&
-          incoming().gender_verified_at == request.time &&
-          incoming().updated_at == request.time &&
-          isValidAcademicSubmission(incoming(), submissionId) &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at', 'updated_at'
-          ])
         ) || (
           isUniversityAdmin() &&
           existing().university_name == myProfile().university_name &&
