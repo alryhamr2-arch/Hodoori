@@ -411,7 +411,6 @@ service cloud.firestore {
         incomingSpec.keys().hasAll(['college_id', 'university_id']) &&
         exists(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)) &&
         get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.university_id == profile.university_id &&
-        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.name == incomingSpec.college_name &&
         get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_active == true &&
         get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_archived == false &&
         incomingSpec.created_by == existingSpec.created_by &&
