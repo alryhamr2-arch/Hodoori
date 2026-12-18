@@ -1406,7 +1406,19 @@ body{background:#f4f7f6;color:#19343a}
           </form>
         </div>
       </div>
-      <div class="card">
+      <section class="card" id="uniAdminResultsManager">
+<div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
+<p class="hint">ارفع ملف CSV بالأعمدة: student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status. تتم المطابقة بالرقم الجامعي ثم التحقق من الكلية والتخصص والدفعة.</p>
+<div class="form-grid">
+<div class="field"><label for="uniResultCollege">الكلية</label><select id="uniResultCollege"><option value="">اختر الكلية</option></select></div>
+<div class="field"><label for="uniResultBatch">الدفعة</label><select id="uniResultBatch"><option value="2023">2023</option><option value="2024">2024</option></select></div>
+<div class="field"><label for="uniResultYear">العام الأكاديمي</label><input id="uniResultYear" value="2025-2026"></div>
+<div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
+<div class="field full"><label for="uniResultCsv">ملف النتائج CSV</label><input id="uniResultCsv" type="file" accept=".csv,text/csv"></div>
+</div>
+<div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-supplementary">إزالة نتائج الملاحق لهذه الكلية والدفعة</button></div>
+<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
+<div class="card">
         <div class="section-title"><h2>طلبات اعتماد بيانات الطلاب</h2><span class="pill">مراجعة واعتماد داخل الجامعة</span></div>
         <p class="hint">هذه البيانات أدخلها الطلاب بأنفسهم. يراجعها مدير الجامعة ويعتمدها مباشرة. قبل الاعتماد، تأكد من تسجيل التخصص وربطه بكلية نشطة في بوابة جامعتك؛ إذا كان اسم التخصص مكرراً فلن يتم ربط الطالب تلقائياً.</p>
         <div id="uniAdminAcademicSubmissions" class="list"><div class="empty">جارٍ تحميل البيانات…</div></div>
@@ -3062,7 +3074,7 @@ async function loadUniversityAdminData() {
     $('uniAdminStatHeads').textContent = String(universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p)).length);
     $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
     $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
-    renderUniversityAdminCatalogs();
+    renderUniversityAdminCatalogs();\n    renderUniversityAdminResultControls();
     renderUniversityAdminLectures();
     renderUniversityAdminStudents();
     renderUniversityAdminAcademicSubmissions();
@@ -3302,7 +3314,65 @@ function renderUniversityAdminStudents() {
   }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
-function renderUniversityAdminCatalogs() {
+
+function renderUniversityAdminResultControls(){
+ const el=$('uniResultCollege'); if(!el)return; const old=el.value;
+ const rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
+ el.innerHTML='<option value="">اختر الكلية</option>'+rows.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+ if(rows.some(c=>c.id===old))el.value=old;
+}
+function parseResultsCsv(source){
+ const lines=String(source||'').replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(x=>x.trim());
+ if(lines.length<2)throw new Error('ملف CSV فارغ.');
+ const parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++;}else q=!q;}else if(c===','&&!q){out.push(v.trim());v='';}else v+=c;}out.push(v.trim());return out;};
+ const heads=parse(lines[0]).map(x=>x.toLowerCase().replace(/^\\ufeff/,''));
+ for(const h of ['student_number','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
+ return lines.slice(1).map(line=>{let c=parse(line),r={};heads.forEach((h,i)=>r[h]=c[i]||'');return r;}).filter(r=>r.student_number&&r.course_en);
+}
+function resultNumberKey(v){return String(v||'').replace(/[\\s\\-_/]/g,'').toLowerCase();}
+async function importUniversityResults(){
+ if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
+ const status=$('uniAdminResultsStatus'),preview=$('uniAdminResultsPreview');
+ const college=universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value);
+ const batch=$('uniResultBatch')?.value,year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
+ if(!college||!['2023','2024'].includes(batch)||!year||!file)return notify('اختر الكلية والدفعة والعام الأكاديمي وحدد ملف CSV.','error');
+ try{
+  status.textContent='جارٍ قراءة الملف ومطابقة الطلاب…';
+  const rows=parseResultsCsv(await file.text()),groups=new Map(),unmatched=[];
+  for(const row of rows){
+   const num=resultNumberKey(row.student_number);
+   const found=universityAdminCache.students.filter(s=>resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&String(s.batch||s.cohort||'')===batch&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
+   if(found.length!==1||!found[0].user_id){unmatched.push(row.student_number);continue;}
+   const s=found[0];if(!groups.has(s.user_id))groups.set(s.user_id,{student:s,subjects:[],gpa:'',academic_status:''});
+   const g=groups.get(s.user_id);g.subjects.push({name_en:row.course_en,name_ar:row.course_ar||'',grade:row.grade,credit_hours:row.credit_hours||''});
+   if(row.gpa)g.gpa=row.gpa;if(row.academic_status)g.academic_status=row.academic_status;
+  }
+  preview.innerHTML='<div class="notice '+(unmatched.length?'warn':'good')+'">صفوف المقررات: '+rows.length+' · الطلاب المطابقون: '+groups.size+' · غير المطابقين: '+unmatched.length+(unmatched.length?'<br>أرقام: '+esc(unmatched.slice(0,25).join('، ')):'')+'</div>';
+  if(!groups.size)throw new Error('لم تتم مطابقة أي طالب.');
+  if(unmatched.length)throw new Error('أوقفنا الاستيراد لوجود طلاب غير مطابقين. صحح البيانات أولاً.');
+  if(!confirm('سيتم استبدال '+type+' لكلية '+college.name+' دفعة '+batch+' فقط. بقية الكليات والنتائج الأخرى لن تتأثر. هل تتابع؟'))return;
+  const old=await getDocs(query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name),where('batch','==',batch)));
+  const field=type+'_result',writer=writeBatch(db);let count=0;
+  old.docs.filter(d=>!!d.data()[field]).forEach(d=>{writer.update(d.ref,{[field]:null,updated_at:serverTimestamp()});count++;});
+  for(const [uid,g] of groups){
+   writer.set(doc(db,'student_results',uid),{student_uid:uid,university_id:profile.university_id,university_number:g.student.university_number,student_name:g.student.full_name,college_name:college.name,specialization:g.student.major||g.student.specialization_name||'',batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()},{merge:true});
+   count++;if(count>=450)throw new Error('عدد السجلات كبير؛ قسّم الملف قبل الاستيراد.');
+  }
+  await writer.commit();status.textContent='تم استيراد '+rows.length+' مقررًا لعدد '+groups.size+' طالبًا. استُبدلت النتيجة من النوع المحدد لهذه الكلية والدفعة فقط.';status.className='notice good';
+ }catch(e){console.error(e);status.textContent='لم يكتمل الاستيراد: '+friendlyError(e);status.className='notice error';}
+}
+async function clearUniversitySupplementaryResults(){
+ if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
+ const college=universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value),batch=$('uniResultBatch')?.value;
+ if(!college)return notify('اختر الكلية أولاً.','error');
+ if(!confirm('إزالة نتائج الملاحق فقط لكلية '+college.name+' دفعة '+batch+'؟'))return;
+ try{const snap=await getDocs(query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name),where('batch','==',batch)));
+ const docs=snap.docs.filter(d=>!!d.data().supplementary_result);
+ for(let n=0;n<docs.length;n+=450){const w=writeBatch(db);docs.slice(n,n+450).forEach(d=>w.update(d.ref,{supplementary_result:null,updated_at:serverTimestamp()}));await w.commit();}
+ $('uniAdminResultsStatus').textContent='تمت إزالة نتائج الملاحق السابقة فقط. لم تتغير النتائج النهائية.';$('uniAdminResultsStatus').className='notice good';
+ }catch(e){notify('تعذر إزالة الملاحق: '+friendlyError(e),'error');}
+}
+\nfunction renderUniversityAdminCatalogs() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const collegesEl = $('uniAdminCollegeList');
   const specsEl = $('uniAdminSpecList');
@@ -9821,7 +9891,7 @@ document.addEventListener('click', async e => {
     else if (a === 'toggle-block-device') await toggleBlockUserDevice(b.dataset.id);
 
     // University Admin Portal actions
-    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
+    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();\n    else if (a === 'uni-admin-import-results') await importUniversityResults();\n    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
