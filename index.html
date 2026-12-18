@@ -5006,7 +5006,11 @@ async function loadStudentHistory(stOrUid) {
         ]);
         majorLectures = lectureDocs
           .map(d => ({ id: d.id, ...d.data() }))
-          .filter(l => !isArchived(l) && (!l.department || !st.department || l.department === st.department));
+          .filter(l => {
+            if (isArchived(l) || !l.department || l.department === 'الكل' || !st.department) return !isArchived(l);
+            const departments = String(l.department).replaceAll('/', ' ').split(/[ ,،|]+/).map(value => value.trim()).filter(Boolean);
+            return departments.includes(String(st.department).trim());
+          });
       } catch (lecErr) {
         console.warn('Student lectures list skipped:', lecErr);
       }
