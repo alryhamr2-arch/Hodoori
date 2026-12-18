@@ -3164,14 +3164,14 @@ function renderUniversityAdminStudents() {
   const mode = $('uniAdminStudentArchiveFilter')?.value || 'active';
   const rows = universityAdminCache.students.filter(s => {
     const archived = isArchived(s);
-    if (mode === 'active' && archived) return false;
+    if (mode === 'active' && !isActiveRecord(s)) return false;
     if (mode === 'archived' && !archived) return false;
     if (search && !`${s.full_name || ''} ${s.university_number || ''} ${s.major || ''} ${s.college_name || ''}`.toLowerCase().includes(search)) return false;
     return true;
   });
   target.innerHTML = rows.length ? rows.map(s => {
     const archived = isArchived(s);
-    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : 'نشط'}</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-student" data-id="${esc(s.id)}">تعديل البيانات</button><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
+    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : !isActiveRecord(s) ? 'معطل' : 'نشط'}</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-student" data-id="${esc(s.id)}">تعديل البيانات</button><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
   }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
@@ -8390,7 +8390,7 @@ function renderHeadStudents() {
         s.specialization_id !== profile.specialization_id ||
         s.major !== major) return false;
     const archived = isArchived(s);
-    if (archiveMode === 'active' && archived) return false;
+    if (archiveMode === 'active' && !isActiveRecord(s)) return false;
     if (archiveMode === 'archived' && !archived) return false;
     if (deptFilter && s.department !== deptFilter) return false;
     if (search && !`${s.full_name} ${s.university_number}`.toLowerCase().includes(search)) return false;
@@ -8404,7 +8404,7 @@ function renderHeadStudents() {
   listEl.innerHTML = pageRows.length
     ? pageRows.map(s => `<div class="item">
         <div class="item-main">
-          <div class="item-title-row"><strong>${esc(s.full_name)}</strong>${isArchived(s) ? '<span class="pill danger">مؤرشف</span>' : '<span class="pill">نشط</span>'}</div>
+          <div class="item-title-row"><strong>${esc(s.full_name)}</strong>${isArchived(s) ? '<span class="pill danger">مؤرشف</span>' : !isActiveRecord(s) ? '<span class="pill warn">معطل</span>' : '<span class="pill">نشط</span>'}</div>
           <small>الرقم: ${esc(s.university_number)} · ${esc(s.major)} · القسم: ${esc(s.department)}</small>
         </div>
         <div class="item-actions">
