@@ -1254,6 +1254,33 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Private academic results: a student can read only the document whose ID
+    // is their own Firebase Auth UID. University managers/admins may import/update
+    // results; students and heads cannot list or alter any result.
+    match /student_results/{studentUid} {
+      allow get: if isValidId(studentUid) && (
+        isAdmin() ||
+        (isUniversityAdmin() &&
+          resource != null &&
+          resource.data.university_id == myProfile().university_id) ||
+        (isVerifiedUser() && request.auth.uid == studentUid)
+      );
+      allow list: if isAdmin() ||
+        (isUniversityAdmin() && universityTenantMatches(resource.data));
+      allow create, update: if isAdmin() ||
+        (isUniversityAdmin() &&
+          request.resource.data.student_uid == studentUid &&
+          request.resource.data.university_id == myProfile().university_id &&
+          request.resource.data.student_name is string &&
+          request.resource.data.specialization is string &&
+          request.resource.data.batch in ['2023', '2024'] &&
+          request.resource.data.subjects is list &&
+          request.resource.data.academic_year == '2025-2026');
+      allow delete: if isAdmin() ||
+        (isUniversityAdmin() &&
+          resource.data.university_id == myProfile().university_id);
+    }
+
     // Major Head requests (PII isolated to applicant, their university manager, or admin)
     match /head_requests/{requestId} {
       allow get: if isValidId(requestId) && (
