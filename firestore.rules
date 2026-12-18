@@ -1273,9 +1273,9 @@ service cloud.firestore {
           request.resource.data.university_id == myProfile().university_id &&
           request.resource.data.student_name is string &&
           request.resource.data.specialization is string &&
-          request.resource.data.batch in ['2023', '2024'] &&
+          request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
           request.resource.data.subjects is list &&
-          request.resource.data.academic_year == '2025-2026');
+          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0);
       allow delete: if isAdmin() ||
         (isUniversityAdmin() &&
           resource.data.university_id == myProfile().university_id);
