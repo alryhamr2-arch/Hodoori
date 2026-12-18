@@ -3331,7 +3331,7 @@ function renderUniversityAdminResultControls(){
   const batches=[...new Set(universityAdminCache.students.map(s=>String(s.batch||s.cohort||'').match(/20\d{2}/)?.[0]||'').filter(Boolean))].sort();
   const available=batches.length?batches:['2023','2024'];
   batchEl.innerHTML='<option value="all">كل الدفعات</option>'+available.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
-  if(available.includes(oldBatch))batchEl.value=oldBatch;
+  if(oldBatch==='all')batchEl.value='all';else if(available.includes(oldBatch))batchEl.value=oldBatch;
  }
 }
 function parseResultsCsv(source){
@@ -3354,7 +3354,7 @@ async function importUniversityResults(){
   const rows=parseResultsCsv(await file.text()),groups=new Map(),unmatched=[];
   for(const row of rows){
    const num=resultNumberKey(row.student_number);
-   const found=universityAdminCache.students.filter(s=>resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&(batch==='all'||String(s.batch||s.cohort||'').match(/20\d{2}/)?.[0]===batch)&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
+   const found=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&(batch==='all'||String(s.batch||s.cohort||'').match(/20\d{2}/)?.[0]===batch)&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
    if(found.length!==1||!found[0].user_id){unmatched.push(row.student_number);continue;}
    const s=found[0];if(!groups.has(s.user_id))groups.set(s.user_id,{student:s,subjects:[],gpa:'',academic_status:''});
    const g=groups.get(s.user_id);g.subjects.push({name_en:row.course_en,name_ar:row.course_ar||'',grade:row.grade,credit_hours:row.credit_hours||''});
