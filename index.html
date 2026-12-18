@@ -1286,7 +1286,7 @@ body{background:#f4f7f6;color:#19343a}
         <div id="studentExamStartNote" class="hint"></div><div id="studentExamsList" class="hidden"></div>
       </section>
       <section id="adminSciencesCountdownCard" class="card hidden">
-        <div class="section-title"><h2>العدّ التنازلي لامتحانات كلية العلوم الإدارية</h2><span class="pill">دفعتا 2023 و2024</span></div>
+        <div class="section-title"><h2>العدّ التنازلي لامتحانات كلية العلوم الإدارية</h2><span class="pill">جميع التخصصات</span></div>
         <p class="hint">موعد بداية الامتحانات: 9 يناير 2027</p>
         <div id="adminSciencesCountdown" class="exam-countdown-feature" aria-live="polite"></div>
       </section>
@@ -4764,8 +4764,23 @@ async function loadStudentHeadRequestPanel(st) {
       return;
     }
 
+    // Student-entered academic names remain sufficient to submit a request.
+    // The Bahri university and specialization IDs are resolved during submission;
+    // missing catalog links must not block the student or force a second registration.
+    if (!String(st.university_name || '').trim() ||
+        !String(st.college_name || '').trim() ||
+        !String(st.major || '').trim()) {
+      showStatus('بيانات الجامعة أو الكلية أو التخصص غير مكتملة في ملفك. تواصل مع إدارة الجامعة لتصحيحها.', 'warn', 'بيانات ناقصة');
+      return;
+    }
+
     if (!st.university_id || !st.specialization_id) {
-      showStatus('لا يمكن تقديم طلب الرئاسة قبل ربط ملفك بجامعة وتخصص نشطين. أكمل اعتماد بياناتك الأكاديمية أولاً.', 'warn', 'بانتظار اعتماد البيانات');
+      form.classList.remove('hidden');
+      statusBox.classList.add('hidden');
+      if (badge) {
+        badge.textContent = 'متاح بعد ربط التخصص';
+        badge.className = 'pill neutral';
+      }
       return;
     }
 
@@ -4871,10 +4886,11 @@ function renderAdminSciencesStudentExtras(student) {
   const batch = String(student?.batch || '').trim();
   const isAdminSciences = college.includes('علوم') && college.includes('اداري');
   const isTargetBatch = batch === '2023' || batch === '2024';
-  const show = isAdminSciences && isTargetBatch;
-  $('adminSciencesCountdownCard')?.classList.toggle('hidden', !show);
-  $('adminSciencesCoursesCard')?.classList.toggle('hidden', !show);
-  if (!show) return;
+  // The 9 January 2027 exam date applies to every specialization in this college,
+  // regardless of batch. Course details remain limited to the previously defined cohorts.
+  $('adminSciencesCountdownCard')?.classList.toggle('hidden', !isAdminSciences);
+  $('adminSciencesCoursesCard')?.classList.toggle('hidden', !(isAdminSciences && isTargetBatch));
+  if (!isAdminSciences) return;
   const group = $('adminSciencesCoursesGroup');
   if (group) group.textContent = batch === '2023'
     ? 'المقررات المخصصة لطلاب دفعة 2023.'
