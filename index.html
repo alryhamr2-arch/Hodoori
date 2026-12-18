@@ -1295,6 +1295,10 @@ body{background:#f4f7f6;color:#19343a}
         <p id="adminSciencesCoursesGroup" class="hint"></p>
         <div id="adminSciencesCoursesList" class="course-grid"></div>
       </section>
+      <section id="studentResultCard" class="card">
+        <div class="section-title"><h2>النتيجة الأكاديمية</h2><span class="pill neutral" id="studentResultBadge">النتائج</span></div>
+        <div id="studentResultContent" class="empty">جارٍ التحقق من وجود نتيجة مرتبطة بحسابك…</div>
+      </section>
       <div id="studentHistoryCard" class="card">
         <div class="section-title">
           <h2>سجل الحضور والغياب</h2>
@@ -4833,6 +4837,54 @@ async function loadStudentHeadRequestPanel(st) {
     showStatus('تعذر التحقق من المقاعد المعتمدة حالياً. لم نفتح نموذج الطلب حتى لا نسمح بطلب مكرر؛ حدّث الصفحة وحاول مجدداً.', 'warn', 'تعذر التحقق');
   }
 }
+
+const RESULT_COURSE_NAMES_AR = {
+  'English Language Skills I':'مهارات اللغة الإنجليزية 1','English Language Skills II':'مهارات اللغة الإنجليزية 2',
+  'University Study Skills':'مهارات الدراسة الجامعية','Arabic Language Skills':'مهارات اللغة العربية',
+  'Islamic Transactions':'المعاملات الإسلامية','Principles of Accounting I (Fundamentals)':'مبادئ المحاسبة 1 (أساسيات)',
+  'Principles of Management I (Nature of Management)':'مبادئ الإدارة 1 (طبيعة الإدارة)',
+  'English Language Skills III':'مهارات اللغة الإنجليزية 3','Business Mathematics':'رياضيات الأعمال',
+  'Principles of Accounting II (Applications)':'مبادئ المحاسبة 2 (تطبيقات)',
+  'Principles of Management II(Functions of Management)':'مبادئ الإدارة 2 (وظائف الإدارة)',
+  'Principles of Marketing':'مبادئ التسويق','Principles of Public Administration & Governance':'مبادئ الإدارة العامة والحوكمة',
+  'Statistics':'الإحصاء','Financial Accounting':'المحاسبة المالية','Computer Science':'علوم الحاسوب'
+};
+function resultArabicStatus(value) {
+  const key = String(value || '').trim().toLowerCase();
+  const map = {pass:'ناجح',promoted:'مرفّع',pending:'قيد الانتظار',supplementary:'ملاحق',resit:'إعادة امتحان',repeat:'إعادة',repeated:'إعادة',redo:'إعادة مقرر',failed:'راسب',incomplete:'غير مكتمل',warning:'إنذار'};
+  return map[key] || (value ? String(value) : 'غير محدد');
+}
+async function loadStudentOwnResult(student) {
+  const target = $('studentResultContent'), badge = $('studentResultBadge');
+  if (!target || !auth?.currentUser || !student) return;
+  target.textContent = 'جارٍ تحميل نتيجتك…';
+  const snap = await getDoc(doc(db, 'student_results', auth.currentUser.uid));
+  if (!snap.exists()) {
+    target.innerHTML = '<div class="empty">لم تُنشر نتيجة مرتبطة بحسابك حتى الآن. ستظهر هنا بعد اعتمادها من إدارة الجامعة.</div>';
+    if (badge) { badge.textContent = 'لم تُنشر بعد'; badge.className = 'pill neutral'; }
+    return;
+  }
+  const result = snap.data();
+  if (result.student_uid !== auth.currentUser.uid) {
+    target.textContent = 'تعذر التحقق من ملكية سجل النتيجة.';
+    if (badge) { badge.textContent = 'مقيدة'; badge.className = 'pill danger'; }
+    return;
+  }
+  const courses = Array.isArray(result.courses) ? result.courses : [];
+  const rows = courses.map((course,index) => {
+    const en = String(course.name_en || course.name || '—');
+    const ar = String(course.name_ar || RESULT_COURSE_NAMES_AR[en] || 'سيُضاف الاسم العربي بعد المراجعة');
+    return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade || '—')+'</td><td>'+esc(course.credit_hours ?? '—')+'</td></tr>';
+  }).join('');
+  const type = result.result_type === 'supplementary' ? 'نتيجة ملاحق' : result.result_type === 'repeat' ? 'نتيجة إعادة' : 'النتيجة النهائية';
+  target.innerHTML = '<div class="notice good"><b>'+esc(type)+'</b> · '+esc(resultArabicStatus(result.academic_status || result.status))+'</div>'+
+    '<div class="grid"><div class="stat"><b>'+esc(result.gpa ?? '—')+'</b><small>المعدل التراكمي GPA</small></div><div class="stat"><b>'+esc(result.total_credit_hours ?? '—')+'</b><small>الساعات المعتمدة</small></div></div>'+
+    '<p class="hint">الاسم: '+esc(result.student_name || student.full_name)+' · التخصص: '+esc(result.specialization || student.major)+' · الدفعة: '+esc(result.batch || student.batch || '—')+'</p>'+
+    (rows ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>م</th><th>المقرر / Course</th><th>التقدير / Grade</th><th>الساعات / CH</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<div class="empty">لم تُضف تفاصيل المقررات لهذه النتيجة بعد.</div>')+
+    (result.remarks ? '<p class="notice">'+esc(result.remarks)+'</p>' : '')+'<p class="hint">آخر تحديث: '+esc(formatDateTime(result.updated_at))+'</p>';
+  if (badge) { badge.textContent = type; badge.className = 'pill'; }
+}
+
 function renderStudentPortal(st) {
   studentRecord = st;
   startExamCountdownTicker();
@@ -4859,7 +4911,12 @@ function renderStudentPortal(st) {
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
   loadStudentHeadRequestPanel(st);
-  renderAdminSciencesStudentExtras(st);
+  loadStudentOwnResult(st).catch(error => {
+     console.warn('Student result lookup failed:', error);
+     const target = $('studentResultContent');
+     if (target) target.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
+   });
+   renderAdminSciencesStudentExtras(st);
   if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
