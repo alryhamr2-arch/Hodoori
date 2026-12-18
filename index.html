@@ -3297,6 +3297,19 @@ async function manageUniversityAdminCatalog(kind, id, operation) {
       if (name === null) return;
       const cleanName = name.trim().replace(/\s+/g, ' ').slice(0, isCollege ? 140 : 120);
       if (!cleanName) return notify('الاسم لا يمكن أن يكون فارغاً.', 'error');
+      if (cleanName !== row.name) {
+        const linked = isCollege
+          ? universityAdminCache.students.some(student => student.college_id === id) ||
+            universityAdminCache.profiles.some(head => head.role === 'head' && head.college_id === id)
+          : universityAdminCache.students.some(student => student.specialization_id === id) ||
+            universityAdminCache.profiles.some(head => head.role === 'head' && head.specialization_id === id) ||
+            universityAdminCache.lectures.some(lecture => lecture.specialization_id === id);
+        if (linked) {
+          return notify(isCollege
+            ? 'لا يمكن تغيير اسم كلية مرتبطة بطلاب أو رؤساء تخصصات؛ عدّل الرمز أو أنشئ سجلاً جديداً حتى لا تتعارض البيانات.'
+            : 'لا يمكن تغيير اسم تخصص مرتبط بطلاب أو رؤساء أو جداول؛ عدّل الرمز أو أنشئ تخصصاً جديداً حتى لا تتعطل صلاحياتهم.', 'warn');
+        }
+      }
       const code = prompt('الرمز (اتركه فارغاً إذا لم يوجد)', row.code || '');
       if (code === null) return;
       patch.name = cleanName;
