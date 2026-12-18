@@ -5,7 +5,7 @@
   "description": "النظام الرقمي الخاص بجامعة بحري لإدارة الحضور",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./#/student",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
