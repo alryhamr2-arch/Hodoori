@@ -677,6 +677,46 @@ test('university manager can edit college and specialization records only inside
   }));
 });
 
+test('university manager can create and manage lecture schedules only in their university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'lectures/manager_lecture_b'), {
+      title: 'Foreign Lecture', lecture_date: '2026-12-18',
+      specialization_id: 'spec_b', major: 'علوم الحاسوب',
+      department: 'الكل', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const lecture = {
+    title: 'Manager Lecture', lecture_date: '2026-12-18',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    department: 'الكل', university_id: 'uni_a',
+    university_name: 'جامعة بحري', is_active: true, is_archived: false,
+    created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  };
+  await assertSucceeds(setDoc(doc(db, 'lectures/manager_lecture_a'), lecture));
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertSucceeds(updateDoc(doc(db, 'lectures/manager_lecture_a'), {
+    title: 'Updated Manager Lecture', lecture_date: '2026-12-19',
+    updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'lectures/manager_lecture_b'), {
+    title: 'Unauthorized Lecture Update', updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'lectures/manager_lecture_foreign'), {
+    ...lecture, university_id: 'uni_b', university_name: 'جامعة أخرى',
+    specialization_id: 'spec_b', created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
