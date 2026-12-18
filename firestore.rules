@@ -67,12 +67,13 @@ service cloud.firestore {
     }
 
     function canReadExam(data) {
-      return isAdmin() || (
-        isVerifiedUser() &&
-        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
-        data.university_name == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name &&
-        data.college_name == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name
-      );
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return isAdmin() ||
+        (isUniversityAdmin() && data.audience == 'university' && data.university_id == myProfile().university_id) ||
+        (isVerifiedUser() && exists(studentPath) && (
+          (data.audience == 'university' && data.university_id == get(studentPath).data.university_id) ||
+          (data.audience == 'college' && data.university_name == get(studentPath).data.university_name && data.college_name == get(studentPath).data.college_name)
+        ));
     }
 
     function isBahriUniversity(data) {
@@ -1353,40 +1354,70 @@ service cloud.firestore {
     // The central administrator can manage schedules across all institutions.
     match /exams/{examId} {
       allow get, list: if isValidId(examId) && resource != null && canReadExam(resource.data);
-      allow create: if isAdmin() &&
-        isValidId(examId) &&
-        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
-        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-        incoming().audience == 'college' &&
-        incoming().university_id is string && incoming().university_name is string &&
-        incoming().college_id is string && incoming().college_name is string &&
-        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name == incoming().university_name &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        incoming().created_by == request.auth.uid &&
-        incoming().is_active == true &&
-        incoming().is_archived == false &&
-        incoming().created_at == request.time &&
-        incoming().updated_at == request.time &&
-        incoming().keys().hasOnly([
-          'title', 'exam_date', 'note', 'audience', 'university_id', 'university_name',
-          'college_id', 'college_name', 'is_active', 'is_archived', 'created_by',
-          'created_at', 'updated_at'
-        ]);
-      allow update: if isAdmin() &&
+      allow create: if isValidId(examId) && (
+        (isAdmin() &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+          incoming().audience == 'college' &&
+          incoming().university_id is string && incoming().university_name is string &&
+          incoming().college_id is string && incoming().college_name is string &&
+          exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name == incoming().university_name &&
+          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+          incoming().created_by == request.auth.uid &&
+          incoming().is_active == true && incoming().is_archived == false &&
+          incoming().created_at == request.time && incoming().updated_at == request.time &&
+          incoming().keys().hasOnly([
+            'title', 'exam_date', 'note', 'audience', 'university_id', 'university_name',
+            'college_id', 'college_name', 'is_active', 'is_archived', 'created_by',
+            'created_at', 'updated_at'
+          ])
+        ) ||
+        (isUniversityAdmin() &&
+          incoming().title == 'بداية الامتحانات' &&
+          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+          incoming().audience == 'university' && incoming().is_start_countdown == true &&
+          incoming().university_id == myProfile().university_id &&
+          incoming().university_name == myProfile().university_name &&
+          incoming().is_active == true && incoming().is_archived == false &&
+          incoming().created_by == request.auth.uid &&
+          incoming().created_at == request.time && incoming().updated_at == request.time &&
+          incoming().keys().hasOnly([
+            'title', 'exam_date', 'note', 'audience', 'is_start_countdown',
+            'university_id', 'university_name', 'is_active', 'is_archived',
+            'created_by', 'created_at', 'updated_at'
+          ])
+        )
+      );
+      allow update: if (
+        isAdmin() &&
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'exam_date', 'note', 'is_active', 'is_archived',
           'archived_by', 'archived_at', 'updated_at'
-        ]);
+        ])
+      ) || (
+        isUniversityAdmin() &&
+        existing().audience == 'university' &&
+        existing().is_start_countdown == true &&
+        existing().university_id == myProfile().university_id &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().university_id == existing().university_id &&
+        incoming().university_name == existing().university_name &&
+        incoming().audience == 'university' &&
+        incoming().is_start_countdown == true &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'exam_date', 'note', 'updated_at'])
+      );
       allow delete: if false;
     }
 
