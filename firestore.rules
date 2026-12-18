@@ -100,39 +100,43 @@ service cloud.firestore {
     }
 
     function isHead() {
+      let profile = myProfile();
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
-        myProfile().role == 'head' &&
-        isEnabled(myProfile()) &&
-        isNotArchived(myProfile()) &&
-        myProfile().major is string &&
-        myProfile().major.size() >= 1 &&
-        myProfile().university_id is string &&
-        myProfile().university_id.size() >= 1 &&
-        myProfile().specialization_id is string &&
-        myProfile().specialization_id.size() >= 1 &&
-        isActiveUniversityRecord(myProfile().university_id) &&
+        profile.role == 'head' &&
+        isEnabled(profile) &&
+        isNotArchived(profile) &&
+        profile.major is string &&
+        profile.major.size() >= 1 &&
+        profile.university_id is string &&
+        profile.university_id.size() >= 1 &&
+        profile.specialization_id is string &&
+        profile.specialization_id.size() >= 1 &&
+        isActiveUniversityRecord(profile.university_id) &&
         isActiveHeadSpecialization(
-          myProfile().specialization_id,
-          myProfile().university_id,
-          myProfile().major
+          profile.specialization_id,
+          profile.university_id,
+          profile.major
         );
     }
 
     function isUniversityAdmin() {
+      let profile = myProfile();
+      let universityPath = /databases/$(database)/documents/universities/$(profile.university_id);
+      let university = get(universityPath);
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
-        myProfile().role == 'university_admin' &&
-        isEnabled(myProfile()) &&
-        isNotArchived(myProfile()) &&
-        myProfile().university_id is string &&
-        myProfile().university_id.size() >= 1 &&
-        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
-        isBahriUniversity(get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data) &&
-        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false;
+        profile.role == 'university_admin' &&
+        isEnabled(profile) &&
+        isNotArchived(profile) &&
+        profile.university_id is string &&
+        profile.university_id.size() >= 1 &&
+        exists(universityPath) &&
+        isBahriUniversity(university.data) &&
+        university.data.is_active == true &&
+        university.data.is_archived == false;
     }
 
     function managesUniversity(universityId) {
@@ -905,13 +909,11 @@ service cloud.firestore {
           incoming().updated_at == request.time &&
           (
             (
-              isUniversityAdmin() &&
               incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
               incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
               incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
             ) ||
             (
-              isHead() &&
               incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
               incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
               incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
