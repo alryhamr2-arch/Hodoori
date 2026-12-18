@@ -603,6 +603,13 @@ test('university manager can deactivate only head appointments in their own univ
   const db = env.authenticatedContext('university_manager_a', {
     email: 'manager@example.test', email_verified: true
   }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertFails(updateDoc(doc(db, 'profiles/head_a'), {
+    is_active: false, updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    is_active: false
+  }));
   const batch = (await import('firebase/firestore')).writeBatch(db);
   batch.update(doc(db, 'profiles/head_a'), {
     is_active: false, updated_at: serverTimestamp()
