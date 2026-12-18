@@ -1104,20 +1104,18 @@ body{background:#f4f7f6;color:#19343a}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>التسجيل الأكاديمي الذاتي:</strong> أدخل اسم الجامعة والكلية والتخصص والدفعة. ستصل البيانات إلى الإدارة العامة ولوحة الجامعة المعنية للمراجعة، ولن تُعتمد رسمياً إلا بعد التحقق.
+              <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والتخصص والقسم فقط. ستراجع إدارة الجامعة التخصص قبل ربط حسابك بالكلية المعتمدة.
             </div>
             <form id="studentSignupForm">
-              <div class="field"><label>الاسم الكامل</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
+              <div class="field"><label>الاسم</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
               <div class="grid">
-                <div class="field"><label>الجامعة</label><input id="signupStudentUniversityName" maxlength="140" value="جامعة بحري" readonly required><small class="hint">التسجيل مخصص لطلاب جامعة بحري.</small></div>
-                <div class="field"><label>اسم الكلية</label><input id="signupStudentCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
-                <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" required placeholder="اكتب التخصص"></div>
-                <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2024"></div>
+                <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required placeholder="اكتب اسم التخصص"></div>
+                <div class="field"><label>القسم</label><input id="signupStudentDepartment" maxlength="120" list="departmentsDatalist" required placeholder="اكتب اسم القسم"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
-              <button class="btn full" type="submit">إنشاء حساب الطالب وتثبيت البيانات</button>
+              <button class="btn full" type="submit">إنشاء حساب الطالب</button>
             </form>
           </div>
           <div id="studentSignupDisabledNotice" class="notice error hidden">التسجيل الذاتي للطلاب متوقف مؤقتاً من إعدادات المنصة.</div>
@@ -5176,20 +5174,16 @@ async function studentSignup(e) {
     return;
   }
   setSavedIntent('student');
-  const fullName = $('signupStudentName').value.trim().slice(0, 120);
+  const fullName = $('signupStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const universityName = INSTITUTIONAL_TITLE;
-  const collegeName = $('signupStudentCollegeName').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  const department = $('signupStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-
-  if (!fullName || !universityNumber || !universityName || !collegeName || !major || !batchName) {
-    notify('أكمل الاسم والرقم الجامعي والجامعة والكلية والتخصص والدفعة.', 'error');
+  if (!fullName || !universityNumber || !major || !department) {
+    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
     return;
   }
-
   studentSignupInFlight = true;
   const signupButton = $('studentSignupForm')?.querySelector('button[type="submit"]');
   if (signupButton) signupButton.disabled = true;
@@ -5198,15 +5192,11 @@ async function studentSignup(e) {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
-      full_name: fullName,
-      university_number: universityNumber,
-      university_name: universityName,
-      college_name: collegeName,
-      major,
-      batch: batchName
+      full_name: fullName, university_number: universityNumber,
+      university_name: INSTITUTIONAL_TITLE, major, department
     });
     await sendEmailVerification(cred.user);
-    notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم اضغط "تحقق من التفعيل الآن" لتثبيت بياناتك نهائياً.', 'good');
+    notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم أكد حسابك لتثبيت بياناتك.', 'good');
     await afterLogin(cred.user);
   } catch (err) {
     notify('تعذر إنشاء حساب الطالب: ' + friendlyError(err), 'error');
