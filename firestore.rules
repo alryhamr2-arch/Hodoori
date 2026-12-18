@@ -1506,6 +1506,7 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_number == incoming().university_number &&
         getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name == incoming().university_name &&
         getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == incoming().major &&
+        (!('college_name' in incoming()) || getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name == incoming().college_name) &&
         (
           ('department' in incoming() &&
             getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.department == incoming().department) ||
