@@ -483,6 +483,68 @@ test('head cannot record attendance for inactive students or inactive lectures',
   await assertFails(setDoc(doc(db, 'attendance/lecture_a_assigned_a'), attendance));
 });
 
+test('university manager can approve only pending academic data for their own university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'students/pending_a'), {
+      user_id: 'pending_a', full_name: 'Pending A', university_number: '4001',
+      university_name: 'جامعة بحري', college_name: 'كلية أ',
+      major: 'علوم الحاسوب', batch: '2026',
+      created_by: 'pending_a', created_at: stamp, updated_at: stamp,
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'academic_submissions/pending_a'), {
+      user_id: 'pending_a', student_id: 'pending_a', full_name: 'Pending A',
+      university_number: '4001', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', major: 'علوم الحاسوب', batch: '2026',
+      status: 'pending', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'students/pending_b'), {
+      user_id: 'pending_b', full_name: 'Pending B', university_number: '4002',
+      university_name: 'جامعة أخرى', college_name: 'كلية ب',
+      major: 'علوم الحاسوب', batch: '2026',
+      created_by: 'pending_b', created_at: stamp, updated_at: stamp,
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'academic_submissions/pending_b'), {
+      user_id: 'pending_b', student_id: 'pending_b', full_name: 'Pending B',
+      university_number: '4002', university_name: 'جامعة أخرى',
+      college_name: 'كلية ب', major: 'علوم الحاسوب', batch: '2026',
+      status: 'pending', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'students/pending_a'), {
+    university_id: 'uni_a', university_name: 'جامعة بحري',
+    college_id: 'college_a', college_name: 'كلية أ',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'academic_submissions/pending_a'), {
+    status: 'reviewed', reviewed_by: 'university_manager_a',
+    reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+
+  const foreignBatch = (await import('firebase/firestore')).writeBatch(db);
+  foreignBatch.update(doc(db, 'students/pending_b'), {
+    university_id: 'uni_b', university_name: 'جامعة أخرى',
+    college_id: 'college_b', college_name: 'كلية ب',
+    specialization_id: 'spec_b', major: 'علوم الحاسوب',
+    updated_at: serverTimestamp()
+  });
+  foreignBatch.update(doc(db, 'academic_submissions/pending_b'), {
+    status: 'reviewed', reviewed_by: 'university_manager_a',
+    reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertFails(foreignBatch.commit());
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
