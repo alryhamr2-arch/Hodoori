@@ -3234,12 +3234,62 @@ function renderUniversityAdminCatalogs() {
   const collegesEl = $('uniAdminCollegeList');
   const specsEl = $('uniAdminSpecList');
   if (collegesEl) collegesEl.innerHTML = universityAdminCache.colleges.length
-    ? universityAdminCache.colleges.map(c => '<div class="item"><div class="item-main"><strong>' + esc(c.name) + '</strong><small>' + (c.code ? 'الرمز: ' + esc(c.code) + ' · ' : '') + (isArchived(c) ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة') + '</small></div></div>').join('')
+    ? universityAdminCache.colleges.map(c => '<div class="item"><div class="item-main"><strong>' + esc(c.name) + '</strong><small>' + (c.code ? 'الرمز: ' + esc(c.code) + ' · ' : '') + (isArchived(c) ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة') + '</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="college" data-id="' + esc(c.id) + '">تعديل</button><button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="college" data-id="' + esc(c.id) + '">' + (c.is_active === false ? 'تفعيل' : 'تعطيل') + '</button><button class="btn danger small" data-action="' + (isArchived(c) ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog') + '" data-kind="college" data-id="' + esc(c.id) + '">' + (isArchived(c) ? 'استرجاع' : 'أرشفة') + '</button></div></div>').join('')
     : '<div class="empty">لا توجد كليات مسجلة بعد.</div>';
   if (specsEl) specsEl.innerHTML = universityAdminCache.specializations.length
-    ? universityAdminCache.specializations.map(sp => '<div class="item"><div class="item-main"><strong>' + esc(sp.name) + '</strong><small>' + esc(sp.college_name || 'كلية غير محددة') + ' · ' + (isArchived(sp) ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط') + '</small></div></div>').join('')
+    ? universityAdminCache.specializations.map(sp => '<div class="item"><div class="item-main"><strong>' + esc(sp.name) + '</strong><small>' + esc(sp.college_name || 'كلية غير محددة') + ' · ' + (isArchived(sp) ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط') + '</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="specialization" data-id="' + esc(sp.id) + '">تعديل</button><button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="specialization" data-id="' + esc(sp.id) + '">' + (sp.is_active === false ? 'تفعيل' : 'تعطيل') + '</button><button class="btn danger small" data-action="' + (isArchived(sp) ? 'uni-admin-restore-catalog' : 'uni-admin-archive-catalog') + '" data-kind="specialization" data-id="' + esc(sp.id) + '">' + (isArchived(sp) ? 'استرجاع' : 'أرشفة') + '</button></div></div>').join('')
     : '<div class="empty">لا توجد تخصصات مسجلة بعد.</div>';
   renderUniversityAdminHeads();
+}
+
+async function manageUniversityAdminCatalog(kind, id, operation) {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university' ||
+      !['college', 'specialization'].includes(kind)) return;
+  const isCollege = kind === 'college';
+  const collectionName = isCollege ? 'colleges' : 'specializations';
+  const rows = isCollege ? universityAdminCache.colleges : universityAdminCache.specializations;
+  const row = rows.find(item => item.id === id && item.university_id === profile.university_id);
+  if (!row) return notify('السجل غير موجود ضمن جامعتك.', 'error');
+  const patch = { updated_at: serverTimestamp() };
+  let details = '';
+  try {
+    if (operation === 'edit') {
+      const name = prompt(isCollege ? 'اسم الكلية الجديد' : 'اسم التخصص الجديد', row.name || '');
+      if (name === null) return;
+      const cleanName = name.trim().replace(/\\s+/g, ' ').slice(0, isCollege ? 140 : 120);
+      if (!cleanName) return notify('الاسم لا يمكن أن يكون فارغاً.', 'error');
+      const code = prompt('الرمز (اتركه فارغاً إذا لم يوجد)', row.code || '');
+      if (code === null) return;
+      patch.name = cleanName;
+      patch.code = code.trim().slice(0, 30);
+      details = 'تعديل اسم ورمز ' + (isCollege ? 'الكلية' : 'التخصص');
+    } else if (operation === 'toggle') {
+      patch.is_active = row.is_active === false;
+      details = patch.is_active ? 'تفعيل ' : 'تعطيل ';
+      details += isCollege ? 'الكلية' : 'التخصص';
+    } else if (operation === 'archive' || operation === 'restore') {
+      const archive = operation === 'archive';
+      if (!confirm((archive ? 'أرشفة ' : 'استرجاع ') + (isCollege ? 'الكلية' : 'التخصص') + '؟')) return;
+      patch.is_archived = archive;
+      patch.is_active = !archive;
+      patch.archived_at = archive ? serverTimestamp() : null;
+      patch.archived_by = archive ? profile.id : null;
+      details = archive ? 'أرشفة ' : 'استرجاع ';
+      details += isCollege ? 'الكلية' : 'التخصص';
+    } else {
+      return;
+    }
+    await updateDoc(doc(db, collectionName, id), patch);
+    await writeAuditLog(
+      isCollege ? 'university_update_college' : 'university_update_specialization',
+      collectionName, id, patch.name || row.name, details, profile.university_id
+    );
+    await loadUniversityAdminData();
+    notify('تم تحديث السجل داخل جامعتك.', 'good');
+  } catch (error) {
+    console.error('University catalog update failed:', error);
+    notify('تعذر تحديث السجل: ' + friendlyError(error), 'error');
+  }
 }
 
 async function addUniversityAdminCollege(e) {
@@ -9369,6 +9419,10 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
+    else if (a === 'uni-admin-edit-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'edit');
+    else if (a === 'uni-admin-toggle-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'toggle');
+    else if (a === 'uni-admin-archive-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'archive');
+    else if (a === 'uni-admin-restore-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'restore');
     else if (a === 'uni-admin-edit-student') openUniversityAdminStudentEdit(b.dataset.id);
     else if (a === 'head-edit-student') openHeadStudentEdit(b.dataset.id);
 
