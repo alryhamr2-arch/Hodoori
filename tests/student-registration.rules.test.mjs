@@ -98,7 +98,7 @@ function studentDb() {
   }).firestore();
 }
 
-test('student can register at Bahri University with typed college, specialization and batch without pre-created catalog entries', async () => {
+test('student can register using only name, university number, specialization and department', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
   const student = {
@@ -106,9 +106,8 @@ test('student can register at Bahri University with typed college, specializatio
     full_name: 'Student Example',
     university_number: '2026001',
     university_name: 'جامعة بحري',
-    college_name: 'كلية الحاسوب',
     major: 'علوم الحاسوب',
-    batch: '2026',
+    department: 'تقنية المعلومات',
     qr_token: 'qr_token_student_2026',
     lock_id: 'sl_2026001',
     is_active: true,
@@ -127,6 +126,38 @@ test('student can register at Bahri University with typed college, specializatio
   });
   batch.set(doc(db, 'students/' + uid), student);
   await assertSucceeds(batch.commit());
+});
+
+test('student can submit the four registration fields for university review', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/' + uid), {
+      user_id: uid, full_name: 'Student Example',
+      university_number: '2026003', university_name: 'جامعة بحري',
+      major: 'علوم الحاسوب', department: 'تقنية المعلومات',
+      qr_token: 'qr_token_student_2026003', lock_id: 'sl_2026003',
+      is_active: true, is_archived: false, created_by: uid,
+      created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const db = studentDb();
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'هندسة', department: 'تقنية المعلومات',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'علوم الحاسوب', department: 'قسم مختلف',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'علوم الحاسوب', department: 'تقنية المعلومات',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
 });
 
 test('student cannot self-register under a university other than Bahri', async () => {
@@ -456,6 +487,305 @@ test('head can archive only students in the assigned university and specializati
     is_archived: true, is_active: false, archived_at: serverTimestamp(),
     archived_by: headUid, updated_at: serverTimestamp()
   }));
+});
+
+test('head cannot record attendance for inactive students or inactive lectures', async () => {
+  const db = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  const attendance = {
+    student_id: 'assigned_a', student_uid: 'student_a',
+    student_name: 'Student A', university_number: '1001',
+    major: 'علوم الحاسوب', university_id: 'uni_a',
+    specialization_id: 'spec_a', lecture_id: 'lecture_a',
+    lecture_title: 'Lecture A', lecture_date: '2026-12-18',
+    source: 'qr', status: 'present', is_archived: false,
+    recorded_by: headUid, attended_at: serverTimestamp()
+  };
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'students/assigned_a'), { is_active: false });
+  });
+  await assertFails(setDoc(doc(db, 'attendance/lecture_a_assigned_a'), attendance));
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'students/assigned_a'), { is_active: true });
+    await updateDoc(doc(context.firestore(), 'lectures/lecture_a'), { is_active: false });
+  });
+  await assertFails(setDoc(doc(db, 'attendance/lecture_a_assigned_a'), attendance));
+});
+
+test('university manager can approve only pending academic data for their own university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'students/pending_a'), {
+      user_id: 'pending_a', full_name: 'Pending A', university_number: '4001',
+      university_name: 'جامعة بحري', college_name: 'كلية أ',
+      major: 'علوم الحاسوب', batch: '2026',
+      created_by: 'pending_a', created_at: stamp, updated_at: stamp,
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'academic_submissions/pending_a'), {
+      user_id: 'pending_a', student_id: 'pending_a', full_name: 'Pending A',
+      university_number: '4001', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', major: 'علوم الحاسوب', batch: '2026',
+      status: 'pending', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'students/pending_b'), {
+      user_id: 'pending_b', full_name: 'Pending B', university_number: '4002',
+      university_name: 'جامعة أخرى', college_name: 'كلية ب',
+      major: 'علوم الحاسوب', batch: '2026',
+      created_by: 'pending_b', created_at: stamp, updated_at: stamp,
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'academic_submissions/pending_b'), {
+      user_id: 'pending_b', student_id: 'pending_b', full_name: 'Pending B',
+      university_number: '4002', university_name: 'جامعة أخرى',
+      college_name: 'كلية ب', major: 'علوم الحاسوب', batch: '2026',
+      status: 'pending', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'students/pending_a'), {
+    university_id: 'uni_a', university_name: 'جامعة بحري',
+    college_id: 'college_a', college_name: 'كلية أ',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'academic_submissions/pending_a'), {
+    status: 'reviewed', reviewed_by: 'university_manager_a',
+    reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+
+  const foreignBatch = (await import('firebase/firestore')).writeBatch(db);
+  foreignBatch.update(doc(db, 'students/pending_b'), {
+    university_id: 'uni_b', university_name: 'جامعة أخرى',
+    college_id: 'college_b', college_name: 'كلية ب',
+    specialization_id: 'spec_b', major: 'علوم الحاسوب',
+    updated_at: serverTimestamp()
+  });
+  foreignBatch.update(doc(db, 'academic_submissions/pending_b'), {
+    status: 'reviewed', reviewed_by: 'university_manager_a',
+    reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertFails(foreignBatch.commit());
+});
+
+test('head and university manager can edit only name and department inside their own scope', async () => {
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  const headDb = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(headDb, 'students/assigned_a'), {
+    full_name: 'Edited by Head', department: 'A', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(headDb, 'students/assigned_b'), {
+    full_name: 'Unauthorized Edit', department: 'B', updated_at: serverTimestamp()
+  }));
+
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(managerDb, 'students/assigned_a'), {
+    full_name: 'Edited by University Manager', department: 'A', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(managerDb, 'students/assigned_b'), {
+    full_name: 'Unauthorized Edit', department: 'B', updated_at: serverTimestamp()
+  }));
+});
+
+test('university manager can deactivate only head appointments in their own university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'profiles/head_a'), {
+      id: 'head_a', full_name: 'Head A', email: 'head@example.test',
+      role: 'head', gender: 'male', university_id: 'uni_a',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      created_at: stamp, updated_at: stamp
+    }, { merge: true });
+    await setDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+      uid: 'head_a', gender: 'male', university_id: 'uni_a',
+      college_id: 'college_a', specialization_id: 'spec_a',
+      is_active: true, approved_by: 'university_manager_a', approved_at: stamp
+    });
+    await setDoc(doc(db, 'profiles/head_b'), {
+      id: 'head_b', full_name: 'Head B', email: 'head-b@example.test',
+      role: 'head', gender: 'male', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', college_id: 'college_b',
+      college_name: 'كلية ب', specialization_id: 'spec_b',
+      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+      uid: 'head_b', gender: 'male', university_id: 'uni_b',
+      college_id: 'college_b', specialization_id: 'spec_b',
+      is_active: true, approved_by: 'admin_a', approved_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertFails(updateDoc(doc(db, 'profiles/head_a'), {
+    is_active: false, updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    is_active: false
+  }));
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'profiles/head_a'), {
+    is_active: false, updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    is_active: false
+  });
+  await assertSucceeds(batch.commit());
+
+  const foreignBatch = (await import('firebase/firestore')).writeBatch(db);
+  foreignBatch.update(doc(db, 'profiles/head_b'), {
+    is_active: false, updated_at: serverTimestamp()
+  });
+  foreignBatch.update(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+    is_active: false
+  });
+  await assertFails(foreignBatch.commit());
+});
+
+test('university manager can edit college and specialization records only inside their university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'colleges/manager_college_a'), {
+      university_id: 'uni_a', university_name: 'جامعة بحري',
+      name: 'كلية إدارة', code: 'M1', description: '',
+      is_active: true, is_archived: false,
+      created_by: 'university_manager_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'specializations/manager_spec_a'), {
+      name: 'إدارة', code: 'M1', college_id: 'manager_college_a',
+      college_name: 'كلية إدارة', university_id: 'uni_a',
+      university_name: 'جامعة بحري', is_active: true, is_archived: false,
+      created_by: 'university_manager_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'colleges/manager_college_b'), {
+      university_id: 'uni_b', university_name: 'جامعة أخرى',
+      name: 'كلية أخرى', code: 'B1', description: '',
+      is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'specializations/manager_spec_b'), {
+      name: 'تخصص آخر', code: 'B1', college_id: 'college_b',
+      college_name: 'كلية ب', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertSucceeds(updateDoc(doc(db, 'colleges/manager_college_a'), {
+    name: 'كلية الإدارة الجديدة', code: 'M2', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'specializations/manager_spec_a'), {
+    name: 'إدارة الأعمال', code: 'M2', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'colleges/manager_college_b'), {
+    name: 'محاولة تعديل خارج الجامعة', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'specializations/manager_spec_b'), {
+    name: 'محاولة تعديل خارج الجامعة', updated_at: serverTimestamp()
+  }));
+});
+
+test('university manager can create and manage lecture schedules only in their university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'lectures/manager_lecture_b'), {
+      title: 'Foreign Lecture', lecture_date: '2026-12-18',
+      specialization_id: 'spec_b', major: 'علوم الحاسوب',
+      department: 'الكل', university_id: 'uni_b',
+      university_name: 'جامعة أخرى', is_active: true, is_archived: false,
+      created_by: 'admin_a', created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  const lecture = {
+    title: 'Manager Lecture', lecture_date: '2026-12-18',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب',
+    department: 'الكل', university_id: 'uni_a',
+    university_name: 'جامعة بحري', is_active: true, is_archived: false,
+    created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  };
+  await assertSucceeds(setDoc(doc(db, 'lectures/manager_lecture_a'), lecture));
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  await assertSucceeds(updateDoc(doc(db, 'lectures/manager_lecture_a'), {
+    title: 'Updated Manager Lecture', lecture_date: '2026-12-19',
+    updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'lectures/manager_lecture_b'), {
+    title: 'Unauthorized Lecture Update', updated_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'lectures/manager_lecture_foreign'), {
+    ...lecture, university_id: 'uni_b', university_name: 'جامعة أخرى',
+    specialization_id: 'spec_b', created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
+test('central admin can verify student gender through a scoped Firestore batch', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const stamp = new Date();
+    await setDoc(doc(db, 'students/gender_student'), {
+      user_id: 'gender_student', full_name: 'Gender Student',
+      university_number: '7001', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', major: 'علوم الحاسوب', batch: '2026',
+      university_id: 'uni_a', college_id: 'college_a',
+      specialization_id: 'spec_a', qr_token: 'gender_student_qr',
+      is_active: true, is_archived: false, created_by: 'gender_student',
+      created_at: stamp, updated_at: stamp
+    });
+    await setDoc(doc(db, 'academic_submissions/gender_student'), {
+      user_id: 'gender_student', student_id: 'gender_student',
+      full_name: 'Gender Student', university_number: '7001',
+      university_name: 'جامعة بحري', college_name: 'كلية أ',
+      major: 'علوم الحاسوب', batch: '2026', status: 'reviewed',
+      reviewed_by: 'university_manager_a', reviewed_at: stamp,
+      created_at: stamp, updated_at: stamp
+    });
+  });
+
+  const db = env.authenticatedContext('central_admin', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.update(doc(db, 'students/gender_student'), {
+    gender: 'male', gender_verified: true,
+    gender_verified_by: 'central_admin',
+    gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  batch.update(doc(db, 'academic_submissions/gender_student'), {
+    gender: 'male', gender_verified: true,
+    gender_verified_by: 'central_admin',
+    gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
 });
 
 test('university manager accounts outside Bahri University are denied tenant access', async () => {

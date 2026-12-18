@@ -100,43 +100,92 @@ service cloud.firestore {
     }
 
     function isHead() {
+      let profile = myProfile();
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
-        myProfile().role == 'head' &&
-        isEnabled(myProfile()) &&
-        isNotArchived(myProfile()) &&
-        myProfile().major is string &&
-        myProfile().major.size() >= 1 &&
-        myProfile().university_id is string &&
-        myProfile().university_id.size() >= 1 &&
-        myProfile().specialization_id is string &&
-        myProfile().specialization_id.size() >= 1 &&
-        isActiveUniversityRecord(myProfile().university_id) &&
+        profile.role == 'head' &&
+        isEnabled(profile) &&
+        isNotArchived(profile) &&
+        profile.major is string &&
+        profile.major.size() >= 1 &&
+        profile.university_id is string &&
+        profile.university_id.size() >= 1 &&
+        profile.specialization_id is string &&
+        profile.specialization_id.size() >= 1 &&
+        isActiveUniversityRecord(profile.university_id) &&
         isActiveHeadSpecialization(
-          myProfile().specialization_id,
-          myProfile().university_id,
-          myProfile().major
+          profile.specialization_id,
+          profile.university_id,
+          profile.major
         );
     }
 
     function isUniversityAdmin() {
+      let profile = myProfile();
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
-        myProfile().role == 'university_admin' &&
-        isEnabled(myProfile()) &&
-        isNotArchived(myProfile()) &&
-        myProfile().university_id is string &&
-        myProfile().university_id.size() >= 1 &&
-        exists(/databases/$(database)/documents/universities/$(myProfile().university_id)) &&
-        isBahriUniversity(get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data) &&
-        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/universities/$(myProfile().university_id)).data.is_archived == false;
+        profile.role == 'university_admin' &&
+        isEnabled(profile) &&
+        isNotArchived(profile) &&
+        profile.university_id is string &&
+        profile.university_id.size() >= 1 &&
+        exists(/databases/$(database)/documents/universities/$(profile.university_id)) &&
+        isBahriUniversity(get(/databases/$(database)/documents/universities/$(profile.university_id)).data) &&
+        get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_archived == false;
     }
 
     function managesUniversity(universityId) {
       return isUniversityAdmin() && universityId == myProfile().university_id;
+    }
+
+    // A university manager may attach a pending, self-reported student record
+    // to catalog entries belonging to their own university only.
+    function canManagerAssignStudentAcademicData(existingStudent, incomingStudent) {
+      return isUniversityAdmin() &&
+        isEnabled(existingStudent) && isNotArchived(existingStudent) &&
+        isEnabled(incomingStudent) && isNotArchived(incomingStudent) &&
+        existingStudent.university_name == myProfile().university_name &&
+        (!('university_id' in existingStudent) ||
+          existingStudent.university_id == myProfile().university_id) &&
+        incomingStudent.university_id == myProfile().university_id &&
+        exists(/databases/$(database)/documents/universities/$(incomingStudent.university_id)) &&
+        incomingStudent.university_name == get(/databases/$(database)/documents/universities/$(incomingStudent.university_id)).data.name &&
+        incomingStudent.college_id is string &&
+        exists(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.name == incomingStudent.college_name &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.is_archived == false &&
+        incomingStudent.specialization_id is string &&
+        exists(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.college_id == incomingStudent.college_id &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.name == incomingStudent.major &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.is_archived == false;
+    }
+
+    // Evaluate the tenant role once per student update to keep Firestore rule
+    // expression counts bounded while preserving strict university/major scope.
+    function canManageStudentUpdate(existingStudent, incomingStudent) {
+      let manager = isUniversityAdmin();
+      let head = !manager && isHead();
+      return (
+        manager &&
+        existingStudent.university_id == myProfile().university_id &&
+        incomingStudent.university_id == existingStudent.university_id
+      ) || (
+        head &&
+        existingStudent.university_id == myProfile().university_id &&
+        existingStudent.specialization_id == myProfile().specialization_id &&
+        existingStudent.major == myProfile().major &&
+        incomingStudent.university_id == existingStudent.university_id &&
+        incomingStudent.specialization_id == existingStudent.specialization_id &&
+        incomingStudent.major == existingStudent.major
+      );
     }
 
     function universityTenantMatches(data) {
@@ -194,6 +243,45 @@ service cloud.firestore {
         specialization.data.name == data.major &&
         specialization.data.is_active == true &&
         specialization.data.is_archived == false;
+    }
+
+    function canUniversityManagerDeactivateHeadProfile(uid, existingProfile, incomingProfile) {
+      return isUniversityAdmin() &&
+        existingProfile.role == 'head' &&
+        existingProfile.university_id == myProfile().university_id &&
+        isEnabled(existingProfile) &&
+        isNotArchived(existingProfile) &&
+        incomingProfile.role == 'head' &&
+        incomingProfile.university_id == existingProfile.university_id &&
+        incomingProfile.specialization_id == existingProfile.specialization_id &&
+        incomingProfile.gender == existingProfile.gender &&
+        incomingProfile.is_active == false &&
+        incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
+        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)) &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.uid == uid &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.is_active == false &&
+        !isProtectedAdminData(existingProfile);
+    }
+
+    function canUniversityManagerDeactivateHeadAssignment(slotId, existingAssignment, incomingAssignment) {
+      let profilePath = /databases/$(database)/documents/profiles/$(existingAssignment.uid);
+      return isUniversityAdmin() &&
+        existingAssignment.is_active == true &&
+        existingAssignment.university_id == myProfile().university_id &&
+        slotId == existingAssignment.university_id + '__' +
+          existingAssignment.specialization_id + '__' + existingAssignment.gender &&
+        incomingAssignment.uid == existingAssignment.uid &&
+        incomingAssignment.gender == existingAssignment.gender &&
+        incomingAssignment.university_id == existingAssignment.university_id &&
+        incomingAssignment.college_id == existingAssignment.college_id &&
+        incomingAssignment.specialization_id == existingAssignment.specialization_id &&
+        incomingAssignment.is_active == false &&
+        incomingAssignment.diff(existingAssignment).affectedKeys().hasOnly(['is_active']) &&
+        existsAfter(profilePath) &&
+        getAfter(profilePath).data.role == 'head' &&
+        getAfter(profilePath).data.is_active == false &&
+        getAfter(profilePath).data.university_id == existingAssignment.university_id &&
+        getAfter(profilePath).data.specialization_id == existingAssignment.specialization_id;
     }
 
     function headMajor() {
@@ -311,6 +399,29 @@ service cloud.firestore {
         (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
     }
 
+    function canUniversityManagerUpdateSpecialization(existingSpec, incomingSpec) {
+      let manager = isUniversityAdmin();
+      let profile = myProfile();
+      return manager &&
+        existingSpec.university_id == profile.university_id &&
+        incomingSpec.university_id == profile.university_id &&
+        incomingSpec.college_id is string &&
+        isValidId(incomingSpec.college_id) &&
+        isValidSpecialization(incomingSpec) &&
+        incomingSpec.keys().hasAll(['college_id', 'university_id']) &&
+        exists(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.university_id == profile.university_id &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incomingSpec.college_id)).data.is_archived == false &&
+        incomingSpec.created_by == existingSpec.created_by &&
+        incomingSpec.created_at == existingSpec.created_at &&
+        (!('updated_at' in incomingSpec) || incomingSpec.updated_at == request.time) &&
+        incomingSpec.diff(existingSpec).affectedKeys().hasOnly([
+          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
+          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+        ]);
+    }
+
     function isValidDepartment(data) {
       return data.keys().hasAll(['name', 'code', 'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
@@ -401,15 +512,36 @@ service cloud.firestore {
         (!('updated_at' in data) || data.updated_at is timestamp);
     }
 
+    function canAdminVerifySubmissionGender(existingSubmission, incomingSubmission) {
+      let admin = isAdmin();
+      return admin &&
+        existingSubmission.status == 'reviewed' &&
+        incomingSubmission.status == existingSubmission.status &&
+        incomingSubmission.user_id == existingSubmission.user_id &&
+        incomingSubmission.student_id == existingSubmission.student_id &&
+        incomingSubmission.university_name == existingSubmission.university_name &&
+        incomingSubmission.created_at == existingSubmission.created_at &&
+        incomingSubmission.reviewed_by == existingSubmission.reviewed_by &&
+        incomingSubmission.reviewed_at == existingSubmission.reviewed_at &&
+        incomingSubmission.gender in ['male', 'female'] &&
+        incomingSubmission.gender_verified == true &&
+        incomingSubmission.gender_verified_by == request.auth.uid &&
+        incomingSubmission.gender_verified_at == request.time &&
+        incomingSubmission.updated_at == request.time &&
+        incomingSubmission.diff(existingSubmission).affectedKeys().hasOnly([
+          'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at', 'updated_at'
+        ]);
+    }
+
     function isValidAcademicSubmission(data, uid) {
       return data.keys().hasAll([
           'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'college_name', 'major', 'batch',
+          'university_name', 'major',
           'status', 'created_at', 'updated_at'
         ]) &&
         data.keys().hasOnly([
           'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'college_name', 'major', 'batch',
+          'university_name', 'college_name', 'major', 'batch', 'department',
           'status', 'created_at', 'updated_at', 'reviewed_by', 'reviewed_at',
           'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at'
         ]) &&
@@ -418,9 +550,11 @@ service cloud.firestore {
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
-        data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
-        data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40 &&
+        ((!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
+          (!('college_name' in data) || (data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140)) &&
+          (!('batch' in data) || (data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40)) &&
+          (('department' in data) || (('college_name' in data) && ('batch' in data)))) &&
         data.status in ['pending', 'reviewed', 'rejected'] &&
         data.created_at is timestamp && data.updated_at is timestamp &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
@@ -719,7 +853,11 @@ service cloud.firestore {
                  (!('is_primary_admin' in existing()) || incoming().is_primary_admin == existing().is_primary_admin))
               : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()))
           ) ||
-          (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing()))
+          (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
+          (
+            canUniversityManagerDeactivateHeadProfile(uid, existing(), incoming()) &&
+            incoming().updated_at == request.time
+          )
         );
       allow delete: if false;
     }
@@ -739,23 +877,25 @@ service cloud.firestore {
         (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time;
-      allow update: if isValidId(specId) &&
-        (isAdmin() || (universityTenantMatches(existing()) && managesUniversity(incoming().university_id) &&
-          incoming().university_id == existing().university_id)) &&
-        isValidSpecialization(incoming()) &&
-        incoming().keys().hasAll(['college_id', 'university_id']) &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
-        incoming().created_by == existing().created_by &&
-        incoming().created_at == existing().created_at &&
-        (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
-          'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-        ]);
+      allow update: if isValidId(specId) && (
+        (
+          isAdmin() &&
+          isValidSpecialization(incoming()) &&
+          incoming().keys().hasAll(['college_id', 'university_id']) &&
+          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+          incoming().created_by == existing().created_by &&
+          incoming().created_at == existing().created_at &&
+          (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
+            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+          ])
+        ) ||
+        canUniversityManagerUpdateSpecialization(existing(), incoming())
+      );
       allow delete: if false;
     }
 
@@ -823,13 +963,12 @@ service cloud.firestore {
            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
-           incoming().keys().hasAll(['university_name', 'college_name', 'batch']) &&
+           incoming().keys().hasAll(['university_name', 'department']) &&
            !('university_id' in incoming()) &&
            !('college_id' in incoming()) &&
            !('specialization_id' in incoming()) &&
            incoming().university_name == 'جامعة بحري' &&
-           incoming().college_name is string && incoming().college_name.size() >= 2 &&
-           incoming().batch is string && incoming().batch.size() >= 1 &&
+           incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120 &&
            !('gender' in incoming()) &&
            !('gender_verified' in incoming()) &&
            !('gender_verified_by' in incoming()) &&
@@ -881,31 +1020,36 @@ service cloud.firestore {
                   )
         ) ||
         (
-          (
-            (isUniversityAdmin() &&
-              existing().university_id == myProfile().university_id &&
-              incoming().university_id == existing().university_id) ||
-            (isHead() &&
-              existing().university_id == myProfile().university_id &&
-              existing().specialization_id == myProfile().specialization_id &&
-              existing().major == myProfile().major &&
-              incoming().university_id == existing().university_id &&
-              incoming().specialization_id == existing().specialization_id &&
-              incoming().major == existing().major)
-          ) &&
+          canManagerAssignStudentAcademicData(existing(), incoming()) &&
           incoming().updated_at == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-          ]) &&
-          incoming().is_archived is bool &&
-          incoming().is_active == !incoming().is_archived &&
+            'university_id', 'university_name', 'college_id', 'college_name',
+            'specialization_id', 'major', 'updated_at'
+          ])
+        ) || (
+          canManageStudentUpdate(existing(), incoming()) &&
+          incoming().updated_at == request.time &&
           (
-            (incoming().is_archived == true &&
-              incoming().archived_by == request.auth.uid &&
-              incoming().archived_at == request.time) ||
-            (incoming().is_archived == false &&
-              incoming().archived_by == '' &&
-              incoming().archived_at == null)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
+              incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
+              incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
+              ]) &&
+              incoming().is_archived is bool &&
+              incoming().is_active == !incoming().is_archived &&
+              (
+                (incoming().is_archived == true &&
+                  incoming().archived_by == request.auth.uid &&
+                  incoming().archived_at == request.time) ||
+                (incoming().is_archived == false &&
+                  incoming().archived_by == '' &&
+                  incoming().archived_at == null)
+              )
+            )
           )
         )
       );
@@ -930,7 +1074,18 @@ service cloud.firestore {
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time && (
           isAdmin() ||
-          (headTenantMatches(incoming()) && isNotArchived(incoming()))
+          (headTenantMatches(incoming()) && isNotArchived(incoming())) ||
+          (
+            isUniversityAdmin() &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().university_name == get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name &&
+            incoming().specialization_id is string &&
+            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+          )
         );
       allow update: if isValidId(lectureId) &&
         isVerifiedUser() &&
@@ -944,7 +1099,20 @@ service cloud.firestore {
           'updated_at', 'archived_at', 'archived_by'
         ]) && (
           isAdmin() ||
-          (headTenantMatches(existing()) && headTenantMatches(incoming()))
+          (headTenantMatches(existing()) && headTenantMatches(incoming())) ||
+          (
+            isUniversityAdmin() &&
+            existing().university_id == myProfile().university_id &&
+            incoming().university_id == existing().university_id &&
+            incoming().university_name == existing().university_name &&
+            incoming().specialization_id == existing().specialization_id &&
+            incoming().major == existing().major &&
+            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+          )
         );
       allow delete: if false;
     }
@@ -971,7 +1139,9 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/lectures/$(incoming().lecture_id)) &&
         exists(/databases/$(database)/documents/students/$(incoming().student_id)) &&
         isNotArchived(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
-        isNotArchived(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) && (
+        isEnabled(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
+        isNotArchived(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) &&
+        isEnabled(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) && (
           (isAdmin()) ||
           (isHead() &&
             isNotArchived(incoming()) &&
@@ -1053,7 +1223,8 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
         existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
-      allow update: if (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
+      allow update: if (
+        (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
@@ -1068,7 +1239,8 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.specialization_id == incoming().specialization_id &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
         existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
-        getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
+        getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head'
+      ) || canUniversityManagerDeactivateHeadAssignment(slotId, existing(), incoming());
       allow delete: if false;
     }
 
@@ -1238,12 +1410,19 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
+              'university_update_college',
+              'university_update_specialization',
+              'university_create_lecture',
+              'university_update_lecture',
               'university_approve_head_request',
               'university_reject_head_request',
+              'university_review_academic_submission',
+              'university_disable_head',
+              'university_update_student',
               'archive_student',
               'restore_student'
             ])
@@ -1321,18 +1500,46 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
         existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
-        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid;
-      allow update: if isValidId(submissionId) &&
-        isAdmin() &&
-        isValidAcademicSubmission(incoming(), submissionId) &&
-        incoming().user_id == existing().user_id &&
-        incoming().student_id == existing().student_id &&
-        incoming().created_at == existing().created_at &&
-        incoming().updated_at == request.time &&
-        incoming().status in ['reviewed', 'rejected'] &&
-        incoming().reviewed_by == request.auth.uid &&
-        incoming().reviewed_at == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at']);
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.full_name == incoming().full_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_number == incoming().university_number &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name == incoming().university_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == incoming().major &&
+        (
+          ('department' in incoming() &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.department == incoming().department) ||
+          (('college_name' in incoming()) && ('batch' in incoming()) &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name == incoming().college_name &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch == incoming().batch)
+        );
+      allow update: if isValidId(submissionId) && (
+        canAdminVerifySubmissionGender(existing(), incoming()) ||
+        (
+          isAdmin() &&
+          isValidAcademicSubmission(incoming(), submissionId) &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().status in ['reviewed', 'rejected'] &&
+          incoming().reviewed_by == request.auth.uid &&
+          incoming().reviewed_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        ) || (
+          isUniversityAdmin() &&
+          existing().university_name == myProfile().university_name &&
+          existing().status == 'pending' &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().university_name == existing().university_name &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().status in ['reviewed', 'rejected'] &&
+          incoming().reviewed_by == request.auth.uid &&
+          incoming().reviewed_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        )
+      );
       allow delete: if false;
     }
 
