@@ -77,11 +77,13 @@ service cloud.firestore {
     }
 
     function isBahriUniversity(data) {
+      // Accept common Arabic spelling variants (ة/ه and ى/ي) as the same fixed tenant.
+      // This prevents spelling-only variants from creating a second university.
       return ('name' in data) && data.name is string && (
-        data.name.lower() == 'جامعة بحري' ||
-        data.name.lower() == 'بحري' ||
-        data.name.lower() == 'university of bahri' ||
-        data.name.lower() == 'bahri university'
+        data.name.lower() in [
+          'جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى',
+          'بحري', 'بحرى', 'university of bahri', 'bahri university'
+        ]
       );
     }
 
