@@ -4560,7 +4560,7 @@ async function afterLogin(passedUser = null) {
       return;
     }
 
-    // 6. New student completing the 4 required fields inside Student Portal
+    // 6. New student completing the 5 required academic fields inside Student Portal
     profile = null;
     studentRecord = null;
     headRequestRecord = null;
@@ -4574,6 +4574,7 @@ async function afterLogin(passedUser = null) {
     const pendingStudent = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
     if ($('completeStudentName')) $('completeStudentName').value = pendingStudent?.full_name || user.displayName || '';
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
+    if ($('completeStudentCollege')) $('completeStudentCollege').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
     if ($('completeStudentDepartment')) $('completeStudentDepartment').value = pendingStudent?.department || '';
     await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
@@ -5305,7 +5306,7 @@ async function completeStudentProfile(e) {
         college_name: collegeName, major, department, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
-      notify('تم حفظ البيانات الأربعة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
+      notify('تم حفظ البيانات الخمسة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
     } catch (submissionError) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
