@@ -3339,7 +3339,7 @@ function parseResultsCsv(source){
  if(lines.length<2)throw new Error('ملف CSV فارغ.');
  const parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++;}else q=!q;}else if(c===','&&!q){out.push(v.trim());v='';}else v+=c;}out.push(v.trim());return out;};
  const heads=parse(lines[0]).map(x=>x.toLowerCase().replace(/^\ufeff/,''));
- for(const h of ['student_number','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
+ for(const h of ['student_number','student_name','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
  return lines.slice(1).map(line=>{let c=parse(line),r={};heads.forEach((h,i)=>r[h]=c[i]||'');return r;}).filter(r=>r.student_number&&r.course_en);
 }
 function resultNumberKey(v){return String(v||'').replace(/[\s\-_/]/g,'').toLowerCase();}
