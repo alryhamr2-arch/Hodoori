@@ -5808,9 +5808,12 @@ function populateDepartmentAndMajorSelects() {
 
 // ==================== UNIVERSITIES ====================
 function isBahriUniversityRecord(u) {
-  const name = String(u?.name || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ');
-  // Older Bahri catalog records may store the short name "بحري" only.
-  return name === 'بحري' || name.includes('جامعة بحري') || name.includes('university of bahri') || name.includes('bahri university');
+  const raw = String(u?.name || '').trim().toLocaleLowerCase('ar').replace(/\s+/g, ' ');
+  // Normalize Arabic spelling variants before deciding whether a record is Bahri.
+  // ة/ه, ى/ي, hamza forms and optional "جامعة" are spelling variants, not new tenants.
+  const normalized = normalizeAcademicName(raw, 'university');
+  return normalized === 'بحري' ||
+    raw.includes('university of bahri') || raw.includes('bahri university');
 }
 
 /*
