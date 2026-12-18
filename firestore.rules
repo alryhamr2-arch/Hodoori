@@ -141,6 +141,31 @@ service cloud.firestore {
       return isUniversityAdmin() && universityId == myProfile().university_id;
     }
 
+    // A university manager may attach a pending, self-reported student record
+    // to catalog entries belonging to their own university only.
+    function canManagerAssignStudentAcademicData(existingStudent, incomingStudent) {
+      return isUniversityAdmin() &&
+        existingStudent.university_name == myProfile().university_name &&
+        (!('university_id' in existingStudent) ||
+          existingStudent.university_id == myProfile().university_id) &&
+        incomingStudent.university_id == myProfile().university_id &&
+        exists(/databases/$(database)/documents/universities/$(incomingStudent.university_id)) &&
+        incomingStudent.university_name == get(/databases/$(database)/documents/universities/$(incomingStudent.university_id)).data.name &&
+        incomingStudent.college_id is string &&
+        exists(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.name == incomingStudent.college_name &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incomingStudent.college_id)).data.is_archived == false &&
+        incomingStudent.specialization_id is string &&
+        exists(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.college_id == incomingStudent.college_id &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.name == incomingStudent.major &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/specializations/$(incomingStudent.specialization_id)).data.is_archived == false;
+    }
+
     // Evaluate the tenant role once per student update to keep Firestore rule
     // expression counts bounded while preserving strict university/major scope.
     function canManageStudentUpdate(existingStudent, incomingStudent) {
@@ -903,6 +928,13 @@ service cloud.firestore {
                   )
         ) ||
         (
+          canManagerAssignStudentAcademicData(existing(), incoming()) &&
+          incoming().updated_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'university_id', 'university_name', 'college_id', 'college_name',
+            'specialization_id', 'major', 'updated_at'
+          ])
+        ) || (
           canManageStudentUpdate(existing(), incoming()) &&
           incoming().updated_at == request.time &&
           (
@@ -1265,12 +1297,13 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
               'university_approve_head_request',
               'university_reject_head_request',
+              'university_review_academic_submission',
               'university_update_student',
               'archive_student',
               'restore_student'
@@ -1350,17 +1383,33 @@ service cloud.firestore {
         incoming().updated_at == request.time &&
         existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
         getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid;
-      allow update: if isValidId(submissionId) &&
-        isAdmin() &&
-        isValidAcademicSubmission(incoming(), submissionId) &&
-        incoming().user_id == existing().user_id &&
-        incoming().student_id == existing().student_id &&
-        incoming().created_at == existing().created_at &&
-        incoming().updated_at == request.time &&
-        incoming().status in ['reviewed', 'rejected'] &&
-        incoming().reviewed_by == request.auth.uid &&
-        incoming().reviewed_at == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at']);
+      allow update: if isValidId(submissionId) && (
+        (
+          isAdmin() &&
+          isValidAcademicSubmission(incoming(), submissionId) &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().status in ['reviewed', 'rejected'] &&
+          incoming().reviewed_by == request.auth.uid &&
+          incoming().reviewed_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        ) || (
+          isUniversityAdmin() &&
+          existing().university_name == myProfile().university_name &&
+          existing().status == 'pending' &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().university_name == existing().university_name &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().status in ['reviewed', 'rejected'] &&
+          incoming().reviewed_by == request.auth.uid &&
+          incoming().reviewed_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        )
+      );
       allow delete: if false;
     }
 
