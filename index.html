@@ -3158,7 +3158,7 @@ async function disableUniversityAdminHead(uid) {
       }
       const fresh = profileSnap.data(), slot = slotSnap.data();
       if (fresh.role !== 'head' || fresh.university_id !== profile.university_id ||
-          fresh.is_active !== true || fresh.is_archived === true ||
+          !isActiveRecord(fresh) ||
           slot.uid !== uid || slot.university_id !== profile.university_id ||
           slot.specialization_id !== fresh.specialization_id ||
           slot.gender !== fresh.gender || slot.is_active !== true) {
