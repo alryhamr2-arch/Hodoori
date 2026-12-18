@@ -246,7 +246,6 @@ service cloud.firestore {
     }
 
     function canUniversityManagerDeactivateHeadProfile(uid, existingProfile, incomingProfile) {
-      let slotPath = /databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender);
       return isUniversityAdmin() &&
         existingProfile.role == 'head' &&
         existingProfile.university_id == myProfile().university_id &&
@@ -258,9 +257,9 @@ service cloud.firestore {
         incomingProfile.gender == existingProfile.gender &&
         incomingProfile.is_active == false &&
         incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
-        existsAfter(slotPath) &&
-        getAfter(slotPath).data.uid == uid &&
-        getAfter(slotPath).data.is_active == false &&
+        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)) &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.uid == uid &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.is_active == false &&
         !isProtectedAdminData(existingProfile);
     }
 
