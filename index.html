@@ -6881,11 +6881,11 @@ function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification
     const label = s.status === 'pending' ? 'بانتظار المراجعة' : s.status === 'reviewed' ? 'تمت المراجعة' : 'مرفوض';
     const cls = s.status === 'pending' ? 'warn' : s.status === 'rejected' ? 'danger' : 'neutral';
     return '<div class="item"><div class="item-main"><strong>' + esc(s.full_name) + '</strong><small>' +
-      esc(s.university_name) + ' · ' + esc(s.college_name) + ' · ' + esc(s.major) +
-      ' · الدفعة: ' + esc(s.batch) + ' · الرقم الجامعي: ' + esc(s.university_number) +
+      esc(s.university_name) + ' · التخصص: ' + esc(s.major) +
+      ' · القسم: ' + esc(s.department || 'غير محدد') + ' · الرقم الجامعي: ' + esc(s.university_number) +
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
-        ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">اعتماد الكلية والتخصص</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
+        ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">اعتماد التخصص</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
         : '') +
       (allowGenderVerification && s.status === 'reviewed'
         ? (s.gender_verified === true
@@ -6920,6 +6920,24 @@ function renderAcademicSubmissions() {
   }).join('');
 }
 
+function resolveStudentSpecializationForUniversity(universityId, major, specRows = specializations, collegeRows = colleges) {
+  const cleanMajor = String(major || '').trim();
+  if (!cleanMajor) throw new Error('اسم التخصص غير موجود في طلب الطالب.');
+  const matches = specRows.filter(sp => isActiveRecord(sp) &&
+    sp.university_id === universityId &&
+    academicNamesEquivalent(sp.name, cleanMajor, 'specialization'));
+  if (matches.length !== 1) {
+    throw new Error(matches.length > 1
+      ? 'اسم التخصص يطابق أكثر من تخصص في الجامعة. وحّد أسماء التخصصات قبل الاعتماد.'
+      : 'التخصص غير مسجل أو غير نشط في الجامعة. أضف التخصص واربطه بكليته أولاً ثم أعد مراجعة الطلب.');
+  }
+  const specialization = matches[0];
+  const college = collegeRows.find(c => isActiveRecord(c) &&
+    c.id === specialization.college_id && c.university_id === universityId);
+  if (!college) throw new Error('الكلية المرتبطة بالتخصص غير موجودة أو غير نشطة؛ راجع سجل الكليات.');
+  return { specialization, college };
+}
+
 function renderUniversityAdminAcademicSubmissions() {
   const el = $('uniAdminAcademicSubmissions');
   if (!el) return;
@@ -6951,48 +6969,17 @@ async function reviewUniversityAcademicSubmission(id, status) {
       notify('تم رفض مقترح البيانات الأكاديمية للطالب.', 'good');
       return;
     }
-
     if (!isActiveRecord(university)) throw new Error('سجل الجامعة غير نشط.');
-    const collegeMatches = universityAdminCache.colleges.filter(c =>
-      isActiveRecord(c) && c.university_id === university.id &&
-      academicNamesEquivalent(c.name, row.college_name, 'college'));
-    if (collegeMatches.length > 1) throw new Error('اسم الكلية يطابق أكثر من سجل داخل الجامعة.');
-    let college = collegeMatches[0] || null;
-    if (!college) {
-      const collegeName = String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140);
-      if (!collegeName) throw new Error('اسم الكلية المقترحة غير صالح.');
-      const collegeRef = await addDoc(collection(db, 'colleges'), {
-        university_id: university.id, university_name: university.name,
-        name: collegeName, is_active: true, is_archived: false,
-        created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
-      });
-      college = { id: collegeRef.id, university_id: university.id, university_name: university.name,
-        name: collegeName, is_active: true, is_archived: false };
-    }
-
-    const specMatches = universityAdminCache.specializations.filter(sp =>
-      isActiveRecord(sp) && sp.university_id === university.id &&
-      sp.college_id === college.id &&
-      academicNamesEquivalent(sp.name, row.major, 'specialization'));
-    if (specMatches.length > 1) throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية.');
-    let specialization = specMatches[0] || null;
-    if (!specialization) {
-      const specName = String(row.major || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-      if (!specName) throw new Error('اسم التخصص المقترح غير صالح.');
-      const specRef = await addDoc(collection(db, 'specializations'), {
-        name: specName, college_id: college.id, college_name: college.name,
-        university_id: university.id, university_name: university.name,
-        is_active: true, is_archived: false,
-        created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
-      });
-      specialization = { id: specRef.id, name: specName, college_id: college.id,
-        college_name: college.name, university_id: university.id, university_name: university.name,
-        is_active: true, is_archived: false };
-    }
-
+    const resolved = resolveStudentSpecializationForUniversity(
+      university.id, row.major,
+      universityAdminCache.specializations, universityAdminCache.colleges
+    );
+    const specialization = resolved.specialization;
+    const college = resolved.college;
     const studentRef = doc(db, 'students', row.student_id || id);
     const studentSnap = await getDoc(studentRef);
     if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
+        studentSnap.data().university_number !== row.university_number ||
         studentSnap.data().university_name !== row.university_name) {
       throw new Error('سجل الطالب غير موجود أو لا يطابق الطلب الأكاديمي.');
     }
@@ -7009,9 +6996,9 @@ async function reviewUniversityAcademicSubmission(id, status) {
     });
     await batch.commit();
     await writeAuditLog('university_review_academic_submission', 'academic_submissions', id,
-      row.full_name, 'اعتماد الكلية والتخصص وربطهما بسجل الطالب داخل الجامعة', university.id);
+      row.full_name, 'اعتماد التخصص وربطه بالكلية المسجلة وسجل الطالب', university.id);
     await loadUniversityAdminData();
-    notify('تم اعتماد بيانات الطالب وربطها بجامعتك.', 'good');
+    notify('تم اعتماد تخصص الطالب وربطه بالكلية المسجلة في جامعتك.', 'good');
   } catch (error) {
     console.error('University academic submission review failed:', error);
     notify('تعذر معالجة طلب الطالب: ' + friendlyError(error), 'error');
@@ -7025,7 +7012,7 @@ async function reviewAcademicSubmission(id, status) {
     return;
   }
   if (!roleIsAdmin()) return;
-  const row = academicSubmissions.find(s => s.id === id);
+  const row = academicSubmissions.find(item => item.id === id);
   if (!row || row.status !== 'pending') return;
   try {
     if (status === 'reviewed') {
@@ -7035,45 +7022,20 @@ async function reviewAcademicSubmission(id, status) {
       if (uniMatches.length !== 1) {
         throw new Error(uniMatches.length
           ? 'اسم الجامعة يطابق أكثر من سجل؛ راجع سجل الجامعات قبل الاعتماد.'
-          : 'جامعة بحري غير موجودة أو غير نشطة في السجل. أضفها أو فعّلها أولاً.');
+          : 'الجامعة غير موجودة أو غير نشطة في السجل.');
       }
       const university = uniMatches[0];
-      const collegeMatches = colleges.filter(c => isActiveRecord(c) &&
-        c.university_id === university.id && academicNamesEquivalent(c.name, row.college_name, 'college'));
-      if (collegeMatches.length > 1) throw new Error('اسم الكلية يطابق أكثر من سجل. راجع الكليات لتجنب التكرار.');
-      let college = collegeMatches[0] || null;
-      const now = serverTimestamp();
-      if (!college) {
-        const collegeRef = doc(collection(db, 'colleges'));
-        await setDoc(collegeRef, {
-          university_id: university.id, university_name: university.name,
-          name: String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140),
-          is_active: true, is_archived: false,
-          created_by: auth.currentUser.uid, created_at: now, updated_at: now
-        });
-        college = { id: collegeRef.id, university_id: university.id, university_name: university.name, name: String(row.college_name || '').trim().replace(/\s+/g, ' ').slice(0, 140), is_active: true, is_archived: false };
-        colleges.push(college);
-      }
-      const specMatches = specializations.filter(sp => isActiveRecord(sp) &&
-        sp.university_id === university.id && sp.college_id === college.id &&
-        academicNamesEquivalent(sp.name, row.major, 'specialization'));
-      if (specMatches.length > 1) throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية. راجع التخصصات لتجنب التكرار.');
-      let specialization = specMatches[0] || null;
-      if (!specialization) {
-        const specRef = doc(collection(db, 'specializations'));
-        const specName = String(row.major || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-        await setDoc(specRef, {
-          name: specName, college_id: college.id, college_name: college.name,
-          university_id: university.id, university_name: university.name,
-          is_active: true, is_archived: false,
-          created_by: auth.currentUser.uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
-        });
-        specialization = { id: specRef.id, name: specName, college_id: college.id, university_id: university.id, is_active: true, is_archived: false };
-        specializations.push(specialization);
-      }
+      const resolved = resolveStudentSpecializationForUniversity(
+        university.id, row.major, specializations, colleges
+      );
+      const specialization = resolved.specialization;
+      const college = resolved.college;
       const studentRef = doc(db, 'students', row.student_id || id);
       const studentSnap = await getDoc(studentRef);
-      if (!studentSnap.exists()) throw new Error('سجل الطالب غير موجود؛ لم يتم اعتماد المقترح.');
+      if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
+          studentSnap.data().university_number !== row.university_number) {
+        throw new Error('سجل الطالب غير موجود أو لا يطابق الطلب الأكاديمي.');
+      }
       const batch = writeBatch(db);
       batch.update(studentRef, {
         university_id: university.id, university_name: university.name,
@@ -7096,11 +7058,11 @@ async function reviewAcademicSubmission(id, status) {
     await writeAuditLog(status === 'reviewed' ? 'approve_student_academic_catalog' : 'reject_academic_submission',
       'academic_submissions', id, row.full_name,
       status === 'reviewed'
-        ? 'اعتماد الكلية والتخصص المقترحين وربطهما بسجل الطالب في ' + row.university_name
+        ? 'اعتماد التخصص وربطه بالكلية المعتمدة وسجل الطالب في ' + row.university_name
         : 'رفض مقترح البيانات الأكاديمية للطالب في ' + row.university_name, '');
     await loadAcademicSubmissions();
     notify(status === 'reviewed'
-      ? 'تم اعتماد الكلية والتخصص وربطهما بسجل الطالب، وأصبحا متاحين في النظام.'
+      ? 'تم اعتماد التخصص وربطه بالكلية المسجلة، وأصبح الطالب مرتبطاً بنطاق جامعته.'
       : 'تم رفض مقترح البيانات الأكاديمية.', 'good');
   } catch (error) {
     console.error('Academic submission review failed:', error);
