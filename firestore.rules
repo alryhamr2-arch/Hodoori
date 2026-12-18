@@ -536,12 +536,12 @@ service cloud.firestore {
     function isValidAcademicSubmission(data, uid) {
       return data.keys().hasAll([
           'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'college_name', 'major', 'batch',
+          'university_name', 'major', 'department',
           'status', 'created_at', 'updated_at'
         ]) &&
         data.keys().hasOnly([
           'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'college_name', 'major', 'batch',
+          'university_name', 'college_name', 'major', 'batch', 'department',
           'status', 'created_at', 'updated_at', 'reviewed_by', 'reviewed_at',
           'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at'
         ]) &&
@@ -550,9 +550,10 @@ service cloud.firestore {
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
-        data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
-        data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40 &&
+        (('department' in data && data.department is string && data.department.size() >= 1 && data.department.size() <= 120) ||
+          (('college_name' in data && data.college_name is string && data.college_name.size() >= 2 && data.college_name.size() <= 140) &&
+           ('batch' in data && data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40))) &&
         data.status in ['pending', 'reviewed', 'rejected'] &&
         data.created_at is timestamp && data.updated_at is timestamp &&
         (!('reviewed_by' in data) || (data.reviewed_by is string && data.reviewed_by.size() <= 128)) &&
@@ -961,13 +962,12 @@ service cloud.firestore {
            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
-           incoming().keys().hasAll(['university_name', 'college_name', 'batch']) &&
+           incoming().keys().hasAll(['university_name', 'department']) &&
            !('university_id' in incoming()) &&
            !('college_id' in incoming()) &&
            !('specialization_id' in incoming()) &&
            incoming().university_name == 'جامعة بحري' &&
-           incoming().college_name is string && incoming().college_name.size() >= 2 &&
-           incoming().batch is string && incoming().batch.size() >= 1 &&
+           incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120 &&
            !('gender' in incoming()) &&
            !('gender_verified' in incoming()) &&
            !('gender_verified_by' in incoming()) &&
