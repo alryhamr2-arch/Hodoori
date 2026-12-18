@@ -4682,39 +4682,56 @@ async function loadStudentHeadRequestPanel(st) {
   $('loggedHeadCollegeName').value = st.college_name || 'غير مسجلة';
   $('loggedHeadMajorName').value = st.major || 'غير مسجل';
 
+  const showStatus = (message, tone = 'warn', label = 'معلومة') => {
+    form.classList.add('hidden');
+    statusBox.classList.remove('hidden');
+    statusBox.className = 'notice ' + tone;
+    statusBox.textContent = message;
+    if (badge) { badge.textContent = label; badge.className = 'pill ' + (tone === 'good' ? '' : tone === 'error' ? 'danger' : 'warn'); }
+  };
+
   try {
     const requestSnap = await getDoc(doc(db, 'head_requests', auth.currentUser.uid));
     if (requestSnap.exists()) {
       const req = requestSnap.data();
-      form.classList.add('hidden');
-      statusBox.classList.remove('hidden');
       if (req.status === 'pending') {
-        statusBox.className = 'notice warn';
-        statusBox.textContent = 'طلب رئاسة تخصصك قيد المراجعة. ستظهر صلاحيات الرئاسة بعد اكتمال الموافقات المطلوبة.';
-        if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
+        showStatus('طلب رئاسة تخصصك قيد المراجعة لدى إدارة الجامعة.', 'warn', 'قيد المراجعة');
       } else if (req.status === 'university_approved') {
-        statusBox.className = 'notice warn';
-        statusBox.textContent = 'وافقت الجامعة على طلبك، والطلب بانتظار الاعتماد النهائي من مدير النظام.';
-        if (badge) { badge.textContent = 'بانتظار الاعتماد النهائي'; badge.className = 'pill warn'; }
+        showStatus('اعتمدت الجامعة طلبك وتم تفعيل صلاحيات الرئاسة مباشرة.', 'good', 'معتمد');
       } else if (req.status === 'approved') {
-        statusBox.className = 'notice good';
-        statusBox.textContent = 'تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك وفتح بوابة رئيس التخصص.';
-        if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
+        showStatus('تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك.', 'good', 'معتمد');
       } else {
-        statusBox.className = 'notice error';
-        statusBox.textContent = 'تم رفض الطلب. يمكنك مراجعة إدارة الجامعة لمعرفة التفاصيل.';
-        if (badge) { badge.textContent = 'مرفوض'; badge.className = 'pill danger'; }
+        showStatus('تم رفض الطلب. يمكنك مراجعة إدارة الجامعة لمعرفة التفاصيل.', 'error', 'مرفوض');
       }
-    } else {
-      form.classList.remove('hidden');
-      statusBox.classList.add('hidden');
-      if (badge) { badge.textContent = 'تقديم طلب'; badge.className = 'pill neutral'; }
+      return;
+    }
+
+    if (!st.university_id || !st.specialization_id) {
+      showStatus('لا يمكن تقديم طلب الرئاسة قبل ربط ملفك بجامعة وتخصص نشطين. أكمل اعتماد بياناتك الأكاديمية أولاً.', 'warn', 'بانتظار اعتماد البيانات');
+      return;
+    }
+
+    const slotBase = st.university_id + '__' + st.specialization_id + '__';
+    const [maleSlot, femaleSlot] = await Promise.all([
+      getDoc(doc(db, 'head_assignments', slotBase + 'male')),
+      getDoc(doc(db, 'head_assignments', slotBase + 'female'))
+    ]);
+    const maleFilled = maleSlot.exists() && maleSlot.data().is_active === true;
+    const femaleFilled = femaleSlot.exists() && femaleSlot.data().is_active === true;
+    if (maleFilled && femaleFilled) {
+      showStatus('اكتمل اعتماد رئيس التخصص ورئيسة التخصص. تم إغلاق باب طلبات الرئاسة لهذا التخصص.', 'good', 'اكتمل التعيين');
+      return;
+    }
+    form.classList.remove('hidden');
+    statusBox.classList.add('hidden');
+    if (badge) {
+      const remaining = maleFilled ? 'الرئيسة' : femaleFilled ? 'الرئيس' : 'الرئيس أو الرئيسة';
+      badge.textContent = 'المتاح: ' + remaining;
+      badge.className = 'pill neutral';
     }
   } catch (error) {
     console.error('Student head request panel could not load:', error);
-    statusBox.classList.remove('hidden');
-    statusBox.className = 'notice warn';
-    statusBox.textContent = 'تعذر تحميل حالة طلب الرئاسة حالياً. حدّث الصفحة وحاول مجدداً.';
+    showStatus('تعذر التحقق من المقاعد المعتمدة حالياً. لم نفتح نموذج الطلب حتى لا نسمح بطلب مكرر؛ حدّث الصفحة وحاول مجدداً.', 'warn', 'تعذر التحقق');
   }
 }
 function renderStudentPortal(st) {
@@ -4741,7 +4758,6 @@ function renderStudentPortal(st) {
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
-    (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
   loadStudentHeadRequestPanel(st);
   renderAdminSciencesStudentExtras(st);
@@ -6879,8 +6895,9 @@ function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification
     const label = s.status === 'pending' ? 'بانتظار المراجعة' : s.status === 'reviewed' ? 'تمت المراجعة' : 'مرفوض';
     const cls = s.status === 'pending' ? 'warn' : s.status === 'rejected' ? 'danger' : 'neutral';
     return '<div class="item"><div class="item-main"><strong>' + esc(s.full_name) + '</strong><small>' +
-      esc(s.university_name) + ' · التخصص: ' + esc(s.major) +
-      ' · القسم: ' + esc(s.department || 'غير محدد') + ' · الرقم الجامعي: ' + esc(s.university_number) +
+      esc(s.university_name) + ' · الكلية المقترحة: ' + esc(s.college_name || 'غير محددة') +
+      ' · التخصص: ' + esc(s.major) + ' · القسم: ' + esc(s.department || 'غير محدد') +
+      ' · الرقم الجامعي: ' + esc(s.university_number) +
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
         ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">اعتماد التخصص</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
@@ -6918,22 +6935,31 @@ function renderAcademicSubmissions() {
   }).join('');
 }
 
-function resolveStudentSpecializationForUniversity(universityId, major, specRows = specializations, collegeRows = colleges) {
+function resolveStudentSpecializationForUniversity(universityId, major, submittedCollegeName = '', specRows = specializations, collegeRows = colleges) {
   const cleanMajor = String(major || '').trim();
+  const cleanCollege = String(submittedCollegeName || '').trim();
   if (!cleanMajor) throw new Error('اسم التخصص غير موجود في طلب الطالب.');
   const matches = specRows.filter(sp => isActiveRecord(sp) &&
     sp.university_id === universityId &&
     academicNamesEquivalent(sp.name, cleanMajor, 'specialization'));
-  if (matches.length !== 1) {
-    throw new Error(matches.length > 1
-      ? 'اسم التخصص يطابق أكثر من تخصص في الجامعة. وحّد أسماء التخصصات قبل الاعتماد.'
-      : 'التخصص غير مسجل أو غير نشط في الجامعة. أضف التخصص واربطه بكليته أولاً ثم أعد مراجعة الطلب.');
+  const linked = matches.map(specialization => ({
+    specialization,
+    college: collegeRows.find(c => isActiveRecord(c) &&
+      c.id === specialization.college_id && c.university_id === universityId)
+  })).filter(item => item.college);
+  const collegeMatches = cleanCollege
+    ? linked.filter(item => academicNamesEquivalent(item.college.name, cleanCollege, 'college'))
+    : linked;
+  if (cleanCollege && collegeMatches.length === 0) {
+    throw new Error('الكلية التي كتبها الطالب لا تطابق كلية نشطة مرتبطة بهذا التخصص. راجع الاسم المقترح، ووحّد الاسم أو أضف الكلية واربطها بالتخصص قبل الاعتماد.');
   }
-  const specialization = matches[0];
-  const college = collegeRows.find(c => isActiveRecord(c) &&
-    c.id === specialization.college_id && c.university_id === universityId);
-  if (!college) throw new Error('الكلية المرتبطة بالتخصص غير موجودة أو غير نشطة؛ راجع سجل الكليات.');
-  return { specialization, college };
+  const resolved = cleanCollege ? collegeMatches : linked;
+  if (resolved.length !== 1) {
+    throw new Error(resolved.length > 1
+      ? 'اسم التخصص والكلية يطابقان أكثر من سجل. يجب إزالة التكرار أو توحيد السجلات قبل الاعتماد.'
+      : 'التخصص غير مسجل أو غير نشط في الجامعة، أو لا يرتبط بكلية نشطة. أضف التخصص واربطه بكليته أولاً ثم أعد المراجعة.');
+  }
+  return resolved[0];
 }
 
 function renderUniversityAdminAcademicSubmissions() {
@@ -6969,7 +6995,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
     }
     if (!isActiveRecord(university)) throw new Error('سجل الجامعة غير نشط.');
     const resolved = resolveStudentSpecializationForUniversity(
-      university.id, row.major,
+      university.id, row.major, row.college_name || '',
       universityAdminCache.specializations, universityAdminCache.colleges
     );
     const specialization = resolved.specialization;
