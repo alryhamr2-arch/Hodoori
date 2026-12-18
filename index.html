@@ -5697,11 +5697,25 @@ function isBahriUniversityRecord(u) {
  * The canonical live record is named exactly "جامعة بحري".
  */
 async function getActiveBahriUniversityDocs() {
-  return getAllDocsPaged('universities', [
-    where('name', '==', 'جامعة بحري'),
+  // Each query proves a Bahri alias accepted by Firestore Rules.
+  // Never select an arbitrary record when duplicate active aliases exist.
+  const supportedNames = ['جامعة بحري', 'بحري', 'university of bahri', 'bahri university'];
+  const pages = await Promise.all(supportedNames.map(name => getAllDocsPaged('universities', [
+    where('name', '==', name),
     where('is_active', '==', true),
     where('is_archived', '==', false)
-  ]);
+  ])));
+  const unique = new Map();
+  pages.flat().forEach(snap => unique.set(snap.id, snap));
+  const active = [...unique.values()].filter(snap =>
+    snap.data().is_active === true && snap.data().is_archived === false &&
+    isBahriUniversityRecord(snap.data()));
+  if (active.length !== 1) {
+    throw new Error(active.length === 0
+      ? 'لم يوجد سجل نشط واحد لجامعة بحري. راجع الاسم وحالة التفعيل في لوحة مدير النظام.'
+      : 'يوجد أكثر من سجل نشط لجامعة بحري (' + active.length + '). يجب تحديد السجل الصحيح وتعطيل التكرار إدارياً قبل متابعة الطلبات.');
+  }
+  return active;
 }
 
 async function loadUniversities() {
