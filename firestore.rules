@@ -897,9 +897,8 @@ service cloud.firestore {
           (
             (
               isUniversityAdmin() &&
-              incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'major', 'department', 'updated_at']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
               incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
-              incoming().major is string && incoming().major.size() >= 1 && incoming().major.size() <= 120 &&
               incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
             ) ||
             (
@@ -1261,6 +1260,7 @@ service cloud.firestore {
               'university_create_specialization',
               'university_approve_head_request',
               'university_reject_head_request',
+              'university_update_student',
               'archive_student',
               'restore_student'
             ])
