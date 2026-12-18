@@ -5582,8 +5582,14 @@ async function loadDepartmentsDatalist() {
     const docs = await getAllDocsPaged('departments', [where('is_active', '==', true)]);
     const list = docs.map(d => ({ id: d.id, ...d.data() })).filter(d => !isArchived(d));
     const codes = new Set(['A', 'B']);
-    list.forEach(d => { if (d.code) codes.add(d.code); });
-    const opts = '<option value="">اختر القسم</option>' + [...codes].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    list.forEach(d => {
+      if (d.code) codes.add(String(d.code).trim());
+      if (d.name) codes.add(String(d.name).trim());
+    });
+    const opts = '<option value="">اختر القسم</option>' + [...codes].filter(Boolean).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    const departmentList = $('departmentsDatalist');
+    if (departmentList) departmentList.innerHTML = [...codes].filter(Boolean)
+      .map(c => `<option value="${esc(c)}"></option>`).join('');
     ['signupStudentDepartment', 'completeStudentDepartment'].forEach(id => {
       const el = $(id);
       if (el) el.innerHTML = opts;
