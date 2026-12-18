@@ -5186,8 +5186,8 @@ async function studentSignup(e) {
   const department = $('signupStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-  if (!fullName || !universityNumber || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !department) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
     return;
   }
   studentSignupInFlight = true;
@@ -5227,8 +5227,8 @@ async function completeStudentProfile(e) {
   const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const department = $('completeStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
 
-  if (!fullName || !universityNumber || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !department) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
     return;
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\s\-_/().]*$/u.test(universityNumber)) {
