@@ -10,6 +10,7 @@
 <meta property="og:description" content="بوابات طلاب جامعة بحري ورؤساء التخصصات والإدارة الجامعية.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
 <style>
 :root{
   --green:#147348;--deep:#0d5736;--mint:#e9f5ed;--pale:#f4faf6;
@@ -978,6 +979,45 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
 @media(prefers-reduced-motion:reduce){.welcome-role,.welcome-msg-trigger{transition:none!important}}
 </style>
 
+<style id="hodoori-clean-interface-v3">
+:root{--radius:17px;--shadow:0 5px 18px rgba(17,54,56,.035)}
+body{background:#f4f7f6;color:#19343a}
+.top{background:linear-gradient(112deg,#102d3a,#145b5b);box-shadow:none;border-radius:0 0 22px 22px}
+.logo,.staff-avatar,.welcome-emblem{box-shadow:none}
+.card{border:1px solid #e0e9e7;border-radius:17px;box-shadow:var(--shadow);backdrop-filter:none}
+.card h2{font-size:17px;color:#183d43}
+.dashboard-hero{border-radius:18px;background:linear-gradient(110deg,#123744,#147a6d);box-shadow:none}
+.dashboard-hero-mark{display:none!important}
+.shortcut-card{border-radius:14px;box-shadow:none}
+.nav{display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:1px solid #e2eae8;border-radius:15px;background:#fff;box-shadow:none}
+.nav button{flex:1 1 105px;min-height:43px;padding:9px 12px;border-radius:10px;background:#f5f8f7;box-shadow:none;font-size:12px}
+.nav button span{display:none!important}
+.nav button.active{background:#e6f2ee;border:1px solid #c9e1d8;box-shadow:none;color:#075e56}
+.btn,.btn:hover{box-shadow:none}
+.btn{border-radius:11px}
+.welcome-panel{border-radius:22px;box-shadow:0 12px 34px rgba(12,47,56,.07)}
+.welcome-copy{background:linear-gradient(145deg,#edf5f2,#e5f0ed)}
+.welcome-emblem{width:66px;height:66px;border-radius:18px}
+.welcome-role{border-radius:14px;box-shadow:none}
+.role-symbol{border-radius:12px;box-shadow:none}
+.stat-card{box-shadow:none;border-radius:13px}
+.item-actions{gap:6px;flex-wrap:wrap}
+.edit-panel{border:1px solid #d8e8e1;border-radius:15px;padding:15px;background:#f8fbf9}
+#universityAdminPortal .staff-avatar,#headPortal .staff-avatar{display:none}
+#universityAdminPortal .dashboard-hero-mark,#headPortal .dashboard-hero-mark{display:none!important}
+@media(max-width:700px){
+ .top{border-radius:0 0 18px 18px}
+ .wrap{padding:12px 10px 28px}
+ .card{padding:14px;border-radius:15px}
+ .nav button{flex:1 1 29%;min-height:42px;font-size:11px}
+ .dashboard-hero{padding:17px;min-height:0}
+ .dashboard-hero h2{font-size:18px!important}
+ .dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .shortcut-card{min-height:78px}
+ .welcome-copy{padding:25px 20px}
+ .welcome-choice{padding:20px 16px}
+}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1331,6 +1371,14 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
           <select id="uniAdminStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select>
         </div>
         <div id="uniAdminStudentsList" class="list"><div class="empty">جارٍ تحميل الطلاب…</div></div>
+        <div id="uniAdminStudentEditPanel" class="edit-panel hidden" style="margin-top:14px">
+          <div class="section-title"><h3>تعديل بيانات طالب</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniAdminStudentEditPanel">إلغاء</button></div>
+          <form id="uniAdminStudentEditForm"><input type="hidden" id="uniAdminEditStudentId">
+            <div class="grid"><div class="field"><label>اسم الطالب</label><input id="uniAdminEditStudentName" maxlength="120" required></div><div class="field"><label>الرقم الجامعي</label><input id="uniAdminEditStudentNumber" readonly></div></div>
+            <div class="grid"><div class="field"><label>التخصص</label><input id="uniAdminEditStudentMajor" maxlength="120" required></div><div class="field"><label>القسم</label><input id="uniAdminEditStudentDepartment" maxlength="120" required></div></div>
+            <button class="btn" type="submit">حفظ بيانات الطالب</button>
+          </form>
+        </div>
       </div>
       <div class="card">
         <div class="section-title"><h2>بيانات الطلاب المقترحة لجامعتك</h2><span class="pill">مراجعة فقط</span></div>
@@ -1361,7 +1409,7 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
 
       <div class="card">
         <div class="section-title"><h2>طلبات رؤساء التخصصات</h2><span class="pill">طلبات جامعتك فقط</span></div>
-        <p class="hint">راجع طلبات التعيين التابعة لجامعتك. موافقتك ترفع توصية فقط، ولا تُفعّل صلاحية رئيس التخصص إلا بعد اعتماد مدير النظام النهائي.</p>
+        <p class="hint">اعتمادك يفعّل رئيس التخصص مباشرة، وإدارة حسابات رؤساء التخصصات تتم من داخل جامعتك.</p>
         <div id="uniAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div>
       </div>
 
@@ -1486,6 +1534,14 @@ body{background:linear-gradient(180deg,#edf5f2 0,#f7faf8 42%,#edf4f1 100%);color
         </div>
         <div id="headStudentsList" class="empty">جارٍ التحميل…</div>
         <div id="headStudentsPagination" class="actions" style="justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px"></div>
+        <div id="headStudentEditPanel" class="edit-panel hidden" style="margin-top:14px">
+          <div class="section-title"><h3>تعديل بيانات طالب من تخصصك</h3><button class="btn light small" type="button" data-action="close-edit" data-target="headStudentEditPanel">إلغاء</button></div>
+          <form id="headStudentEditForm"><input type="hidden" id="headEditStudentId">
+            <div class="grid"><div class="field"><label>اسم الطالب</label><input id="headEditStudentName" maxlength="120" required></div><div class="field"><label>الرقم الجامعي</label><input id="headEditStudentNumber" readonly></div></div>
+            <div class="field"><label>القسم</label><input id="headEditStudentDepartment" maxlength="120" required></div>
+            <button class="btn" type="submit">حفظ بيانات الطالب</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -3070,6 +3126,38 @@ async function reviewUniversityHeadRequest(id, status) {
   }
 }
 
+function openUniversityAdminStudentEdit(id) {
+  if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const s = universityAdminCache.students.find(x => x.id === id &&
+    x.university_id === profile.university_id && !isArchived(x));
+  if (!s) return notify('الطالب غير موجود ضمن سجلات جامعتك النشطة.', 'error');
+  $('uniAdminEditStudentId').value = s.id;
+  $('uniAdminEditStudentName').value = s.full_name || '';
+  $('uniAdminEditStudentNumber').value = s.university_number || '';
+  $('uniAdminEditStudentMajor').value = s.major || '';
+  $('uniAdminEditStudentDepartment').value = s.department || '';
+  $('uniAdminStudentEditPanel').classList.remove('hidden');
+  $('uniAdminStudentEditPanel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function saveUniversityAdminStudentEdit(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const id = $('uniAdminEditStudentId').value;
+  const s = universityAdminCache.students.find(x => x.id === id &&
+    x.university_id === profile.university_id && !isArchived(x));
+  const full_name = $('uniAdminEditStudentName').value.trim().slice(0,120);
+  const major = $('uniAdminEditStudentMajor').value.trim().slice(0,120);
+  const department = $('uniAdminEditStudentDepartment').value.trim().slice(0,120);
+  if (!s || !full_name || !major || !department) return notify('أكمل بيانات الطالب.', 'error');
+  try {
+    await updateDoc(doc(db,'students',id), {full_name,major,department,updated_at:serverTimestamp()});
+    await writeAuditLog('university_update_student','students',id,full_name,'تعديل بيانات طالب',profile.university_id);
+    $('uniAdminStudentEditPanel').classList.add('hidden');
+    notify('تم تحديث بيانات الطالب.', 'good');
+    await loadUniversityAdminData();
+  } catch(error) { notify('تعذر تحديث الطالب: '+friendlyError(error),'error'); }
+}
+
 function renderUniversityAdminStudents() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const target = $('uniAdminStudentsList');
@@ -3085,7 +3173,7 @@ function renderUniversityAdminStudents() {
   });
   target.innerHTML = rows.length ? rows.map(s => {
     const archived = isArchived(s);
-    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : 'نشط'}</small></div><div class="item-actions"><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
+    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : 'نشط'}</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-student" data-id="${esc(s.id)}">تعديل البيانات</button><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
   }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
@@ -8252,6 +8340,40 @@ function updateHeadDashboardStats() {
   $('headStatRate').textContent = avgRate + '%';
 }
 
+function openHeadStudentEdit(id) {
+  if (!roleIsHead() || currentPortal !== 'head') return;
+  const s = studentsCache.find(x => x.id === id &&
+    x.university_id === profile.university_id &&
+    x.specialization_id === profile.specialization_id &&
+    x.major === profile.major && !isArchived(x));
+  if (!s) return notify('لا يمكنك تعديل طالب خارج تخصصك أو طالب مؤرشف.', 'error');
+  $('headEditStudentId').value = s.id;
+  $('headEditStudentName').value = s.full_name || '';
+  $('headEditStudentNumber').value = s.university_number || '';
+  $('headEditStudentDepartment').value = s.department || '';
+  $('headStudentEditPanel').classList.remove('hidden');
+  $('headStudentEditPanel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function saveHeadStudentEdit(e) {
+  e.preventDefault();
+  if (!requireDb() || !roleIsHead() || currentPortal !== 'head') return;
+  const id = $('headEditStudentId').value;
+  const s = studentsCache.find(x => x.id === id &&
+    x.university_id === profile.university_id &&
+    x.specialization_id === profile.specialization_id &&
+    x.major === profile.major && !isArchived(x));
+  const full_name = $('headEditStudentName').value.trim().slice(0,120);
+  const department = $('headEditStudentDepartment').value.trim().slice(0,120);
+  if (!s || !full_name || !department) return notify('بيانات الطالب غير مكتملة أو خارج تخصصك.', 'error');
+  try {
+    await updateDoc(doc(db,'students',id), {full_name,department,updated_at:serverTimestamp()});
+    await writeAuditLog('head_update_student','students',id,full_name,'تعديل بيانات طالب داخل التخصص',profile.university_id);
+    $('headStudentEditPanel').classList.add('hidden');
+    notify('تم تحديث بيانات الطالب.', 'good');
+    await loadStudents();
+  } catch(error) { notify('تعذر تحديث بيانات الطالب: '+friendlyError(error),'error'); }
+}
+
 function renderHeadStudents() {
   if (!roleIsHead()) return;
   const major = String(profile.major || '').trim();
@@ -8259,7 +8381,9 @@ function renderHeadStudents() {
   const deptFilter = $('headStudentDeptFilter')?.value || '';
   const archiveMode = $('headStudentArchiveFilter')?.value || 'active';
   const rows = studentsCache.filter(s => {
-    if (s.major !== major) return false;
+    if (s.university_id !== profile.university_id ||
+        s.specialization_id !== profile.specialization_id ||
+        s.major !== major) return false;
     const archived = isArchived(s);
     if (archiveMode === 'active' && archived) return false;
     if (archiveMode === 'archived' && !archived) return false;
@@ -8281,6 +8405,7 @@ function renderHeadStudents() {
         <div class="item-actions">
           <button class="btn secondary small" data-action="head-student-qr" data-token="${esc(s.qr_token)}" data-name="${esc(s.full_name)}" data-number="${esc(s.university_number)}">عرض QR</button>
           <button class="btn light small" data-action="head-student-history" data-id="${esc(s.id)}">سجل الحضور</button>
+          <button class="btn secondary small" data-action="head-edit-student" data-id="${esc(s.id)}">تعديل</button>
           <button class="btn ${isArchived(s) ? 'secondary' : 'danger'} small" data-action="${isArchived(s) ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${isArchived(s) ? 'استرجاع' : 'أرشفة'}</button>
         </div>
       </div>`).join('')
@@ -8912,15 +9037,29 @@ function printHeadReport() {
 }
 
 async function shareHeadReport() {
-  if (!headReportText) return;
+  if (!headReportText || !$('headReportOutput') || $('headReportOutput').classList.contains('hidden')) {
+    notify('أنشئ التقرير أولاً.', 'error'); return;
+  }
   try {
-    if (navigator.share) await navigator.share({ title: 'تقرير تخصص حضوري', text: headReportText });
-    else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(headReportText);
-      notify('تم نسخ التقرير. يمكنك لصقه وإرساله.', 'good');
-    } else notify('المشاركة غير مدعومة في هذا المتصفح.', 'error');
-  } catch (e) {
-    if (e.name !== 'AbortError') notify('تعذرت مشاركة التقرير: ' + friendlyError(e), 'error');
+    if (typeof html2pdf === 'undefined') throw new Error('مكتبة PDF غير متاحة.');
+    const filename = 'Hodoori-' + String(profile.major || 'report').replace(/[^\\w\\u0600-\\u06FF-]/g, '-') + '.pdf';
+    const blob = await html2pdf().set({
+      margin: 8, filename, image: {type:'jpeg',quality:0.96},
+      html2canvas: {scale:2,useCORS:true,backgroundColor:'#ffffff'},
+      jsPDF: {unit:'mm',format:'a4',orientation:'portrait'}
+    }).from($('headReportOutput')).toPdf().output('blob');
+    const file = new File([blob], filename, {type:'application/pdf'});
+    if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})) {
+      await navigator.share({title:'تقرير حضور تخصص '+profile.major,
+        text:'تقرير PDF للحضور. اختر واتساب ثم أرسل الملف إلى دكتور المادة.',files:[file]});
+    } else {
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename; link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      notify('تم تنزيل ملف PDF. افتح واتساب وأرفقه في محادثة دكتور المادة.', 'good');
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') notify('تعذر تجهيز ملف PDF: '+friendlyError(error), 'error');
   }
 }
 
@@ -9068,6 +9207,8 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
+    else if (a === 'uni-admin-edit-student') openUniversityAdminStudentEdit(b.dataset.id);
+    else if (a === 'head-edit-student') openHeadStudentEdit(b.dataset.id);
 
     // Major Head Portal actions
     else if (a === 'show-head-page') setHeadPage(b.dataset.page);
@@ -9269,6 +9410,8 @@ document.addEventListener('change', e => {
 });
 
 const FORM_SUBMIT_HANDLERS = {
+  uniAdminStudentEditForm: saveUniversityAdminStudentEdit,
+  headStudentEditForm: saveHeadStudentEdit,
   uniAdminCollegeForm: addUniversityAdminCollege,
   uniAdminSpecForm: addUniversityAdminSpecialization,
   loginForm: login,
