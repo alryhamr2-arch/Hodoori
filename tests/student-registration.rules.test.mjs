@@ -545,6 +545,29 @@ test('university manager can approve only pending academic data for their own un
   await assertFails(foreignBatch.commit());
 });
 
+test('head and university manager can edit only name and department inside their own scope', async () => {
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+  const headDb = env.authenticatedContext(headUid, {
+    email: 'head@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(headDb, 'students/assigned_a'), {
+    full_name: 'Edited by Head', department: 'A', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(headDb, 'students/assigned_b'), {
+    full_name: 'Unauthorized Edit', department: 'B', updated_at: serverTimestamp()
+  }));
+
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(managerDb, 'students/assigned_a'), {
+    full_name: 'Edited by University Manager', department: 'A', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(managerDb, 'students/assigned_b'), {
+    full_name: 'Unauthorized Edit', department: 'B', updated_at: serverTimestamp()
+  }));
+});
+
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
   const db = env.authenticatedContext('university_manager_b', {
     email: 'manager-b@example.test', email_verified: true
