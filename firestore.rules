@@ -1343,6 +1343,8 @@ service cloud.firestore {
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
+              'university_update_college',
+              'university_update_specialization',
               'university_approve_head_request',
               'university_reject_head_request',
               'university_review_academic_submission',
