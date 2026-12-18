@@ -128,6 +128,26 @@ test('student can register using only name, university number, specialization an
   await assertSucceeds(batch.commit());
 });
 
+test('student can submit the four registration fields for university review', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/' + uid), {
+      user_id: uid, full_name: 'Student Example',
+      university_number: '2026003', university_name: 'جامعة بحري',
+      major: 'علوم الحاسوب', department: 'تقنية المعلومات',
+      qr_token: 'qr_token_student_2026003', lock_id: 'sl_2026003',
+      is_active: true, is_archived: false, created_by: uid,
+      created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const db = studentDb();
+  await assertSucceeds(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Example',
+    university_number: '2026003', university_name: 'جامعة بحري',
+    major: 'علوم الحاسوب', department: 'تقنية المعلومات',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
 test('student cannot self-register under a university other than Bahri', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
