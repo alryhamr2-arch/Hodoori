@@ -1416,7 +1416,7 @@ body{background:#f4f7f6;color:#19343a}
 <div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
 <div class="field full"><label for="uniResultCsv">ملف النتائج CSV</label><input id="uniResultCsv" type="file" accept=".csv,text/csv"></div>
 </div>
-<div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-supplementary">إزالة نتائج الملاحق لهذه الكلية والدفعة</button></div>
+<div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-supplementary">إزالة نتائج الملاحق لهذه الكلية والدفعة</button></div>
 <div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
 <div class="card">
         <div class="section-title"><h2>طلبات اعتماد بيانات الطلاب</h2><span class="pill">مراجعة واعتماد داخل الجامعة</span></div>
@@ -3315,6 +3315,11 @@ function renderUniversityAdminStudents() {
 }
 
 
+function downloadUniversityResultsTemplate(){
+ const csv='student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status\\n2023-00000000,اسم الطالب,المحاسبة والتمويل,Financial Accounting,المحاسبة المالية,B,3,3.00,Pass';
+ const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hodoori-results-template.csv';a.click();URL.revokeObjectURL(url);
+}
 function renderUniversityAdminResultControls(){
  const el=$('uniResultCollege'); if(!el)return; const old=el.value;
  const rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
@@ -9906,7 +9911,7 @@ document.addEventListener('click', async e => {
     else if (a === 'toggle-block-device') await toggleBlockUserDevice(b.dataset.id);
 
     // University Admin Portal actions
-    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();\n    else if (a === 'uni-admin-import-results') await importUniversityResults();\n    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
+    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();\n    else if (a === 'uni-admin-import-results') await importUniversityResults();\n    else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();\n    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
