@@ -4933,7 +4933,7 @@ const RESULT_COURSE_NAMES_AR = {
 };
 function resultArabicStatus(value) {
   const key = String(value || '').trim().toLowerCase();
-  const map = {pass:'ناجح',promoted:'مرفّع',pending:'قيد الانتظار',supplementary:'ملاحق',resit:'إعادة امتحان',repeat:'إعادة',repeated:'إعادة',redo:'إعادة مقرر',failed:'راسب',incomplete:'غير مكتمل',warning:'إنذار'};
+  const map = {pass:'ناجح',pas:'ناجح',promoted:'مرفّع',prm:'مرفّع',pending:'قيد الانتظار',supplementary:'ملاحق',sup1f:'ملاحق في مقرر واحد',sup2f:'ملاحق في مقررين',sup3f:'ملاحق في ثلاثة مقررات', 'sup2f+1sub':'ملاحق في مقررين ومقرر بديل', '3sub':'ثلاثة مقررات بديلة',resit:'إعادة امتحان',repeat:'إعادة',rpt:'إعادة',repeated:'إعادة',redo:'إعادة مقرر',rrg:'إعادة تسجيل',failed:'راسب',incomplete:'غير مكتمل',warning:'إنذار',sus:'موقوف'};
   return map[key] || (value ? String(value) : 'غير محدد');
 }
 async function loadStudentOwnResult(student) {
@@ -4967,7 +4967,7 @@ async function loadStudentOwnResult(student) {
     const rows=courses.map((course,index)=>{
       const en=String(course.name_en||course.name||course.subject_en||'—');
       const ar=String(course.name_ar||course.subject_ar||RESULT_COURSE_NAMES_AR[en]||'سيُضاف الاسم العربي بعد المراجعة');
-      return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(course.grade||'—')+'</td><td>'+esc(course.credit_hours??course.hours??'—')+'</td></tr>';
+      const grade=String(course.grade||'—'),gradeAr=({'A':'ممتاز','B+':'جيد جداً مرتفع','B':'جيد جداً','C+':'جيد مرتفع','C':'جيد','D':'مقبول','F':'راسب','Sub':'بديل','Sus':'موقوف'})[grade]||''; return '<tr><td>'+(index+1)+'</td><td><b>'+esc(ar)+'</b><small style="display:block;direction:ltr;text-align:right;color:#718078">'+esc(en)+'</small></td><td>'+esc(grade)+(gradeAr?' · '+gradeAr:'')+'</td><td>'+esc(course.credit_hours??course.hours??'—')+'</td></tr>';
     }).join('');
     return '<div class="notice good"><b>'+entry.title+'</b> · '+esc(resultArabicStatus(result.academic_status))+'</div>'+
       '<div class="grid"><div class="stat"><b>'+esc(result.gpa||'—')+'</b><small>المعدل التراكمي GPA</small></div><div class="stat"><b>'+esc(record.batch||student.batch||'—')+'</b><small>الدفعة</small></div></div>'+
