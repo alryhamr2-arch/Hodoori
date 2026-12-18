@@ -6907,11 +6907,11 @@ function renderAcademicSubmissions() {
   el.innerHTML = [...groups.values()].map(rows => {
     const name = rows[0].university_name || 'جامعة غير محددة';
     const pending = rows.filter(s => s.status === 'pending').length;
-    const colleges = new Set(rows.map(s => s.college_name).filter(Boolean)).size;
+    const departmentsCount = new Set(rows.map(s => s.department).filter(Boolean)).size;
     const majors = new Set(rows.map(s => s.major).filter(Boolean)).size;
     return '<div class="card" style="margin:10px 0"><div class="section-title"><div><h3>' + esc(name) +
-      '</h3><small>' + rows.length + ' طالب · ' + colleges + ' كلية مقترحة · ' + majors +
-      ' تخصص مقترح</small></div><span class="pill ' + (pending ? 'warn' : 'neutral') + '">' +
+      '</h3><small>' + rows.length + ' طالب · ' + departmentsCount + ' قسم · ' + majors +
+      ' تخصص</small></div><span class="pill ' + (pending ? 'warn' : 'neutral') + '">' +
       pending + ' بانتظار المراجعة</span></div>' + renderAcademicSubmissionRows(rows, true) + '</div>';
   }).join('');
 }
