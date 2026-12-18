@@ -139,6 +139,26 @@ service cloud.firestore {
       return isUniversityAdmin() && universityId == myProfile().university_id;
     }
 
+    // Evaluate the tenant role once per student update to keep Firestore rule
+    // expression counts bounded while preserving strict university/major scope.
+    function canManageStudentUpdate(existingStudent, incomingStudent) {
+      let manager = isUniversityAdmin();
+      let head = !manager && isHead();
+      return (
+        manager &&
+        existingStudent.university_id == myProfile().university_id &&
+        incomingStudent.university_id == existingStudent.university_id
+      ) || (
+        head &&
+        existingStudent.university_id == myProfile().university_id &&
+        existingStudent.specialization_id == myProfile().specialization_id &&
+        existingStudent.major == myProfile().major &&
+        incomingStudent.university_id == existingStudent.university_id &&
+        incomingStudent.specialization_id == existingStudent.specialization_id &&
+        incomingStudent.major == existingStudent.major
+      );
+    }
+
     function universityTenantMatches(data) {
       return isUniversityAdmin() &&
         data.university_id is string &&
@@ -881,18 +901,7 @@ service cloud.firestore {
                   )
         ) ||
         (
-          (
-            (isUniversityAdmin() &&
-              existing().university_id == myProfile().university_id &&
-              incoming().university_id == existing().university_id) ||
-            (isHead() &&
-              existing().university_id == myProfile().university_id &&
-              existing().specialization_id == myProfile().specialization_id &&
-              existing().major == myProfile().major &&
-              incoming().university_id == existing().university_id &&
-              incoming().specialization_id == existing().specialization_id &&
-              incoming().major == existing().major)
-          ) &&
+          canManageStudentUpdate(existing(), incoming()) &&
           incoming().updated_at == request.time &&
           (
             (
