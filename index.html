@@ -1408,6 +1408,18 @@ body{background:#f4f7f6;color:#19343a}
       </div>
 
       <div class="card">
+        <div class="section-title"><h2>المقررات والجداول</h2><span class="pill">جامعتك فقط</span></div>
+        <form id="uniAdminLectureForm" class="form-grid">
+          <div class="field"><label for="uniAdminLectureTitle">اسم المحاضرة / المقرر</label><input id="uniAdminLectureTitle" maxlength="160" required placeholder="اكتب اسم المقرر أو المحاضرة"></div>
+          <div class="field"><label for="uniAdminLectureDate">التاريخ</label><input id="uniAdminLectureDate" type="date" required></div>
+          <div class="field"><label for="uniAdminLectureSpecialization">التخصص</label><select id="uniAdminLectureSpecialization" required><option value="">اختر التخصص</option></select></div>
+          <div class="field"><label for="uniAdminLectureDepartment">القسم (اختياري)</label><input id="uniAdminLectureDepartment" maxlength="120" placeholder="الكل أو اسم القسم"></div>
+          <button class="btn" type="submit">إضافة مقرر / محاضرة</button>
+        </form>
+        <div id="uniAdminLectureList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل المقررات والجداول...</div></div>
+      </div>
+
+      <div class="card">
         <div class="section-title"><h2>طلبات رؤساء التخصصات</h2><span class="pill">طلبات جامعتك فقط</span></div>
         <p class="hint">اعتمادك يفعّل رئيس التخصص مباشرة، وإدارة حسابات رؤساء التخصصات تتم من داخل جامعتك.</p>
         <div id="uniAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div>
@@ -2957,11 +2969,12 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs, studentDocs, studentCount, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
+    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
       namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
       namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
       namedRead('students count', () => getActiveCount('students', [universityConstraint])),
+      namedRead('lectures', () => getAllDocsPaged('lectures', [universityConstraint])),
       namedRead('lectures count', () => getActiveCount('lectures', [universityConstraint])),
       namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
       namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
@@ -2976,6 +2989,7 @@ async function loadUniversityAdminData() {
       colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
       specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
       students: studentDocs.map(d => ({ id: d.id, ...d.data() })),
+      lectures: lectureDocs.map(d => ({ id: d.id, ...d.data() })),
       studentCount,
       lectureCount,
       attendanceCount,
@@ -2991,6 +3005,7 @@ async function loadUniversityAdminData() {
     $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
     $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
     renderUniversityAdminCatalogs();
+    renderUniversityAdminLectures();
     renderUniversityAdminStudents();
     renderUniversityAdminAcademicSubmissions();
     $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
@@ -3003,7 +3018,7 @@ async function loadUniversityAdminData() {
   }
 }
 
-let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], studentCount: 0, lectureCount: 0, attendanceCount: 0, profiles: [], headRequests: [], academicSubmissions: [] };
+let universityAdminCache = { university: null, colleges: [], specializations: [], students: [], lectures: [], studentCount: 0, lectureCount: 0, attendanceCount: 0, profiles: [], headRequests: [], academicSubmissions: [] };
 
 function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
