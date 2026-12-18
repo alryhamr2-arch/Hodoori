@@ -245,17 +245,22 @@ service cloud.firestore {
         specialization.data.is_archived == false;
     }
 
-    function canUniversityManagerDeactivateHeadProfile(existingProfile, incomingProfile) {
+    function canUniversityManagerDeactivateHeadProfile(uid, existingProfile, incomingProfile) {
+      let slotPath = /databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender);
       return isUniversityAdmin() &&
         existingProfile.role == 'head' &&
         existingProfile.university_id == myProfile().university_id &&
-        existingProfile.is_active == true &&
+        isEnabled(existingProfile) &&
+        isNotArchived(existingProfile) &&
         incomingProfile.role == 'head' &&
         incomingProfile.university_id == existingProfile.university_id &&
         incomingProfile.specialization_id == existingProfile.specialization_id &&
         incomingProfile.gender == existingProfile.gender &&
         incomingProfile.is_active == false &&
         incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
+        existsAfter(slotPath) &&
+        getAfter(slotPath).data.uid == uid &&
+        getAfter(slotPath).data.is_active == false &&
         !isProtectedAdminData(existingProfile);
     }
 
@@ -805,7 +810,7 @@ service cloud.firestore {
           ) ||
           (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
           (
-            canUniversityManagerDeactivateHeadProfile(existing(), incoming()) &&
+            canUniversityManagerDeactivateHeadProfile(uid, existing(), incoming()) &&
             incoming().updated_at == request.time
           )
         );
