@@ -3351,7 +3351,13 @@ async function importUniversityResults(){
  if(!college||!batch||!year||!file)return notify('اختر الكلية والدفعة والعام الأكاديمي وحدد ملف CSV.','error');
  try{
   status.textContent='جارٍ قراءة الملف ومطابقة الطلاب…';
-  const rows=parseResultsCsv(await file.text()),groups=new Map(),unmatched=[];
+  const rows=parseResultsCsv(await file.text()),groups=new Map(),unmatched=[],sourceIdentity=new Map();
+  for(const row of rows){
+   const key=resultNumberKey(row.student_number);
+   const identity=String(row.student_name||'').trim().toLowerCase()+'|'+String(row.specialization||'').trim().toLowerCase();
+   if(sourceIdentity.has(key)&&sourceIdentity.get(key)!==identity)throw new Error('الملف يحتوي على رقم جامعي مكرر باسمين أو تخصصين مختلفين: '+row.student_number+'. أوقفنا الاستيراد لحماية النتائج؛ راجع الملف أولاً.');
+   sourceIdentity.set(key,identity);
+  }
   for(const row of rows){
    const num=resultNumberKey(row.student_number);
    const found=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&(batch==='all'||String(s.batch||s.cohort||'').match(/20\d{2}/)?.[0]===batch)&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
