@@ -1375,7 +1375,7 @@ body{background:#f4f7f6;color:#19343a}
           <div class="section-title"><h3>تعديل بيانات طالب</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniAdminStudentEditPanel">إلغاء</button></div>
           <form id="uniAdminStudentEditForm"><input type="hidden" id="uniAdminEditStudentId">
             <div class="grid"><div class="field"><label>اسم الطالب</label><input id="uniAdminEditStudentName" maxlength="120" required></div><div class="field"><label>الرقم الجامعي</label><input id="uniAdminEditStudentNumber" readonly></div></div>
-            <div class="grid"><div class="field"><label>التخصص</label><input id="uniAdminEditStudentMajor" maxlength="120" required></div><div class="field"><label>القسم</label><input id="uniAdminEditStudentDepartment" maxlength="120" required></div></div>
+            <div class="field"><label>القسم</label><input id="uniAdminEditStudentDepartment" maxlength="120" required></div>
             <button class="btn" type="submit">حفظ بيانات الطالب</button>
           </form>
         </div>
@@ -3134,7 +3134,6 @@ function openUniversityAdminStudentEdit(id) {
   $('uniAdminEditStudentId').value = s.id;
   $('uniAdminEditStudentName').value = s.full_name || '';
   $('uniAdminEditStudentNumber').value = s.university_number || '';
-  $('uniAdminEditStudentMajor').value = s.major || '';
   $('uniAdminEditStudentDepartment').value = s.department || '';
   $('uniAdminStudentEditPanel').classList.remove('hidden');
   $('uniAdminStudentEditPanel').scrollIntoView({behavior:'smooth',block:'center'});
@@ -3146,11 +3145,10 @@ async function saveUniversityAdminStudentEdit(e) {
   const s = universityAdminCache.students.find(x => x.id === id &&
     x.university_id === profile.university_id && !isArchived(x));
   const full_name = $('uniAdminEditStudentName').value.trim().slice(0,120);
-  const major = $('uniAdminEditStudentMajor').value.trim().slice(0,120);
   const department = $('uniAdminEditStudentDepartment').value.trim().slice(0,120);
-  if (!s || !full_name || !major || !department) return notify('أكمل بيانات الطالب.', 'error');
+  if (!s || !full_name || !department) return notify('أكمل بيانات الطالب.', 'error');
   try {
-    await updateDoc(doc(db,'students',id), {full_name,major,department,updated_at:serverTimestamp()});
+    await updateDoc(doc(db,'students',id), {full_name,department,updated_at:serverTimestamp()});
     await writeAuditLog('university_update_student','students',id,full_name,'تعديل بيانات طالب',profile.university_id);
     $('uniAdminStudentEditPanel').classList.add('hidden');
     notify('تم تحديث بيانات الطالب.', 'good');
@@ -7749,7 +7747,10 @@ async function recordAttendance(token, lectureId) {
   lastScanned = token;
   setTimeout(() => { lastScanned = ''; }, 1800);
 
-  const lecture = lectures.find(l => l.id === lectureId);
+  const lecture = lectures.find(l => l.id === lectureId && (!roleIsHead() ||
+    (l.university_id === profile.university_id &&
+     l.specialization_id === profile.specialization_id &&
+     l.major === profile.major)));
   if (!lecture || isArchived(lecture) || lecture.is_active === false) {
     localNotice('المحاضرة المحددة غير موجودة أو غير مفعلة.', 'error');
     return;
@@ -8933,7 +8934,10 @@ async function generateHeadReport() {
     notify('اختر المحاضرة أولاً.', 'error');
     return;
   }
-  const lecture = lectures.find(l => l.id === lectureId && l.major === profile.major);
+  const lecture = lectures.find(l => l.id === lectureId &&
+    l.university_id === profile.university_id &&
+    l.specialization_id === profile.specialization_id &&
+    l.major === profile.major);
   if (!lecture) {
     notify('المحاضرة غير تابعة لتخصصك.', 'error');
     return;
