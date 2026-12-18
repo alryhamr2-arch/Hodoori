@@ -457,6 +457,7 @@ service cloud.firestore {
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() >= 1 && data.college_name.size() <= 140)) &&
         (!('batch' in data) || (data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
