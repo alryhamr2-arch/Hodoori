@@ -3304,7 +3304,20 @@ async function manageUniversityAdminCatalog(kind, id, operation) {
     } else {
       return;
     }
-    await updateDoc(doc(db, collectionName, id), patch);
+    if (isCollege && operation === 'edit' && patch.name) {
+      const relatedSpecs = universityAdminCache.specializations.filter(sp =>
+        sp.college_id === id && sp.university_id === profile.university_id);
+      if (relatedSpecs.length > 450) throw new Error('عدد التخصصات المرتبطة كبير جداً للتحديث دفعة واحدة؛ راجع الدعم.');
+      const batch = writeBatch(db);
+      batch.update(doc(db, collectionName, id), patch);
+      relatedSpecs.forEach(sp => batch.update(doc(db, 'specializations', sp.id), {
+        college_name: patch.name, updated_at: serverTimestamp()
+      }));
+      await batch.commit();
+      details += ' مع مزامنة اسم الكلية في التخصصات التابعة';
+    } else {
+      await updateDoc(doc(db, collectionName, id), patch);
+    }
     await writeAuditLog(
       isCollege ? 'university_update_college' : 'university_update_specialization',
       collectionName, id, patch.name || row.name, details, profile.university_id
