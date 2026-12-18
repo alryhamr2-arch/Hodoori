@@ -7789,6 +7789,10 @@ async function recordAttendance(token, lectureId) {
       localNotice('ملف هذا الطالب مؤرشف حالياً ولا يمكن تسجيل حضوره.', 'error');
       return;
     }
+    if (!isActiveRecord(student) || student.is_active === false) {
+      localNotice('ملف هذا الطالب غير نشط ولا يمكن تسجيل حضوره.', 'error');
+      return;
+    }
     if (student.major !== lecture.major) {
       localNotice(`الطالب (${student.full_name}) مسجل في تخصص ${student.major} وليس في تخصص المحاضرة (${lecture.major}).`, 'error');
       return;
