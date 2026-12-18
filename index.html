@@ -3074,7 +3074,8 @@ async function loadUniversityAdminData() {
     $('uniAdminStatHeads').textContent = String(universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p)).length);
     $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
     $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
-    renderUniversityAdminCatalogs();\n    renderUniversityAdminResultControls();
+    renderUniversityAdminCatalogs();
+    renderUniversityAdminResultControls();
     renderUniversityAdminLectures();
     renderUniversityAdminStudents();
     renderUniversityAdminAcademicSubmissions();
@@ -3316,8 +3317,8 @@ function renderUniversityAdminStudents() {
 
 
 function downloadUniversityResultsTemplate(){
- const csv='student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status\\n2023-00000000,اسم الطالب,المحاسبة والتمويل,Financial Accounting,المحاسبة المالية,B,3,3.00,Pass';
- const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+ const csv='student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status\n2023-00000000,اسم الطالب,المحاسبة والتمويل,Financial Accounting,المحاسبة المالية,B,3,3.00,Pass';
+ const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hodoori-results-template.csv';a.click();URL.revokeObjectURL(url);
 }
 function renderUniversityAdminResultControls(){
@@ -3327,14 +3328,14 @@ function renderUniversityAdminResultControls(){
  if(rows.some(c=>c.id===old))el.value=old;
 }
 function parseResultsCsv(source){
- const lines=String(source||'').replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(x=>x.trim());
+ const lines=String(source||'') .replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  if(lines.length<2)throw new Error('ملف CSV فارغ.');
  const parse=line=>{let out=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'){if(q&&line[i+1]==='"'){v+='"';i++;}else q=!q;}else if(c===','&&!q){out.push(v.trim());v='';}else v+=c;}out.push(v.trim());return out;};
- const heads=parse(lines[0]).map(x=>x.toLowerCase().replace(/^\\ufeff/,''));
+ const heads=parse(lines[0]).map(x=>x.toLowerCase().replace(/^\ufeff/,''));
  for(const h of ['student_number','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
  return lines.slice(1).map(line=>{let c=parse(line),r={};heads.forEach((h,i)=>r[h]=c[i]||'');return r;}).filter(r=>r.student_number&&r.course_en);
 }
-function resultNumberKey(v){return String(v||'').replace(/[\\s\\-_/]/g,'').toLowerCase();}
+function resultNumberKey(v){return String(v||'').replace(/[\s\-_/]/g,'').toLowerCase();}
 async function importUniversityResults(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const status=$('uniAdminResultsStatus'),preview=$('uniAdminResultsPreview');
@@ -3382,7 +3383,8 @@ async function clearUniversitySupplementaryResults(){
  $('uniAdminResultsStatus').textContent='تمت إزالة نتائج الملاحق السابقة فقط. لم تتغير النتائج النهائية.';$('uniAdminResultsStatus').className='notice good';
  }catch(e){notify('تعذر إزالة الملاحق: '+friendlyError(e),'error');}
 }
-\nfunction renderUniversityAdminCatalogs() {
+
+function renderUniversityAdminCatalogs() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const collegesEl = $('uniAdminCollegeList');
   const specsEl = $('uniAdminSpecList');
@@ -9911,7 +9913,10 @@ document.addEventListener('click', async e => {
     else if (a === 'toggle-block-device') await toggleBlockUserDevice(b.dataset.id);
 
     // University Admin Portal actions
-    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();\n    else if (a === 'uni-admin-import-results') await importUniversityResults();\n    else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();\n    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
+    else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
+    else if (a === 'uni-admin-import-results') await importUniversityResults();
+    else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();
+    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
