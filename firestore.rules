@@ -1052,7 +1052,17 @@ service cloud.firestore {
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time && (
           isAdmin() ||
-          (headTenantMatches(incoming()) && isNotArchived(incoming()))
+          (headTenantMatches(incoming()) && isNotArchived(incoming())) ||
+          (
+            isUniversityAdmin() &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().specialization_id is string &&
+            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+          )
         );
       allow update: if isValidId(lectureId) &&
         isVerifiedUser() &&
@@ -1066,7 +1076,19 @@ service cloud.firestore {
           'updated_at', 'archived_at', 'archived_by'
         ]) && (
           isAdmin() ||
-          (headTenantMatches(existing()) && headTenantMatches(incoming()))
+          (headTenantMatches(existing()) && headTenantMatches(incoming())) ||
+          (
+            isUniversityAdmin() &&
+            existing().university_id == myProfile().university_id &&
+            incoming().university_id == existing().university_id &&
+            incoming().specialization_id == existing().specialization_id &&
+            incoming().major == existing().major &&
+            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+          )
         );
       allow delete: if false;
     }
@@ -1364,12 +1386,14 @@ service cloud.firestore {
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments'] &&
+            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures'] &&
             incoming().action in [
               'university_create_college',
               'university_create_specialization',
               'university_update_college',
               'university_update_specialization',
+              'university_create_lecture',
+              'university_update_lecture',
               'university_approve_head_request',
               'university_reject_head_request',
               'university_review_academic_submission',
