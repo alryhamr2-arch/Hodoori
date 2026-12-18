@@ -123,8 +123,6 @@ service cloud.firestore {
 
     function isUniversityAdmin() {
       let profile = myProfile();
-      let universityPath = /databases/$(database)/documents/universities/$(profile.university_id);
-      let university = get(universityPath);
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
@@ -133,10 +131,10 @@ service cloud.firestore {
         isNotArchived(profile) &&
         profile.university_id is string &&
         profile.university_id.size() >= 1 &&
-        exists(universityPath) &&
-        isBahriUniversity(university.data) &&
-        university.data.is_active == true &&
-        university.data.is_archived == false;
+        exists(/databases/$(database)/documents/universities/$(profile.university_id)) &&
+        isBahriUniversity(get(/databases/$(database)/documents/universities/$(profile.university_id)).data) &&
+        get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_archived == false;
     }
 
     function managesUniversity(universityId) {
