@@ -9144,7 +9144,11 @@ async function shareHeadReport() {
     notify('أنشئ التقرير أولاً.', 'error'); return;
   }
   try {
-    if (typeof html2pdf === 'undefined') throw new Error('مكتبة PDF غير متاحة.');
+    if (typeof html2pdf === 'undefined') {
+      notify('مكتبة PDF غير متاحة حالياً. اختر الطباعة ثم حفظ كملف PDF، وبعدها أرفقه في واتساب.', 'warn');
+      printHeadReport();
+      return;
+    }
     const filename = 'Hodoori-' + String(profile.major || 'report').replace(/[^\\w\\u0600-\\u06FF-]/g, '-') + '.pdf';
     const blob = await html2pdf().set({
       margin: 8, filename, image: {type:'jpeg',quality:0.96},
