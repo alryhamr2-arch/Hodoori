@@ -4996,7 +4996,7 @@ async function loadExams(student = studentRecord) {
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
     } else if (student?.university_name && student?.college_name) {
       const [collegeDocs, universityDocs] = await Promise.all([
-        getDocs(query(collection(db, 'exams'), where('university_name', '==', student.university_name), where('college_name', '==', student.college_name), orderBy('exam_date', 'asc'), limit(50))),
+        getDocs(query(collection(db, 'exams'), where('audience', '==', 'college'), where('university_name', '==', student.university_name), where('college_name', '==', student.college_name), orderBy('exam_date', 'asc'), limit(50))),
         student.university_id ? getDocs(query(collection(db, 'exams'), where('audience', '==', 'university'), where('university_id', '==', student.university_id), where('is_start_countdown', '==', true), limit(5))) : Promise.resolve({ docs: [] })
       ]);
       const combined = new Map(); [...collegeDocs.docs, ...universityDocs.docs].forEach(d => combined.set(d.id, { id: d.id, ...d.data() }));
