@@ -7115,7 +7115,7 @@ async function reviewAcademicSubmission(id, status) {
 
 async function verifyStudentGenderInAdmin(studentId, gender) {
   if (!requireDb() || !roleIsAdmin() || !['male', 'female'].includes(gender)) return;
-  const row = academicSubmissions.find(s => s.id === studentId);
+  const row = academicSubmissions.find(item => item.id === studentId);
   if (!row || row.status !== 'reviewed') {
     notify('راجع البيانات الأكاديمية للطالب أولاً.', 'warn');
     return;
@@ -7123,9 +7123,28 @@ async function verifyStudentGenderInAdmin(studentId, gender) {
   const confirmed = confirm('أكد أنك طابقت نوع الطالب مع مستند جامعي رسمي قبل التوثيق. هل تريد المتابعة؟');
   if (!confirmed) return;
   try {
-    if (!functions) throw new Error('خدمة التوثيق غير مهيأة.');
-    const call = httpsCallable(functions, 'verifyStudentGender');
-    await call({ studentId, gender });
+    const studentRef = doc(db, 'students', row.student_id || studentId);
+    const studentSnap = await getDoc(studentRef);
+    if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
+        studentSnap.data().university_number !== row.university_number) {
+      throw new Error('سجل الطالب لا يطابق طلب التوثيق.');
+    }
+    const batch = writeBatch(db);
+    batch.update(studentRef, {
+      gender, gender_verified: true,
+      gender_verified_by: auth.currentUser.uid,
+      gender_verified_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+    batch.update(doc(db, 'academic_submissions', studentId), {
+      gender, gender_verified: true,
+      gender_verified_by: auth.currentUser.uid,
+      gender_verified_at: serverTimestamp(),
+      updated_at: serverTimestamp()
+    });
+    await batch.commit();
+    await writeAuditLog('verify_student_gender', 'students', studentRef.id,
+      row.full_name, 'توثيق نوع الطالب بعد مطابقة مستند جامعي رسمي', studentSnap.data().university_id || '');
     await loadAcademicSubmissions();
     notify('تم توثيق نوع الطالب بواسطة مدير النظام.', 'good');
   } catch (error) {
