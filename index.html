@@ -3322,10 +3322,17 @@ function downloadUniversityResultsTemplate(){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hodoori-results-template.csv';a.click();URL.revokeObjectURL(url);
 }
 function renderUniversityAdminResultControls(){
- const el=$('uniResultCollege'); if(!el)return; const old=el.value;
+ const el=$('uniResultCollege'),batchEl=$('uniResultBatch'); if(!el)return;
+ const old=el.value,oldBatch=batchEl?.value;
  const rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
  el.innerHTML='<option value="">اختر الكلية</option>'+rows.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(rows.some(c=>c.id===old))el.value=old;
+ if(batchEl){
+  const batches=[...new Set(universityAdminCache.students.map(s=>String(s.batch||s.cohort||'').match(/20\\d{2}/)?.[0]||'').filter(Boolean))].sort();
+  const available=batches.length?batches:['2023','2024'];
+  batchEl.innerHTML=available.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+  if(available.includes(oldBatch))batchEl.value=oldBatch;
+ }
 }
 function parseResultsCsv(source){
  const lines=String(source||'') .replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
@@ -3341,13 +3348,13 @@ async function importUniversityResults(){
  const status=$('uniAdminResultsStatus'),preview=$('uniAdminResultsPreview');
  const college=universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value);
  const batch=$('uniResultBatch')?.value,year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
- if(!college||!['2023','2024'].includes(batch)||!year||!file)return notify('اختر الكلية والدفعة والعام الأكاديمي وحدد ملف CSV.','error');
+ if(!college||!batch||!year||!file)return notify('اختر الكلية والدفعة والعام الأكاديمي وحدد ملف CSV.','error');
  try{
   status.textContent='جارٍ قراءة الملف ومطابقة الطلاب…';
   const rows=parseResultsCsv(await file.text()),groups=new Map(),unmatched=[];
   for(const row of rows){
    const num=resultNumberKey(row.student_number);
-   const found=universityAdminCache.students.filter(s=>resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&String(s.batch||s.cohort||'')===batch&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
+   const found=universityAdminCache.students.filter(s=>resultNumberKey(s.university_number)===num&&academicNamesEquivalent(s.college_name||'',college.name)&&String(s.batch||s.cohort||'').match(/20\\d{2}/)?.[0]===batch&&academicNamesEquivalent(s.major||s.specialization_name||'',row.specialization||''));
    if(found.length!==1||!found[0].user_id){unmatched.push(row.student_number);continue;}
    const s=found[0];if(!groups.has(s.user_id))groups.set(s.user_id,{student:s,subjects:[],gpa:'',academic_status:''});
    const g=groups.get(s.user_id);g.subjects.push({name_en:row.course_en,name_ar:row.course_ar||'',grade:row.grade,credit_hours:row.credit_hours||''});
