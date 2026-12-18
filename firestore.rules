@@ -1500,7 +1500,18 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
         existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
-        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid;
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.full_name == incoming().full_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_number == incoming().university_number &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name == incoming().university_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == incoming().major &&
+        (
+          ('department' in incoming() &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.department == incoming().department) ||
+          (('college_name' in incoming()) && ('batch' in incoming()) &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name == incoming().college_name &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch == incoming().batch)
+        );
       allow update: if isValidId(submissionId) && (
         canAdminVerifySubmissionGender(existing(), incoming()) ||
         (
