@@ -98,7 +98,7 @@ function studentDb() {
   }).firestore();
 }
 
-test('student can register at Bahri University with typed college, specialization and batch without pre-created catalog entries', async () => {
+test('student can register using only name, university number, specialization and department', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
   const student = {
@@ -106,9 +106,8 @@ test('student can register at Bahri University with typed college, specializatio
     full_name: 'Student Example',
     university_number: '2026001',
     university_name: 'جامعة بحري',
-    college_name: 'كلية الحاسوب',
     major: 'علوم الحاسوب',
-    batch: '2026',
+    department: 'تقنية المعلومات',
     qr_token: 'qr_token_student_2026',
     lock_id: 'sl_2026001',
     is_active: true,
