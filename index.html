@@ -1895,6 +1895,11 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         </div>
         <div class="actions"><button class="btn secondary" type="button" data-action="refresh-college-portal">تحديث بيانات الكلية</button></div>
       </div>
+      <div class="card">
+        <div class="section-title"><h2>طلبات رئاسة التخصص</h2><span class="pill">اعتماد مدير الكلية</span></div>
+        <p class="hint">راجع طلبات الطلاب في تخصصات كليتك فقط. عند الاعتماد تُفعّل صلاحيات رئيس التخصص مباشرة.</p>
+        <div id="collegeAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل طلبات الرئاسة…</div></div>
+      </div>
       <div class="grid-3">
         <div class="card stat-card"><strong id="collegeAdminStudentCount">—</strong><span>الطلاب</span></div>
         <div class="card stat-card"><strong id="collegeAdminLectureCount">—</strong><span>المحاضرات</span></div>
@@ -3510,6 +3515,8 @@ function applyCollegeAdminPortal() {
   loadCollegeAdminPortalData();
 }
 
+let collegeHeadRequests = [];
+
 async function loadCollegeAdminPortalData() {
   if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
   const collegeId = String(profile.college_id);
@@ -3517,12 +3524,13 @@ async function loadCollegeAdminPortalData() {
     const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
     const specializationIds = specializationDocs.map(d => d.id);
     specializations = specializationDocs.map(d => ({id:d.id,...d.data()}));
-    const [studentDocs, lectureDocs, attendanceDocs, resultDocs, examDocs] = await Promise.all([
+    const [studentDocs, lectureDocs, attendanceDocs, resultDocs, examDocs, headRequestDocs] = await Promise.all([
       getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
       specializationIds.length ? getAllDocsPaged('lectures', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       specializationIds.length ? getAllDocsPaged('attendance', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
-      getAllDocsPaged('exams', [where('audience','==','college'), where('university_id','==',profile.university_id), where('college_id','==',collegeId)])
+      getAllDocsPaged('exams', [where('audience','==','college'), where('university_id','==',profile.university_id), where('college_id','==',collegeId)]),
+      getAllDocsPaged('head_requests', [where('university_id','==',profile.university_id), where('college_id','==',collegeId)])
     ]);
     const allStudents = studentDocs.map(d => ({id:d.id,...d.data()}));
     const activeStudents = allStudents.filter(isActiveRecord);
@@ -3533,6 +3541,8 @@ async function loadCollegeAdminPortalData() {
       studentMode === 'all' ? true : isActiveRecord(x)
     );
     lectures = lectureDocs.map(d => ({id:d.id,...d.data()}));
+    collegeHeadRequests = headRequestDocs.map(d => ({id:d.id,...d.data()}));
+    renderCollegeHeadRequests();
     $('collegeAdminStudentCount').textContent = String(activeStudents.length);
     $('collegeAdminLectureCount').textContent = String(lectureDocs.length);
     $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
@@ -3555,6 +3565,54 @@ async function loadCollegeAdminPortalData() {
   } catch(error) {
     console.error('College admin scoped load failed:',error);
     ['collegeAdminStudents','collegeAdminLectures','collegeAdminAttendance','collegeAdminResults'].forEach(id => { if($(id)) $(id).textContent='تعذر تحميل بيانات الكلية: '+friendlyError(error); });
+  }
+}
+
+function renderCollegeHeadRequests() {
+  const target = $('collegeAdminHeadRequests');
+  if (!target) return;
+  const pending = collegeHeadRequests.filter(r => r.status === 'pending' && !isArchived(r));
+  target.innerHTML = pending.length ? pending.map(r => {
+    const spec = specializations.find(s => s.id === r.specialization_id &&
+      s.university_id === profile.university_id && s.college_id === profile.college_id &&
+      isActiveRecord(s) && academicNamesEquivalent(s.name, r.major));
+    const gender = r.gender === 'female' ? 'رئيسة التخصص' : r.gender === 'male' ? 'رئيس التخصص' : 'نوع غير محدد';
+    return '<div class="item"><div class="item-main"><strong>' + esc(r.full_name || 'طالب') + '</strong>' +
+      '<small>' + esc(r.major || 'تخصص غير محدد') + ' · ' + esc(gender) + ' · ' + esc(r.email || '') + '</small></div>' +
+      '<div class="item-actions">' +
+      (spec ? '<button class="btn small" data-action="college-review-head" data-id="' + esc(r.id) + '" data-status="approved">اعتماد وتفعيل</button>' : '<span class="pill warn">راجع مطابقة التخصص</span>') +
+      '<button class="btn danger small" data-action="college-review-head" data-id="' + esc(r.id) + '" data-status="rejected">رفض</button>' +
+      '</div></div>';
+  }).join('') : '<div class="empty">لا توجد طلبات رئاسة تخصص معلّقة في كليتك.</div>';
+}
+
+async function reviewCollegeHeadRequest(id, status) {
+  if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college' ||
+      !['approved', 'rejected'].includes(status)) return;
+  const req = collegeHeadRequests.find(r => r.id === id);
+  if (!req || req.status !== 'pending' || isArchived(req) ||
+      req.university_id !== profile.university_id || req.college_id !== profile.college_id ||
+      req.user_id !== id || req.user_id === auth?.currentUser?.uid) {
+    notify('الطلب غير صالح أو لا يتبع كليتك، أو تمت مراجعته مسبقاً.', 'error');
+    return;
+  }
+  if (status === 'approved') {
+    const spec = specializations.find(s => s.id === req.specialization_id &&
+      s.university_id === profile.university_id && s.college_id === profile.college_id &&
+      isActiveRecord(s) && academicNamesEquivalent(s.name, req.major));
+    if (!spec || !['male', 'female'].includes(req.gender)) {
+      notify('لا يمكن اعتماد الطلب: راجع نشاط الكلية والتخصص وتطابق النوع أولاً.', 'error');
+      return;
+    }
+  }
+  try {
+    const review = httpsCallable(functions, 'reviewHeadAppointmentByCollege');
+    await review({ requestId: id, status, note: '' });
+    await loadCollegeAdminPortalData();
+    notify(status === 'approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته.' : 'تم رفض طلب رئاسة التخصص.', 'good');
+  } catch (error) {
+    console.error('College head request review failed:', error);
+    notify('تعذرت مراجعة الطلب: ' + friendlyError(error), 'error');
   }
 }
 
@@ -3659,7 +3717,7 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs, headRequestDocs, academicDocs] = await Promise.all([
+    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs, academicDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
       namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
       namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
@@ -3668,7 +3726,6 @@ async function loadUniversityAdminData() {
       namedRead('lectures count', () => getActiveCount('lectures', [universityConstraint])),
       namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
       namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
-      namedRead('head_requests', () => getAllDocsPaged('head_requests', [universityConstraint])),
       namedRead('academic_submissions', () => getBahriAcademicSubmissionDocs())
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
@@ -3684,7 +3741,7 @@ async function loadUniversityAdminData() {
       lectureCount,
       attendanceCount,
       profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
-      headRequests: headRequestDocs.map(d => ({ id: d.id, ...d.data() })),
+      headRequests: [],
       academicSubmissions: academicDocs.map(d => ({ id: d.id, ...d.data() }))
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
@@ -3716,15 +3773,7 @@ function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const requestsEl = $('uniAdminHeadRequests');
   const headsEl = $('uniAdminHeadsList');
-  const pending = universityAdminCache.headRequests.filter(r => ['pending', 'university_approved'].includes(r.status) && !isArchived(r));
-  if (requestsEl) requestsEl.innerHTML = pending.length
-    ? pending.map(r => {
-        const spec = universityAdminCache.specializations.find(x => x.id === r.specialization_id || (x.name === r.major && x.university_id === profile.university_id));
-        return '<div class="item"><div class="item-main"><strong>' + esc(r.full_name) + '</strong><small>' + esc(r.email) + ' · ' + esc(r.major || 'تخصص غير محدد') + ' · ' + (r.gender === 'female' ? 'رئيسة' : 'رئيس') + (spec ? ' · تخصص مطابق' : ' · يحتاج مطابقة تخصص') + '</small></div><div class="item-actions">' +
-          (spec ? '<button class="btn small" data-action="uni-admin-approve-head" data-id="' + esc(r.id) + '">اعتماد نهائي وتفعيل الرئيس</button>' : '<span class="pill warn">راجع التخصص</span>') +
-          '<button class="btn danger small" data-action="uni-admin-reject-head" data-id="' + esc(r.id) + '">رفض</button></div></div>';
-      }).join('')
-    : '<div class="empty">لا توجد طلبات رئاسة تخصص معلقة لجامعتك.</div>';
+  if (requestsEl) requestsEl.innerHTML = '<div class="empty">طلبات رئاسة التخصص تُراجع وتعتمد من مدير الكلية المسندة، وليس من إدارة الجامعة.</div>';
   const heads = universityAdminCache.profiles.filter(p => p.role === 'head' && !isArchived(p));
   if (headsEl) headsEl.innerHTML = heads.length
     ? heads.map(p => {
@@ -3739,31 +3788,8 @@ function renderUniversityAdminHeads() {
     : '<div class="empty">لا يوجد رؤساء تخصصات مسجلون لجامعتك بعد.</div>';
 }
 
-async function reviewUniversityHeadRequest(id, status) {
-  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
-  const req = universityAdminCache.headRequests.find(r => r.id === id);
-  if (!req || !['pending', 'university_approved'].includes(req.status) || isArchived(req) || req.user_id !== id ||
-      req.user_id === auth?.currentUser?.uid || req.university_id !== profile.university_id ||
-      !['university_approved', 'rejected'].includes(status)) {
-    notify('الطلب غير صالح أو لا يتبع جامعتك، أو تمت مراجعته مسبقاً.', 'error'); return;
-  }
-  if (status === 'university_approved') {
-    const norm = value => String(value || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u065F]/g, '').replace(/[\sـ.,،؛:!؟_-]+/g, ' ');
-    const spec = universityAdminCache.specializations.find(x => x.id === req.specialization_id && x.university_id === profile.university_id && x.college_id === req.college_id && norm(x.name) === norm(req.major) && isActiveRecord(x));
-    const college = universityAdminCache.colleges.find(x => x.id === req.college_id && x.university_id === profile.university_id && isActiveRecord(x));
-    if (!spec || !college || !['male', 'female'].includes(req.gender)) {
-      notify('لا يمكن رفع الطلب: راجع تطابق الكلية والتخصص وحالة النوع أولاً.', 'error'); return;
-    }
-  }
-  try {
-    const review = httpsCallable(functions, 'reviewHeadAppointmentByUniversity');
-    await review({ requestId: id, status, note: '' });
-    await loadUniversityAdminData();
-    notify(status === 'university_approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته مباشرةً بنجاح.' : 'تم رفض طلب رئاسة التخصص.', 'good');
-  } catch (error) {
-    console.error('University head request review failed:', error);
-    notify('تعذرت مراجعة الطلب: ' + friendlyError(error), 'error');
-  }
+async function reviewUniversityHeadRequest() {
+  notify('اعتماد طلبات رؤساء التخصصات يتم من بوابة مدير الكلية المسندة.', 'warn');
 }
 
 async function finalizeUniversityHeadAppointment(id) {
@@ -5118,11 +5144,11 @@ async function showHeadApplicantPortal(user, reqDoc) {
       statusBox.classList.remove('hidden');
       if (reqDoc.status === 'pending') {
         statusBox.className = 'notice warn';
-        statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الجامعة المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
+        statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الكلية المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
         if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
       } else if (reqDoc.status === 'university_approved' || reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
-        statusBox.textContent = 'تم اعتماد طلبك من مدير الجامعة وتفعيل صلاحيات رئيس التخصص مباشرةً. أعد تسجيل الدخول لفتح بوابة التخصص.';
+        statusBox.textContent = 'تم اعتماد طلبك من مدير الكلية وتفعيل صلاحيات رئيس التخصص. أعد تسجيل الدخول لفتح بوابة التخصص.';
         if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
       } else {
         statusBox.className = 'notice error';
@@ -5634,13 +5660,13 @@ async function loadStudentHeadRequestPanel(st) {
     if (requestSnap.exists()) {
       const req = requestSnap.data();
       if (req.status === 'pending') {
-        showStatus('طلب رئاسة تخصصك قيد المراجعة لدى إدارة الجامعة.', 'warn', 'قيد المراجعة');
+        showStatus('طلب رئاسة تخصصك قيد المراجعة لدى مدير الكلية.', 'warn', 'قيد المراجعة');
       } else if (req.status === 'university_approved') {
-        showStatus('اعتمدت الجامعة طلبك وتم تفعيل صلاحيات الرئاسة مباشرة.', 'good', 'معتمد');
+        showStatus('اعتمد مدير الكلية طلبك وتم تفعيل صلاحيات الرئاسة.', 'good', 'معتمد');
       } else if (req.status === 'approved') {
         showStatus('تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك.', 'good', 'معتمد');
       } else {
-        showStatus('تم رفض الطلب. يمكنك مراجعة إدارة الجامعة لمعرفة التفاصيل.', 'error', 'مرفوض');
+        showStatus('تم رفض الطلب. يمكنك مراجعة مدير الكلية لمعرفة التفاصيل.', 'error', 'مرفوض');
       }
       return;
     }
@@ -10754,6 +10780,7 @@ document.addEventListener('click', async e => {
     else if (a === 'back-home') goHomeGateway();
     else if (a === 'college-auth-tab') switchCollegeAuthTab(b.dataset.tab);
     else if (a === 'refresh-college-portal') await loadCollegeAdminPortalData();
+    else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'refresh-college-manager-requests') await loadCollegeManagerRequests();
     else if (a === 'review-college-manager') await reviewCollegeManagerRequest(b.dataset.id, b.dataset.status);
     else if (a === 'college-save-student') await saveCollegeStudentEdit(b.dataset.id);
