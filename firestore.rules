@@ -667,7 +667,10 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id &&
           get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_active == true &&
-          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_archived == false)) &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_archived == false &&
+          (!('specialization_id' in data) ||
+            (exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
+             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == data.college_id)))) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('is_active' in data) || data.is_active is bool) &&
@@ -696,7 +699,12 @@ service cloud.firestore {
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128 &&
           exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
-          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id)) &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id &&
+          (!('specialization_id' in data) ||
+            (exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
+             get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == data.college_id)) &&
+          exists(/databases/$(database)/documents/students/$(data.student_id)) &&
+          get(/databases/$(database)/documents/students/$(data.student_id)).data.college_id == data.college_id)) &&
         isValidId(data.lecture_id) &&
         data.lecture_title is string && data.lecture_title.size() >= 1 && data.lecture_title.size() <= 160 &&
         data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
