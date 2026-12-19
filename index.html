@@ -2824,7 +2824,7 @@ async function registerStudentPasskey() {
     return;
   }
   if (!window.isSecureContext || !navigator.credentials?.create || !window.PublicKeyCredential || !crypto?.subtle) {
-    notify('هذا المتصفح لا يدعم التحقق المحلي الآمن. استخدم تسجيل الدخول المعتاد.', 'error');
+    notify('لا يمكن فتح بيانات الطالب بهذا المتصفح. افتح حضوري عبر HTTPS في Chrome حديث، وتأكد من تفعيل قفل شاشة الهاتف أو البصمة.', 'error');
     return;
   }
   if (getStudentPasskey(user.uid)) {
@@ -2854,7 +2854,7 @@ async function registerStudentPasskey() {
       attestation: 'none'
     }});
     if (!credential?.response?.getPublicKey || !credential.response.getPublicKey()) {
-      throw new Error('المتصفح لا يتيح قراءة المفتاح العام للتحقق المحلي. استخدم تسجيل الدخول المعتاد.');
+      throw new Error('هذا المتصفح لا يتيح إكمال إعداد مفتاح الحماية. حدّث Chrome أو استخدم متصفحاً يدعم مفاتيح المرور على الهاتف.');
     }
     const registrationClientData = JSON.parse(new TextDecoder().decode(credential.response.clientDataJSON));
     if (registrationClientData.type !== 'webauthn.create' ||
