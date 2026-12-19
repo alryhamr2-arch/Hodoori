@@ -4015,6 +4015,35 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
   const safeName = String(user.displayName || '').trim().slice(0, 120);
   const safeRoleHint = ['student', 'head', 'university_admin', 'admin', 'applicant'].includes(roleHint) ? roleHint : 'student';
 
+  // Bind each browser installation to one student identity. This prevents
+  // switching to a second student account on the same installation.
+  // It is an installation-level control, not a hardware identifier.
+  if (!['admin', 'university_admin'].includes(safeRoleHint)) {
+    const claimRef = doc(db, 'device_claims', localDev.deviceId);
+    try {
+      await runTransaction(db, async transaction => {
+        const claimSnap = await transaction.get(claimRef);
+        if (claimSnap.exists()) {
+          if (claimSnap.data().user_id !== user.uid) {
+            throw new Error('هذا الجهاز مرتبط مسبقاً بحساب طالب آخر. لا يمكن إنشاء أو فتح حساب طالب آخر من تثبيت التطبيق نفسه.');
+          }
+        } else {
+          transaction.set(claimRef, {
+            user_id: user.uid,
+            device_id: localDev.deviceId,
+            created_at: serverTimestamp()
+          });
+        }
+      });
+    } catch (claimError) {
+      suppressAuthListener = true;
+      try { await signOut(auth); } finally { suppressAuthListener = false; }
+      resetPortalsToLogin();
+      notify(claimError?.message || 'تعذر ربط الجهاز بحساب الطالب الحالي.', 'error');
+      return false;
+    }
+  }
+
   if (!snap || !snap.exists()) {
     await setDoc(devRef, {
       user_id: user.uid,
