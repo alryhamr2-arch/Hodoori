@@ -4013,7 +4013,7 @@ async function importUniversityResults(){
   for(const [identity,g] of identities){
    const duplicateSource=(numberIdentities.get(resultNumberKey(g.number))?.size||0)>1;
    const numberMatches=studentsForResults.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===resultNumberKey(g.number));
-   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&(batch==='all'||resultStudentBatch(s)===batch));
+   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&(!batch||batch==='all'||resultStudentBatch(s)===batch));
    const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name,g.name));
    if(!duplicateSource&&exact.length===1&&exact[0].user_id){
     const student=exact[0],uid=student.user_id;
@@ -4101,23 +4101,23 @@ async function keepUniversityResultReview(caseId){
  notify('ستظل الحالة معلّقة ولن تظهر نتيجتها للطالب.', 'good');
 }
 async function clearUniversityResultType(){
- const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
+ const isCollegeManager=roleIsCollegeAdmin()&&currentPortal==='college';
  if(!requireDb()||(!roleIsUniversityAdmin()&&!isCollegeManager)||(!isCollegeManager&&currentPortal!=='university'))return;
- const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value),batch=$('uniResultBatch')?.value,type=$('uniResultType')?.value;
- if(!college||!['final','supplementary','repeat'].includes(type))return notify('اختر الكلية ونوع النتيجة أولاً.','error');
+ const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
+ const equivalent=universityAdminCache.colleges.filter(x=>isActiveRecord(x)&&!isArchived(x)&&academicNamesEquivalent(x.name,typedCollege,'college'));
+ const linkedIds=[...new Set(universityAdminCache.students.filter(x=>academicNamesEquivalent(x.college_name||'',typedCollege,'college')).map(x=>x.college_id).filter(Boolean))];
+ const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalent.length===1?equivalent[0]:linkedIds.length===1?{id:linkedIds[0],name:typedCollege}:null;
+ const batch=String($(isCollegeManager?'collegeResultBatch':'uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),type=$(isCollegeManager?'collegeResultType':'uniResultType')?.value;
+ if(!college||!typedCollege||!['final','supplementary','repeat'].includes(type)||(!isCollegeManager&&!batch)||(batch&&!/^20\\d{2}$/.test(batch)))return notify('اكتب اسم الكلية والدفعة وحدد نوع النتيجة أولاً.','error');
  const field=type+'_result',labels={final:'النتيجة النهائية',supplementary:'نتيجة الملاحق',repeat:'نتيجة الإعادة'};
- if(!confirm('هل تريد إزالة «'+labels[type]+'» لكلية '+college.name+' ودفعة '+batch+'؟ لن تتأثر أنواع النتائج الأخرى.'))return;
+ if(!confirm('هل تريد إزالة «'+labels[type]+'» لكلية '+college.name+(batch?' ودفعة '+batch:' ولكل الدفعات')+'؟ لن تتأثر أنواع النتائج الأخرى.'))return;
  try{
-  const clearQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch));
+  const clearQuery=batch?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id));
   const snap=await getDocs(clearQuery),docs=snap.docs.filter(d=>!!d.data()[field]);
-  for(let n=0;n<docs.length;n+=450){
-   const w=writeBatch(db);
-   docs.slice(n,n+450).forEach(d=>w.update(d.ref,{[field]:null,updated_at:serverTimestamp()}));
-   await w.commit();
-  }
-  $('uniAdminResultsStatus').textContent='تمت إزالة «'+labels[type]+'» من '+docs.length+' حساباً. لم تتغير أنواع النتائج الأخرى.';
-  $('uniAdminResultsStatus').className='notice good';
-  if(isCollegeManager) await loadCollegeAdminPortalData();
+  for(let n=0;n<docs.length;n+=450){const w=writeBatch(db);docs.slice(n,n+450).forEach(d=>w.update(d.ref,{[field]:null,updated_at:serverTimestamp()}));await w.commit();}
+  const status=$(isCollegeManager?'collegeAdminResultsStatus':'uniAdminResultsStatus');
+  if(status){status.textContent='تمت إزالة «'+labels[type]+'» من '+docs.length+' حساباً. لم تتغير أنواع النتائج الأخرى.';status.className='notice good';}
+  if(isCollegeManager)await loadCollegeAdminPortalData();
  }catch(e){notify('تعذر إزالة النتيجة: '+friendlyError(e),'error');}
 }
 
