@@ -248,7 +248,7 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
       ...baseProfile, role: "head", roles: ["head", "student"], gender: req.gender,
       university_id: req.university_id, university_name: req.university_name,
       college_id: req.college_id, college_name: req.college_name,
-      specialization_id: req.specialization_id, major: req.major,
+      specialization_id: req.specialization_id, major: specSnap.data().name,
       is_active: true, is_archived: false, updated_at: FieldValue.serverTimestamp()
     });
     tx.set(slotRef, {
