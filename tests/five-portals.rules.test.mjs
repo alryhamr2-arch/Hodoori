@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import {
-  doc, setDoc, getDoc, serverTimestamp, writeBatch, updateDoc
+  doc, setDoc, getDoc, getDocs, query, collection, where, serverTimestamp, writeBatch, updateDoc
 } from 'firebase/firestore';
 
 const projectId = 'demo-hodoori';
@@ -58,6 +58,20 @@ beforeEach(async () => {
     await setDoc(doc(db, 'college_manager_assignments/college_a'), {
       uid: 'college_manager_a', university_id: 'uni_bahri', college_id: 'college_a',
       is_active: true, approved_by: 'uni_manager'
+    });
+    await setDoc(doc(db, 'head_requests/head_applicant_a'), {
+      user_id: 'head_applicant_a', full_name: 'مرشح كلية أ', email: 'head-a@example.com',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', major: 'محاسبة', gender: 'male',
+      status: 'pending', is_archived: false, created_at: now, updated_at: now
+    });
+    await setDoc(doc(db, 'head_requests/head_applicant_b'), {
+      user_id: 'head_applicant_b', full_name: 'مرشح كلية ب', email: 'head-b@example.com',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_b', college_name: 'كلية ب',
+      specialization_id: 'spec_b', major: 'إدارة أعمال', gender: 'female',
+      status: 'pending', is_archived: false, created_at: now, updated_at: now
     });
     await setDoc(doc(db, 'audit_logs/academic_log'), {
       target_collection: 'students', action: 'archive_student'
@@ -137,6 +151,18 @@ test('college manager can read own college records but not another college', asy
   }).firestore();
 
   await assertSucceeds(getDoc(doc(db, 'college_manager_assignments/college_a')));
+  await assertSucceeds(getDoc(doc(db, 'head_requests/head_applicant_a')));
+  await assertFails(getDoc(doc(db, 'head_requests/head_applicant_b')));
+  const ownRequests = await assertSucceeds(getDocs(query(
+    collection(db, 'head_requests'),
+    where('university_id', '==', 'uni_bahri'),
+    where('college_id', '==', 'college_a')
+  )));
+  assert.equal(ownRequests.size, 1);
+  await assertFails(updateDoc(doc(db, 'head_requests/head_applicant_a'), {
+    status: 'approved', college_approved_by: 'college_manager_a',
+    college_approved_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
   await assertSucceeds(getDoc(doc(db, 'students/student_a')));
   await assertSucceeds(getDoc(doc(db, 'student_results/student_a')));
   await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
