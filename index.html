@@ -4294,7 +4294,7 @@ async function flushPendingRegistrations(user) {
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
-           batch: String(pendingStudent.batch || '').trim().slice(0, 40),
+           ...(pendingStudent.batch ? { batch: String(pendingStudent.batch).trim().slice(0, 40) } : {}),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
