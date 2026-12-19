@@ -137,47 +137,9 @@ export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, asyn
   throw new HttpsError("permission-denied", "اعتماد رؤساء التخصصات من اختصاص مدير الكلية المسندة.");
 });
 
-/** Central administrator records gender only after checking the student's official university record. */
-export const verifyStudentGender = onCall({ region: REGION }, async (request) => {
-  const actor = requireAuth(request);
-  await requireAdmin(actor);
-  const studentId = assertString(request.data?.studentId, "studentId");
-  const gender = request.data?.gender;
-  if (!["male", "female"].includes(gender)) {
-    throw new HttpsError("invalid-argument", "اختر نوعاً صحيحاً من القيم المعتمدة.");
-  }
-  const studentRef = db.doc(`students/${studentId}`);
-  const submissionRef = db.doc(`academic_submissions/${studentId}`);
-  await db.runTransaction(async (tx) => {
-    const [studentSnap, submissionSnap] = await Promise.all([tx.get(studentRef), tx.get(submissionRef)]);
-    if (!studentSnap.exists || !submissionSnap.exists) {
-      throw new HttpsError("not-found", "سجل الطالب أو مقترح بياناته الأكاديمية غير موجود.");
-    }
-    const student = studentSnap.data();
-    const submission = submissionSnap.data();
-    if (student.university_name !== "جامعة بحري" ||
-        student.is_active === false || student.is_archived === true ||
-        submission.status !== "reviewed" || submission.user_id !== studentId ||
-        submission.student_id !== studentId ||
-        submission.university_number !== student.university_number ||
-        submission.major !== student.major ||
-        submission.university_name !== student.university_name ||
-        submission.college_name !== student.college_name) {
-      throw new HttpsError("failed-precondition", "يجب مراجعة البيانات الأكاديمية للطالب أولاً والتأكد من تطابقها.");
-    }
-    if (student.gender_verified === true && student.gender !== gender) {
-      throw new HttpsError("failed-precondition", "يوجد نوع موثّق سابقاً؛ راجع السجل قبل أي تغيير.");
-    }
-    tx.update(studentRef, {
-      gender, gender_verified: true, gender_verified_by: actor.uid,
-      gender_verified_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp()
-    });
-    tx.update(submissionRef, {
-      gender, gender_verified: true, gender_verified_by: actor.uid,
-      gender_verified_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp()
-    });
-  });
-  return { ok: true, studentId, gender, gender_verified: true };
+/** Retired endpoint: platform administration must never read or modify student records. */
+export const verifyStudentGender = onCall({ region: REGION }, async () => {
+  throw new HttpsError("permission-denied", "توثيق بيانات الطلاب من اختصاص إدارة الجامعة، وليس إدارة النظام.");
 });
 
 /** Atomic appointment activation after the university manager approves the request. */
