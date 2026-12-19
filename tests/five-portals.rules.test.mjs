@@ -40,6 +40,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'specializations/spec_b'), {
       university_id: 'uni_bahri', college_id: 'college_b', name: 'إدارة أعمال', is_active: true, is_archived: false
     });
+    await setDoc(doc(db, 'departments/dept_b'), {
+      university_id: 'uni_bahri', specialization_id: 'spec_b',
+      name: 'قسم كلية ب', is_active: true, is_archived: false
+    });
     await setDoc(doc(db, 'profiles/uni_manager'), {
       id: 'uni_manager', full_name: 'مدير الجامعة', email: 'uni@example.com',
       role: 'university_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
@@ -114,6 +118,7 @@ test('college manager can read own college records but not another college', asy
   await assertFails(getDoc(doc(db, 'students/student_b')));
   await assertFails(getDoc(doc(db, 'colleges/college_b')));
   await assertFails(getDoc(doc(db, 'specializations/spec_b')));
+  await assertFails(getDoc(doc(db, 'departments/dept_b')));
   await assertFails(getDoc(doc(db, 'student_results/student_b')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_b')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_b_student_b')));
