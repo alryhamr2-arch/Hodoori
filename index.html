@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
@@ -858,6 +859,11 @@ input,select,textarea{min-height:47px;border-radius:14px!important;border-color:
 .shortcut-card{border:1px solid #deebe4;border-radius:20px;background:#fff;box-shadow:0 7px 20px rgba(9,67,46,.05)}.shortcut-primary{background:linear-gradient(145deg,#087d5b,#07513f);color:#fff}.pill{border-radius:999px}.item{border-radius:17px;border-color:#e4eee8;background:#fff}
 @media(max-width:640px){.top{padding:17px 15px 21px;border-radius:0 0 26px 26px}.brand h1{font-size:22px}.logo.bahri-header-logo{width:56px;height:56px;border-radius:16px}.wrap{padding:16px 12px 36px}.welcome-panel{border-radius:25px}.welcome-copy{padding:25px 17px}.welcome-emblem.bahri-emblem{width:94px;height:94px;border-radius:23px}.welcome-copy h2{font-size:29px}.welcome-copy>p{font-size:15px}.welcome-role{min-height:76px;padding:12px}.dashboard-hero{padding:20px!important}.card{border-radius:20px;padding:16px}}
 .uni-context-select,#collegeUniFilter,#specUniFilter,#deptUniFilter{display:none!important}
+
+#universityAdminPortal{width:100%;max-width:100%;min-width:0;direction:rtl;overflow-x:hidden;text-align:right}
+#universityAdminPortal .card,#universityAdminPortal .form-grid,#universityAdminPortal .grid-3{min-width:0;max-width:100%}
+#universityAdminPortal input,#universityAdminPortal select{min-width:0;max-width:100%}
+@media(max-width:600px){#universityAdminPortal{padding-inline:0}#universityAdminPortal .card{padding:14px;border-radius:16px}#universityAdminPortal .grid-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#universityAdminPortal .stat-card{padding:12px 8px}#universityAdminPortal .stat-card strong{font-size:22px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -1537,22 +1543,22 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
 
       <section class="card exam-start-admin-card">
-        <div class="section-title"><h2>العدّ التنازلي لبداية الامتحانات</h2><span class="pill">لطلاب الجامعة</span></div>
-        <p class="hint">حدد موعد بداية الامتحانات وسيظهر لجميع طلاب جامعتك، ويمكنك تحديثه لاحقاً.</p>
+        <div class="section-title"><h2>العدّ التنازلي لبداية الامتحانات</h2><span class="pill">حسب الكلية والدفعة</span></div>
+        <p class="hint">لكل كلية ودفعة موعد مستقل، ويظهر العدّ التنازلي للطلاب المطابقين فقط.</p>
         <form id="uniExamStartForm" class="form-grid">
+          <div class="field"><label for="uniExamStartCollege">الكلية</label><select id="uniExamStartCollege" required><option value="">اختر الكلية</option></select></div>
+          <div class="field"><label for="uniExamStartBatch">الدفعة</label><select id="uniExamStartBatch" required disabled><option value="">اختر الكلية أولاً</option></select></div>
           <div class="field"><label for="uniExamStartDate">تاريخ ووقت بداية الامتحانات</label><input id="uniExamStartDate" type="datetime-local" required></div>
           <div class="field"><label for="uniExamStartNote">ملاحظة للطلاب (اختياري)</label><input id="uniExamStartNote" maxlength="240" placeholder="بداية امتحانات الفصل الدراسي"></div>
-          <button class="btn full" type="submit">حفظ موعد بداية الامتحانات</button>
+          <button class="btn full" type="submit">حفظ موعد الكلية والدفعة</button>
         </form>
-        <div id="uniExamStartStatus" class="notice" style="margin-top:12px">جارٍ تحميل الموعد…</div>
+        <div id="uniExamStartStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة لعرض الموعد.</div>
       </section>
       <div class="grid-3">
         <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات</span></div>
         <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>الطلاب</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>الطلاب المسجلون والمعتمدون في حضوري</span></div>
         <div class="card stat-card"><strong id="uniAdminStatHeads">—</strong><span>رؤساء التخصصات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatLectures">—</strong><span>المحاضرات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatAttendance">—</strong><span>سجلات الحضور</span></div>
       </div>
 
       <div class="card">
@@ -1572,15 +1578,15 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
       <section class="card" id="uniAdminResultsManager">
 <div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
-<p class="hint">ارفع ملف Excel أو CSV بالأعمدة: student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status. تتم المطابقة بالرقم الجامعي ثم التحقق من الكلية والتخصص والدفعة.</p>
+<p class="hint">ارفع كشف النتائج بصيغة PDF نصية قابلة لتحديد النص، ويجب أن يحتوي جدولاً واضحاً بأعمدة الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة. تتم المطابقة بالرقم الجامعي ثم التحقق من الاسم والكلية والتخصص والدفعة؛ وأي سجل غير مؤكد يُحال للمراجعة ولا تُنشر نتيجته.</p>
 <div class="form-grid">
 <div class="field"><label for="uniResultCollege">الكلية</label><select id="uniResultCollege"><option value="">اختر الكلية</option></select></div>
-<div class="field"><label for="uniResultBatch">الدفعة</label><select id="uniResultBatch"><option value="2023">2023</option><option value="2024">2024</option></select></div>
+<div class="field"><label for="uniResultBatch">الدفعة</label><select id="uniResultBatch" required><option value="">اختر الدفعة</option></select></div>
 <div class="field"><label for="uniResultYear">العام الأكاديمي</label><input id="uniResultYear" value="2025-2026"></div>
 <div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
-<div class="field full"><label for="uniResultCsv">ملف النتائج Excel أو CSV</label><input id="uniResultCsv" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div>
+<div class="field full"><label for="uniResultCsv">ملف النتائج PDF</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
 </div>
-<div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
+<div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومعاينة المطابقة</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
 <div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
 <section class="card" id="uniAdminResultReview">
  <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
@@ -1638,11 +1644,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div id="uniAdminHeadsList" class="list"><div class="empty">جارٍ تحميل الحسابات...</div></div>
       </div>
 
-      <div class="card">
-        <div class="section-title"><h2>الطلاب والمحاضرات والحضور</h2><span class="pill">عرض جامعتك فقط</span></div>
-        <p class="hint">الإحصاءات تعرض السجلات التي تحمل معرّف جامعتك فقط. إدارة الطلاب والتقارير التفصيلية ستُستكمل في المرحلة التالية.</p>
-        <div id="uniAdminDataNotice" class="notice">جارٍ التحقق من نطاق بيانات الجامعة...</div>
-      </div>
+      <div id="uniAdminDataNotice" class="hidden" aria-hidden="true"></div>
     </section>
   </template>
 
@@ -1927,15 +1929,15 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
       <div class="card">
         <div class="section-title"><h2>إدارة نتائج الكلية</h2><span class="pill">CSV / Excel</span></div>
-        <p class="hint">ارفع كشف النتائج الخاص بكليتك. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
+        <p class="hint">ارفع كشف النتائج الخاص بكليتك بصيغة PDF نصية قابلة لتحديد النص. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
         <input id="uniResultCollege" type="hidden">
         <div class="grid">
           <div class="field"><label>الدفعة</label><select id="uniResultBatch"><option value="all">كل الدفعات</option><option value="2023">2023</option><option value="2024">2024</option><option value="2025">2025</option></select></div>
           <div class="field"><label>العام الأكاديمي</label><input id="uniResultYear" maxlength="20" placeholder="2026" required></div>
           <div class="field"><label>نوع النتيجة</label><select id="uniResultType"><option value="final">نهائية</option><option value="supplementary">ملاحق</option><option value="repeat">إعادة</option></select></div>
         </div>
-        <div class="field"><label>ملف النتائج (CSV أو Excel)</label><input id="uniResultCsv" type="file" accept=".csv,.xlsx,.xls" required></div>
-        <div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">رفع ومطابقة النتائج</button><button class="btn danger small" type="button" data-action="uni-admin-clear-result-type">إزالة هذا النوع من النتائج</button></div>
+        <div class="field"><label>ملف النتائج (PDF)</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
+        <div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومطابقة النتائج</button><button class="btn danger small" type="button" data-action="uni-admin-clear-result-type">إزالة هذا النوع من النتائج</button></div>
         <div id="uniAdminResultsStatus" class="notice hidden"></div><div id="uniAdminResultsPreview"></div>
       </div>
       <div class="card"><h2>النتائج المنشورة</h2><div id="collegeAdminResults" class="list">جارٍ التحميل…</div></div>
