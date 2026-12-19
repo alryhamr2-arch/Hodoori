@@ -814,6 +814,41 @@ service cloud.firestore {
         data.created_at is timestamp;
     }
 
+    function canCreateAuditLog(data) {
+      return isAdmin()
+        ? data.actor_role == 'admin' &&
+          data.target_collection in ['universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings']
+        : isCollegeAdmin()
+          ? data.actor_role == 'college_admin' &&
+            data.university_id == myProfile().university_id &&
+            data.target_collection in [
+              'colleges', 'specializations', 'departments', 'students',
+              'student_results', 'result_review_cases', 'lectures', 'attendance',
+              'exams', 'head_requests'
+            ]
+          : isUniversityAdmin()
+            ? data.actor_role == 'university_admin' &&
+              data.university_id == myProfile().university_id &&
+              data.target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures', 'exams'] &&
+              data.action in [
+                'university_create_college',
+                'university_create_specialization',
+                'university_update_college',
+                'university_update_specialization',
+                'university_create_lecture',
+                'university_update_lecture',
+                'university_approve_head_request',
+                'university_reject_head_request',
+                'university_review_academic_submission',
+                'university_disable_head',
+                'university_update_student',
+                'archive_student',
+                'restore_student',
+                'set_exam_start'
+              ]
+            : isHead() && data.actor_role == 'head';
+    }
+
     // College managers may change lecture details but cannot move a lecture
     // across its assigned university, college, specialization, or creator.
     function isValidCollegeLectureUpdate(existingLecture, incomingLecture) {
@@ -1749,46 +1784,10 @@ match /test/connection {
         ];
       allow create: if isValidId(logId) &&
         isVerifiedUser() &&
-        (isAdmin() || isHead() || isUniversityAdmin() || isCollegeAdmin()) &&
         isValidAuditLog(incoming()) &&
         incoming().actor_uid == request.auth.uid &&
         incoming().created_at == request.time &&
-        (
-          (isAdmin() &&
-            incoming().actor_role == 'admin' &&
-            incoming().target_collection in [
-              'universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings'
-            ]) ||
-          (isHead() && incoming().actor_role == 'head') ||
-          (isCollegeAdmin() &&
-            incoming().actor_role == 'college_admin' &&
-            incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in [
-              'colleges', 'specializations', 'departments', 'students',
-              'student_results', 'result_review_cases', 'lectures', 'attendance',
-              'exams', 'head_requests'
-            ]) ||
-          (isUniversityAdmin() &&
-            incoming().actor_role == 'university_admin' &&
-            incoming().university_id == myProfile().university_id &&
-            incoming().target_collection in ['colleges', 'specializations', 'head_requests', 'students', 'academic_submissions', 'head_assignments', 'lectures', 'exams'] &&
-            incoming().action in [
-              'university_create_college',
-              'university_create_specialization',
-              'university_update_college',
-              'university_update_specialization',
-              'university_create_lecture',
-              'university_update_lecture',
-              'university_approve_head_request',
-              'university_reject_head_request',
-              'university_review_academic_submission',
-              'university_disable_head',
-              'university_update_student',
-              'archive_student',
-              'restore_student',
-              'set_exam_start'
-            ])
-        );
+        canCreateAuditLog(incoming());
       allow update, delete: if false;
     }
 
