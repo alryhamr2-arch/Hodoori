@@ -7813,7 +7813,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
     const studentSnap = await getDoc(studentRef);
     if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
         studentSnap.data().full_name !== row.full_name ||
-        studentSnap.data().university_number !== row.university_number ||
+        normalizeUniversityNumber(studentSnap.data().university_number) !== normalizeUniversityNumber(row.university_number) ||
         studentSnap.data().university_name !== row.university_name ||
         studentSnap.data().major !== row.major ||
         (row.college_name && studentSnap.data().college_name !== row.college_name) ||
@@ -7871,7 +7871,7 @@ async function reviewAcademicSubmission(id, status) {
       const studentSnap = await getDoc(studentRef);
       if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
           studentSnap.data().full_name !== row.full_name ||
-          studentSnap.data().university_number !== row.university_number ||
+          normalizeUniversityNumber(studentSnap.data().university_number) !== normalizeUniversityNumber(row.university_number) ||
           studentSnap.data().university_name !== row.university_name ||
           studentSnap.data().major !== row.major ||
           (row.college_name && studentSnap.data().college_name !== row.college_name) ||
@@ -7925,7 +7925,7 @@ async function verifyStudentGenderInAdmin(studentId, gender) {
     const studentRef = doc(db, 'students', row.student_id || studentId);
     const studentSnap = await getDoc(studentRef);
     if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
-        studentSnap.data().university_number !== row.university_number) {
+        normalizeUniversityNumber(studentSnap.data().university_number) !== normalizeUniversityNumber(row.university_number)) {
       throw new Error('سجل الطالب لا يطابق طلب التوثيق.');
     }
     const batch = writeBatch(db);
