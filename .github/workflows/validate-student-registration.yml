@@ -9,6 +9,7 @@ on:
       - feature/five-portals-role-separation
     paths:
       - 'firestore.rules'
+      - 'firestore.indexes.json'
       - 'index.html'
       - 'manifest.webmanifest'
       - 'sw.js'
@@ -23,6 +24,7 @@ on:
       - main
     paths:
       - 'firestore.rules'
+      - 'firestore.indexes.json'
       - 'index.html'
       - 'manifest.webmanifest'
       - 'sw.js'
