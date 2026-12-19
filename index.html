@@ -3727,9 +3727,10 @@ async function loadUniversityExamStart(){
  if(!status||!db||!roleIsUniversityAdmin())return;const college=universityAdminCache.colleges.find(x=>x.id===collegeId);
  if(!college||!batch){status.textContent='اختر الكلية والدفعة لعرض الموعد المحفوظ.';return;}
  try{
-  const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId),where('batch','==',batch),where('is_start_countdown','==',true),limit(1)));
-  if(snap.empty){$('uniExamStartDate').value='';$('uniExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الكلية والدفعة.';return;}
-  const exam=snap.docs[0].data(),date=new Date(exam.exam_date);if(!Number.isNaN(date.getTime()))$('uniExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  const existing=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId)));
+  const match=existing.docs.find(d=>d.data().is_start_countdown===true&&String(d.data().batch||'')===batch);
+  if(!match){$('uniExamStartDate').value='';$('uniExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الكلية والدفعة.';return;}
+  const exam=match.data(),date=new Date(exam.exam_date);if(!Number.isNaN(date.getTime()))$('uniExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
   $('uniExamStartNote').value=exam.note||'';status.textContent='الموعد الحالي: '+college.name+' · دفعة '+batch+' · '+formatExamDate(exam.exam_date);
  }catch(error){console.warn(error);status.textContent='تعذر تحميل الموعد؛ تحقق من صلاحيات Firestore والفهارس.';}
 }
@@ -3739,9 +3740,10 @@ async function saveUniversityExamStart(e){
  const raw=$('uniExamStartDate')?.value,date=new Date(raw);if(!college||!batch)return notify('اختر الكلية والدفعة أولاً.','error');
  if(!raw||Number.isNaN(date.getTime())||date.getTime()<=Date.now())return notify('اختر موعداً مستقبلياً صحيحاً.','error');
  try{
-  const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId),where('batch','==',batch),where('is_start_countdown','==',true),limit(1)));
+  const existing=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId)));
+  const match=existing.docs.find(d=>d.data().is_start_countdown===true&&String(d.data().batch||'')===batch);
   const data={title:'بداية امتحانات '+college.name+' · دفعة '+batch,exam_date:date.toISOString(),note:$('uniExamStartNote')?.value.trim().slice(0,240)||'',audience:'college',is_start_countdown:true,university_id:profile.university_id,university_name:profile.university_name,college_id:collegeId,college_name:college.name,batch,is_active:true,is_archived:false,created_by:auth.currentUser.uid};
-  if(snap.empty)await addDoc(collection(db,'exams'),{...data,created_at:serverTimestamp(),updated_at:serverTimestamp()});else await updateDoc(doc(db,'exams',snap.docs[0].id),{...data,updated_at:serverTimestamp()});
+  if(!match)await addDoc(collection(db,'exams'),{...data,created_at:serverTimestamp(),updated_at:serverTimestamp()});else await updateDoc(doc(db,'exams',match.id),{...data,updated_at:serverTimestamp()});
   await writeAuditLog('set_college_batch_exam_start','exams',collegeId,data.title,'تحديد موعد امتحانات الكلية والدفعة',profile.university_id);
   notify('تم حفظ موعد الامتحانات للكلية والدفعة المحددتين.','good');await loadUniversityExamStart();
  }catch(error){console.error(error);notify('تعذر حفظ الموعد. تحقق من صلاحيات Firestore والفهارس.','error');}
