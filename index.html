@@ -5146,7 +5146,7 @@ async function showHeadApplicantPortal(user, reqDoc) {
         statusBox.className = 'notice warn';
         statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الكلية المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
         if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
-      } else if (reqDoc.status === 'university_approved' || reqDoc.status === 'approved') {
+      } else if (reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
         statusBox.textContent = 'تم اعتماد طلبك من مدير الكلية وتفعيل صلاحيات رئيس التخصص. أعد تسجيل الدخول لفتح بوابة التخصص.';
         if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
@@ -5662,7 +5662,7 @@ async function loadStudentHeadRequestPanel(st) {
       if (req.status === 'pending') {
         showStatus('طلب رئاسة تخصصك قيد المراجعة لدى مدير الكلية.', 'warn', 'قيد المراجعة');
       } else if (req.status === 'university_approved') {
-        showStatus('اعتمد مدير الكلية طلبك وتم تفعيل صلاحيات الرئاسة.', 'good', 'معتمد');
+        showStatus('طلبك ينتظر مراجعة مدير الكلية المختص.', 'warn', 'قيد المراجعة');
       } else if (req.status === 'approved') {
         showStatus('تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك.', 'good', 'معتمد');
       } else {
