@@ -120,6 +120,14 @@ beforeEach(async () => {
         attended_at: now, status: 'present', is_archived: false
       });
     }
+    await setDoc(doc(db, 'students/new_result_a'), {
+      user_id: 'new_result_a', full_name: 'طالب أ', university_number: '3001',
+      major: 'محاسبة', batch: '2023', university_id: 'uni_bahri',
+      university_name: 'جامعة بحري', college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', qr_token: 'qr_new_result_a',
+      created_by: 'seed_admin', created_at: now, updated_at: now,
+      is_active: true, is_archived: false
+    });
   });
 });
 
@@ -139,14 +147,17 @@ test('college manager can read own college records but not another college', asy
     status: 'absent', updated_at: serverTimestamp()
   }));
   await assertSucceeds(setDoc(doc(db, 'student_results/new_result_a'), {
-    student_uid: 'new_result_a', student_name: 'طالب أ',
+    student_uid: 'new_result_a', student_name: 'طالب أ', university_number: '3001',
     university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
     specialization: 'محاسبة', batch: '2023', academic_year: '2026', subjects: []
   }));
-  await assertFails(setDoc(doc(db, 'student_results/new_result_b'), {
-    student_uid: 'new_result_b', student_name: 'طالب ب',
-    university_id: 'uni_bahri', college_id: 'college_b', college_name: 'كلية ب',
-    specialization: 'إدارة أعمال', batch: '2023', academic_year: '2026', subjects: []
+  await assertFails(setDoc(doc(db, 'student_results/new_result_a'), {
+    student_uid: 'new_result_a', student_name: 'طالب أ', university_number: '9999',
+    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    specialization: 'محاسبة', batch: '2023', academic_year: '2026', subjects: []
+  }));
+  await assertFails(updateDoc(doc(db, 'student_results/student_b'), {
+    updated_at: serverTimestamp()
   }));
 
   await assertFails(getDoc(doc(db, 'students/student_b')));
