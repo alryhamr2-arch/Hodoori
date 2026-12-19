@@ -900,7 +900,7 @@ service cloud.firestore {
             isValidProfile(incoming(), uid) &&
             (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin())) ||
           approvedManagerHeadRequest(uid, incoming()) ||
-          approvedCollegeManagerRequest(uid, incoming())
+          (incoming().role == 'college_admin' && approvedCollegeManagerRequest(uid, incoming()))
         );
       allow update: if isValidId(uid) &&
         incoming().id == existing().id &&
@@ -928,7 +928,7 @@ service cloud.firestore {
               : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()))
           ) ||
           (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
-          (approvedCollegeManagerRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
+          (incoming().role == 'college_admin' && approvedCollegeManagerRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
           (
             canUniversityManagerDeactivateHeadProfile(uid, existing(), incoming()) &&
             incoming().updated_at == request.time
@@ -1327,12 +1327,12 @@ service cloud.firestore {
         incoming().updated_at == request.time &&
         incoming().status in ['approved','rejected'] &&
         incoming().reviewed_by == request.auth.uid &&
-        incoming().college_id is string && incoming().college_name is string &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'status','college_id','college_name','reviewed_by','updated_at'
         ]) &&
-        (incoming().status != 'approved' ||
-          (exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        (incoming().status == 'rejected' ||
+          (incoming().college_id is string && incoming().college_name is string &&
+           exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
            get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
            get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
            get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
@@ -1345,8 +1345,8 @@ service cloud.firestore {
         isAdmin() ||
         (isUniversityAdmin() && resource != null &&
           resource.data.university_id == myProfile().university_id) ||
-        (isCollegeAdmin() && collegeId == myProfile().college_id &&
-          resource.data.uid == request.auth.uid)
+        (isVerifiedUser() && hasProfile() && myProfile().role == 'college_admin' &&
+          collegeId == myProfile().college_id && resource.data.uid == request.auth.uid)
       );
       allow list: if isAdmin() ||
         (isUniversityAdmin() && resource.data.university_id == myProfile().university_id);
