@@ -127,6 +127,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
 
   const promoted = (await db.doc(`profiles/${maleHead.uid}`).get()).data();
   assert.equal(promoted.role, "head");
+  assert.equal(promoted.major, "علوم الحاسوب", "approved head profile must store the canonical specialization name");
   assert.deepEqual(promoted.roles, ["head", "student"]);
   const approvedRequest = (await db.doc(`head_requests/${maleHead.uid}`).get()).data();
   assert.equal(approvedRequest.status, "approved");
