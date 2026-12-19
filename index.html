@@ -1236,6 +1236,8 @@ body{background:#f4f7f6;color:#19343a}
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
+            <button class="btn secondary small" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل الشاشة</button>
+            <button class="btn light small hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل وخروج</button>
             </div>
         </div>
         <div id="studentPortalDetails"></div>
@@ -2449,6 +2451,270 @@ let authorizedPortal = null;
 let currentPortal = null;
 let suppressAuthListener = false;
 let afterLoginLock = Promise.resolve();
+
+const STUDENT_LOCK_PREFIX = 'hodoori_student_lock_v1_';
+const STUDENT_PASSKEY_PREFIX = 'hodoori_student_passkey_v1_';
+const KNOWN_STUDENT_ACCOUNT_KEY = 'hodoori_known_student_account_v1';
+
+function studentStorageRead(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function studentStorageWrite(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+function studentStorageRemove(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+function studentLockKey(uid) { return STUDENT_LOCK_PREFIX + String(uid || ''); }
+function studentPasskeyKey(uid) { return STUDENT_PASSKEY_PREFIX + String(uid || ''); }
+function isStudentPortalLocked(uid) { return studentStorageRead(studentLockKey(uid)) === '1'; }
+function getStudentPasskey(uid) {
+  try {
+    const value = JSON.parse(studentStorageRead(studentPasskeyKey(uid)) || 'null');
+    return value && value.credentialId && value.publicKeyB64 && [-7, -257].includes(Number(value.algorithm)) ? value : null;
+  } catch { return null; }
+}
+function rememberKnownStudentAccount(user) {
+  if (!user?.uid) return;
+  studentStorageWrite(KNOWN_STUDENT_ACCOUNT_KEY, JSON.stringify({
+    uid: user.uid,
+    email: String(user.email || '').trim().toLowerCase()
+  }));
+}
+function applyKnownStudentAccountRestriction() {
+  let known = null;
+  try { known = JSON.parse(studentStorageRead(KNOWN_STUDENT_ACCOUNT_KEY) || 'null'); } catch {}
+  const signupTab = $('studentSignupTabBtn');
+  const tabs = $('studentAuthTabs');
+  const signupPane = $('studentAuthSignupPane');
+  const loginPane = $('studentAuthLoginPane');
+  if (!known?.uid) {
+    signupTab?.classList.remove('hidden');
+    tabs?.classList.remove('hidden');
+    return;
+  }
+  signupTab?.classList.add('hidden');
+  signupPane?.classList.add('hidden');
+  loginPane?.classList.remove('hidden');
+  tabs?.classList.add('hidden');
+  const email = $('loginEmail');
+  if (email && known.email) email.value = known.email;
+}
+function studentBytesToBase64Url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function studentBase64UrlToBytes(value) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function studentConcatBytes(first, second) {
+  const output = new Uint8Array(first.length + second.length);
+  output.set(first, 0);
+  output.set(second, first.length);
+  return output;
+}
+async function studentCheckWebAuthnResponse(response, expectedType, expectedChallenge, rpId) {
+  const clientDataBytes = new Uint8Array(response.clientDataJSON);
+  const clientData = JSON.parse(new TextDecoder().decode(clientDataBytes));
+  if (clientData.type !== expectedType || clientData.challenge !== expectedChallenge ||
+      clientData.origin !== window.location.origin) {
+    throw new Error('تعذر التحقق من مصدر طلب البصمة.');
+  }
+  const authenticatorData = new Uint8Array(response.authenticatorData || []);
+  if (authenticatorData.length < 37) throw new Error('استجابة جهاز التحقق غير مكتملة.');
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rpId)));
+  for (let i = 0; i < 32; i++) {
+    if (authenticatorData[i] !== rpHash[i]) throw new Error('مفتاح التحقق لا يتبع نطاق حضوري.');
+  }
+  const flags = authenticatorData[32];
+  if (!(flags & 0x01) || !(flags & 0x04)) throw new Error('يجب تأكيد الهوية بالبصمة أو قفل الشاشة.');
+  return { authenticatorData, clientDataBytes };
+}
+function studentDerEcdsaToRaw(signature) {
+  const bytes = new Uint8Array(signature);
+  if (bytes.length === 64 || bytes[0] !== 0x30) return bytes;
+  let offset = 2;
+  if (bytes[offset++] !== 0x02) throw new Error('توقيع البصمة غير صالح.');
+  const rLength = bytes[offset++];
+  const r = bytes.slice(offset, offset + rLength);
+  offset += rLength;
+  if (bytes[offset++] !== 0x02) throw new Error('توقيع البصمة غير صالح.');
+  const sLength = bytes[offset++];
+  const s = bytes.slice(offset, offset + sLength);
+  const raw = new Uint8Array(64);
+  const rr = r[0] === 0 ? r.slice(1) : r;
+  const ss = s[0] === 0 ? s.slice(1) : s;
+  if (rr.length > 32 || ss.length > 32) throw new Error('طول توقيع البصمة غير صالح.');
+  raw.set(rr, 32 - rr.length);
+  raw.set(ss, 64 - ss.length);
+  return raw;
+}
+async function registerStudentPasskey() {
+  const user = auth?.currentUser;
+  if (!user?.uid || authorizedPortal !== 'student' || !studentRecord) {
+    notify('يجب فتح بوابة الطالب أولاً لتفعيل الدخول بالبصمة.', 'error');
+    return;
+  }
+  if (!window.isSecureContext || !navigator.credentials?.create || !window.PublicKeyCredential || !crypto?.subtle) {
+    notify('هذا المتصفح لا يدعم التحقق المحلي الآمن. استخدم تسجيل الدخول المعتاد.', 'error');
+    return;
+  }
+  if (getStudentPasskey(user.uid)) {
+    notify('تم تفعيل وسيلة فتح البوابة لهذا الجهاز بالفعل.', 'good');
+    return;
+  }
+  const rpId = window.location.hostname;
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const challengeText = studentBytesToBase64Url(challenge);
+  const userId = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.uid)));
+  try {
+    const credential = await navigator.credentials.create({ publicKey: {
+      challenge,
+      rp: { id: rpId, name: 'حضوري - جامعة بحري' },
+      user: {
+        id: userId,
+        name: String(user.email || user.uid).slice(0, 240),
+        displayName: String(studentRecord.full_name || 'طالب جامعة بحري').slice(0, 240)
+      },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        residentKey: 'preferred',
+        userVerification: 'required'
+      },
+      timeout: 60000,
+      attestation: 'none'
+    }});
+    if (!credential?.response?.getPublicKey || !credential.response.getPublicKey()) {
+      throw new Error('المتصفح لا يتيح قراءة المفتاح العام للتحقق المحلي. استخدم تسجيل الدخول المعتاد.');
+    }
+    await studentCheckWebAuthnResponse(credential.response, 'webauthn.create', challengeText, rpId);
+    const publicKey = new Uint8Array(credential.response.getPublicKey());
+    const algorithm = Number(credential.response.getPublicKeyAlgorithm());
+    if (![-7, -257].includes(algorithm)) throw new Error('نوع مفتاح التحقق غير مدعوم على هذا الجهاز.');
+    const saved = {
+      credentialId: studentBytesToBase64Url(new Uint8Array(credential.rawId)),
+      publicKeyB64: studentBytesToBase64Url(publicKey),
+      algorithm,
+      rpId,
+      signCount: 0,
+      createdAt: Date.now()
+    };
+    if (!studentStorageWrite(studentPasskeyKey(user.uid), JSON.stringify(saved))) {
+      throw new Error('تعذر حفظ إعداد البصمة على هذا الجهاز.');
+    }
+    notify('تم تفعيل فتح بوابة الطالب بالبصمة أو قفل الشاشة على هذا الجهاز.', 'good');
+    const button = $('studentPasskeyEnrollBtn');
+    if (button) { button.textContent = 'تم تفعيل وسيلة فتح البوابة'; button.disabled = true; }
+    $('studentLockBtn')?.classList.remove('hidden');
+  } catch (error) {
+    console.warn('Student passkey enrollment failed:', error);
+    notify(error?.name === 'NotAllowedError' ? 'ألغيت عملية التفعيل أو لم يكتمل تأكيد الجهاز.' :
+      (error?.message || 'تعذر تفعيل وسيلة الفتح على هذا الجهاز.'), 'error');
+  }
+}
+async function verifyStudentPasskey(uid) {
+  const saved = getStudentPasskey(uid);
+  if (!saved || !navigator.credentials?.get || !crypto?.subtle) {
+    throw new Error('لا توجد وسيلة فتح مفعلة لهذا الحساب على هذا الجهاز.');
+  }
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const challengeText = studentBytesToBase64Url(challenge);
+  const credential = await navigator.credentials.get({ publicKey: {
+    challenge,
+    rpId: saved.rpId || window.location.hostname,
+    allowCredentials: [{ type: 'public-key', id: studentBase64UrlToBytes(saved.credentialId) }],
+    userVerification: 'required',
+    timeout: 60000
+  }});
+  if (!credential?.response) throw new Error('لم تكتمل عملية التحقق.');
+  const result = await studentCheckWebAuthnResponse(
+    credential.response, 'webauthn.get', challengeText, saved.rpId || window.location.hostname
+  );
+  const authData = result.authenticatorData;
+  const counter = new DataView(authData.buffer, authData.byteOffset, authData.byteLength).getUint32(33);
+  const previous = Number(saved.signCount || 0);
+  if (counter > 0 && previous > 0 && counter <= previous) throw new Error('تم رفض استجابة تحقق قديمة أو مكررة.');
+  const clientHash = new Uint8Array(await crypto.subtle.digest('SHA-256', result.clientDataBytes));
+  const signedData = studentConcatBytes(authData, clientHash);
+  const keyBytes = studentBase64UrlToBytes(saved.publicKeyB64);
+  let importAlgorithm, verifyAlgorithm, signature = new Uint8Array(credential.response.signature);
+  if (Number(saved.algorithm) === -7) {
+    importAlgorithm = { name: 'ECDSA', namedCurve: 'P-256' };
+    verifyAlgorithm = { name: 'ECDSA', hash: 'SHA-256' };
+    signature = studentDerEcdsaToRaw(signature);
+  } else {
+    importAlgorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    verifyAlgorithm = { name: 'RSASSA-PKCS1-v1_5' };
+  }
+  const publicKey = await crypto.subtle.importKey('spki', keyBytes, importAlgorithm, false, ['verify']);
+  if (!await crypto.subtle.verify(verifyAlgorithm, publicKey, signature, signedData)) {
+    throw new Error('فشل التحقق من توقيع جهازك.');
+  }
+  if (counter > 0) {
+    saved.signCount = counter;
+    studentStorageWrite(studentPasskeyKey(uid), JSON.stringify(saved));
+  }
+  return true;
+}
+function showStudentLockScreen(uid) {
+  const mount = $('portalMount');
+  if (!mount) return;
+  $('loginView')?.classList.add('hidden');
+  $('logoutTop')?.classList.add('hidden');
+  mount.innerHTML = '<section class="card" id="studentLocalLockCard" style="max-width:520px;margin:28px auto;text-align:center">' +
+    '<div style="font-size:42px;margin-bottom:10px" aria-hidden="true">🔒</div>' +
+    '<h2>بوابة الطالب مقفلة</h2>' +
+    '<p class="hint">بيانات الطالب محفوظة. افتح البوابة بتأكيد البصمة أو قفل الشاشة المسجل على هذا الجهاز.</p>' +
+    '<div class="actions" style="justify-content:center;margin-top:18px">' +
+    '<button class="btn" type="button" data-action="student-passkey-unlock" id="studentPasskeyUnlockBtn">فتح بالبصمة أو قفل الشاشة</button>' +
+    '<button class="btn secondary" type="button" data-action="student-full-signout">خروج كامل</button></div>' +
+    '<p class="hint" id="studentLockFallbackHint" style="margin-top:14px"></p></section>';
+  currentPortal = 'student_locked';
+  authorizedPortal = 'student';
+  setRouteHash('student');
+  if (!getStudentPasskey(uid)) {
+    $('studentPasskeyUnlockBtn')?.classList.add('hidden');
+    const hint = $('studentLockFallbackHint');
+    if (hint) hint.textContent = 'لم تُفعّل وسيلة الفتح على هذا الجهاز. اختر «خروج كامل» ثم سجّل الدخول بالبريد وكلمة المرور؛ سيبقى ملف الطالب محفوظاً ولن تظهر استمارة تسجيل جديدة لهذا الحساب.';
+  }
+}
+async function lockStudentPortal() {
+  const user = auth?.currentUser;
+  if (!user?.uid || authorizedPortal !== 'student' || !studentRecord) {
+    notify('قفل البوابة متاح من حساب الطالب فقط.', 'error');
+    return;
+  }
+  if (!getStudentPasskey(user.uid)) {
+    notify('فعّل البصمة أو قفل الشاشة أولاً، ثم استخدم قفل البوابة.', 'warn');
+    return;
+  }
+  studentStorageWrite(studentLockKey(user.uid), '1');
+  showStudentLockScreen(user.uid);
+}
+async function unlockStudentPortal() {
+  const user = auth?.currentUser;
+  if (!user?.uid || !isStudentPortalLocked(user.uid)) return;
+  try {
+    await verifyStudentPasskey(user.uid);
+    studentStorageRemove(studentLockKey(user.uid));
+    if ($('portalMount')) $('portalMount').innerHTML = '';
+    await afterLogin(user);
+  } catch (error) {
+    console.warn('Student passkey unlock failed:', error);
+    notify(error?.name === 'NotAllowedError' ? 'لم يكتمل تأكيد البصمة. حاول مرة أخرى.' :
+      (error?.message || 'تعذر فتح بوابة الطالب.'), 'error');
+  }
+}
+async function studentFullSignOut() {
+  const uid = auth?.currentUser?.uid;
+  if (uid) studentStorageRemove(studentLockKey(uid));
+  await logout();
+}
 
 const $ = id => document.getElementById(id);
 
@@ -3675,6 +3941,10 @@ async function initDb() {
     onAuthStateChanged(auth, async user => {
       if (suppressAuthListener) return;
       if (user) {
+        if (isStudentPortalLocked(user.uid)) {
+          showStudentLockScreen(user.uid);
+          return;
+        }
         try {
           await afterLogin(user);
         } catch (e) {
@@ -4606,6 +4876,7 @@ async function afterLogin(passedUser = null) {
     }
 
     if (st) {
+      rememberKnownStudentAccount(user);
       if (isArchived(st) || st.is_active === false) {
         notify('تمت أرشفة ملف الطالب الخاص بك مؤقتاً. تواصل مع الإدارة لاستعادته.', 'error');
         await signOut(auth);
@@ -4964,6 +5235,13 @@ function renderStudentPortal(st) {
   $('welcomeLine').textContent = 'أهلاً ' + (st.full_name || 'بك') + ' في بوابة الطالب';
   $('studentPortalName').textContent = st.full_name;
   $('studentReturnHeadBtn')?.classList.toggle('hidden', !dualHeadProfile);
+  const passkeyButton = $('studentPasskeyEnrollBtn');
+  const hasPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
+  if (passkeyButton) {
+    passkeyButton.textContent = hasPasskey ? 'تم تفعيل وسيلة فتح البوابة' : 'تفعيل البصمة أو قفل الشاشة';
+    passkeyButton.disabled = hasPasskey;
+  }
+  $('studentLockBtn')?.classList.toggle('hidden', !hasPasskey);
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -9847,6 +10125,10 @@ function showLoginMode(mode) {
   // panel is shown. This prevents registered students from briefly landing on signup
   // while their Firestore student record is still being restored.
   if (auth?.currentUser) {
+    if (isStudentPortalLocked(auth.currentUser.uid)) {
+      showStudentLockScreen(auth.currentUser.uid);
+      return;
+    }
     if (authorizedPortal === 'student' && studentRecord) {
       setRouteHash('student');
       renderStudentPortal(studentRecord);
@@ -9884,7 +10166,10 @@ function showLoginMode(mode) {
   Object.entries(panels).forEach(([key, el]) => {
     if (el) el.classList.toggle('hidden', key !== mode);
   });
-  if (mode === 'student') switchStudentAuthTab('login');
+  if (mode === 'student') {
+    switchStudentAuthTab('login');
+    applyKnownStudentAccountRestriction();
+  }
   if (mode === 'university') {
     $('universityAuthRequestPane')?.classList.add('hidden');
     $('universityAuthLoginPane')?.classList.remove('hidden');
@@ -9941,6 +10226,10 @@ document.addEventListener('click', async e => {
       document.querySelectorAll('#loginModeUniversity [data-action="university-auth-tab"]').forEach(x => x.classList.toggle('active', x === b));
     }
     else if (a === 'applicant-signout') await signOut(auth);
+    else if (a === 'student-passkey-enroll') await registerStudentPasskey();
+    else if (a === 'student-lock') await lockStudentPortal();
+    else if (a === 'student-passkey-unlock') await unlockStudentPortal();
+    else if (a === 'student-full-signout') await studentFullSignOut();
     else if (a === 'check-verification') await checkEmailVerification();
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
