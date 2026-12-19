@@ -68,8 +68,7 @@ service cloud.firestore {
 
     function canReadExam(data) {
       let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
-      return isAdmin() ||
-        (isUniversityAdmin() && data.audience == 'university' && data.university_id == myProfile().university_id) ||
+      return (isUniversityAdmin() && data.audience == 'university' && data.university_id == myProfile().university_id) ||
         (isCollegeAdmin() && data.audience == 'college' && data.university_id == myProfile().university_id && data.college_id == myProfile().college_id) ||
         (isVerifiedUser() && exists(studentPath) && (
           (data.audience == 'university' && data.university_id == get(studentPath).data.university_id) ||
@@ -1036,13 +1035,12 @@ service cloud.firestore {
     // Students (preserves 4 core registration fields + QR token + optional archiving/university)
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
-        isAdmin() ||
         universityTenantMatches(resource.data) ||
         (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
-      allow list: if isAdmin() ||
+      allow list: if
         universityTenantMatches(resource.data) ||
         (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
         headTenantMatches(existing()) ||
@@ -1178,13 +1176,12 @@ service cloud.firestore {
     // Lectures
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
-        isAdmin() ||
         universityTenantMatches(resource.data) ||
         (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
-      allow list: if isAdmin() ||
+      allow list: if
         universityTenantMatches(resource.data) ||
         (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
         headTenantMatches(existing()) ||
@@ -1257,13 +1254,12 @@ service cloud.firestore {
     // Attendance records
     match /attendance/{attendanceId} {
       allow get: if isValidId(attendanceId) && (
-        isAdmin() ||
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         (isHead() && resource == null) || (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && resource != null && existing().student_uid == request.auth.uid && isNotArchived(existing()))
       );
-      allow list: if isAdmin() ||
+      allow list: if
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
@@ -1413,7 +1409,7 @@ service cloud.firestore {
     // Approved head assignments: only central admins can create or change these records,
     // and each write must be atomic with the matching final approval and head profile.
     match /head_assignments/{slotId} {
-      allow get: if isAdmin() || isHead() ||
+      allow get: if isHead() ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id)) ||
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
@@ -1421,7 +1417,7 @@ service cloud.firestore {
             get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__male' ||
            slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
             get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__female'));
-      allow list: if isAdmin() || isHead() || universityTenantMatches(resource.data);
+      allow list: if isHead() || universityTenantMatches(resource.data);
       allow create: if (isAdmin() || approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data)) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
@@ -1462,12 +1458,10 @@ service cloud.firestore {
     // Students and specialization heads cannot read or list these review records.
     match /result_review_cases/{caseId} {
       allow get, list: if isValidId(caseId) && (
-        isAdmin() ||
         (isUniversityAdmin() && resource != null &&
           resource.data.university_id == myProfile().university_id)
       );
       allow create: if isValidId(caseId) && (
-        isAdmin() ||
         (isUniversityAdmin() &&
           request.resource.data.university_id == myProfile().university_id &&
           request.resource.data.status == 'pending' &&
@@ -1477,7 +1471,7 @@ service cloud.firestore {
           request.resource.data.subjects is list &&
           request.resource.data.result_type in ['final', 'supplementary', 'repeat'])
       );
-      allow update: if isAdmin() || (
+      allow update: if (
         isUniversityAdmin() &&
         resource.data.university_id == myProfile().university_id &&
         request.resource.data.university_id == resource.data.university_id &&
@@ -1491,8 +1485,7 @@ service cloud.firestore {
            request.resource.data.resolved_student_uid is string &&
            request.resource.data.resolved_at == request.time))
       );
-      allow delete: if isAdmin() ||
-        (isUniversityAdmin() &&
+      allow delete: if (isUniversityAdmin() &&
           resource.data.university_id == myProfile().university_id);
     }
 
@@ -1501,17 +1494,16 @@ service cloud.firestore {
     // results; students and heads cannot list or alter any result.
     match /student_results/{studentUid} {
       allow get: if isValidId(studentUid) && (
-        isAdmin() ||
         (isUniversityAdmin() &&
           resource != null &&
           resource.data.university_id == myProfile().university_id) ||
         (isCollegeAdmin() && resource != null && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
         (isVerifiedUser() && request.auth.uid == studentUid)
       );
-      allow list: if isAdmin() ||
+      allow list: if
         (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
         (isCollegeAdmin() && collegeTenantMatches(resource.data));
-      allow create, update: if isAdmin() ||
+      allow create, update: if
         (isCollegeAdmin() && request.resource.data.student_uid == studentUid && (resource == null || collegeTenantMatches(resource.data)) && collegeTenantMatches(request.resource.data) && request.resource.data.student_name is string && request.resource.data.specialization is string && request.resource.data.batch is string && request.resource.data.batch.size() > 0 && request.resource.data.subjects is list && request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
         (isUniversityAdmin() &&
           request.resource.data.student_uid == studentUid &&
@@ -1521,7 +1513,7 @@ service cloud.firestore {
           request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
           request.resource.data.subjects is list &&
           request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0);
-      allow delete: if isAdmin() ||
+      allow delete: if
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
         (isUniversityAdmin() &&
           resource.data.university_id == myProfile().university_id);
@@ -1530,12 +1522,10 @@ service cloud.firestore {
     // Major Head requests (PII isolated to applicant, their university manager, or admin)
     match /head_requests/{requestId} {
       allow get: if isValidId(requestId) && (
-        isAdmin() ||
         (isUniversityAdmin() && resource != null && existing().university_id == myProfile().university_id) ||
         (isVerifiedUser() && requestId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid))
       );
-      allow list: if isAdmin() ||
-        (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
+      allow list: if (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(requestId) &&
         isVerifiedUser() &&
@@ -1837,12 +1827,10 @@ service cloud.firestore {
     // Student-submitted academic details remain proposals until centrally reviewed.
     match /academic_submissions/{submissionId} {
       allow get: if isValidId(submissionId) && (
-        isAdmin() ||
         (isVerifiedUser() && request.auth.uid == submissionId) ||
         (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'])
       );
-      allow list: if isAdmin() ||
-        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university']) ||
+      allow list: if (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university']) ||
         (isVerifiedUser() && resource.data.user_id == request.auth.uid);
       allow create: if isValidId(submissionId) &&
         isVerifiedUser() &&
@@ -1870,7 +1858,6 @@ service cloud.firestore {
             getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch == incoming().batch)
         );
       allow update: if isValidId(submissionId) && (
-        canAdminVerifySubmissionGender(existing(), incoming()) ||
         (
           isAdmin() &&
           isValidAcademicSubmission(incoming(), submissionId) &&
