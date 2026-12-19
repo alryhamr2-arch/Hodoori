@@ -1902,6 +1902,18 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
       <div class="card"><h2>طلاب الكلية</h2><div id="collegeAdminStudents" class="list">جارٍ التحميل…</div></div>
       <div class="card">
+        <h2>إضافة محاضرة للكلية</h2>
+        <form id="lectureForm">
+          <div class="grid"><div class="field"><label>اسم المحاضرة</label><input id="lectureTitle" maxlength="160" required></div><div class="field"><label>التاريخ</label><input id="lectureDate" type="date" required></div></div>
+          <div class="grid"><div class="field"><label>التخصص</label><input id="lectureMajorInput" maxlength="120" list="collegeSpecializations" required></div><div class="field"><label>القسم</label><input id="lectureDeptInput" maxlength="120" placeholder="اختياري"></div></div>
+          <datalist id="collegeSpecializations"></datalist>
+          <button class="btn full" type="submit">حفظ المحاضرة</button>
+        </form>
+        <div id="lectureEditModal" class="edit-panel hidden">
+          <form id="lectureEditForm"><input type="hidden" id="editLectureId"><div class="grid"><input id="editLectureTitle" required><input id="editLectureDate" type="date" required></div><input id="editLectureUniId" type="hidden"><input id="editLectureMajor" required><input id="editLectureDept"><button class="btn full" type="submit">حفظ التعديل</button></form>
+        </div>
+      </div>
+      <div class="card">
         <div class="section-title"><h2>إدارة نتائج الكلية</h2><span class="pill">CSV / Excel</span></div>
         <p class="hint">ارفع كشف النتائج الخاص بكليتك. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
         <input id="uniResultCollege" type="hidden">
@@ -3423,6 +3435,35 @@ function setHeadPage(name) {
   }
 }
 
+async function saveCollegeStudentEdit(studentId) {
+  if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
+  const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
+  if (!student) return notify('سجل الطالب خارج نطاق كليتك.', 'error');
+  const fullName = $('collegeStudentName_' + studentId)?.value.trim().slice(0,120);
+  const department = $('collegeStudentDepartment_' + studentId)?.value.trim().slice(0,120);
+  if (!fullName || !department) return notify('أدخل اسم الطالب والقسم.', 'error');
+  try {
+    await updateDoc(doc(db,'students',studentId),{full_name:fullName,department,updated_at:serverTimestamp()});
+    notify('تم تحديث بيانات الطالب داخل كليتك.', 'good');
+    await loadCollegeAdminPortalData();
+  } catch(error) { notify('تعذر تعديل الطالب: '+friendlyError(error),'error'); }
+}
+async function toggleCollegeStudentArchive(studentId, archive) {
+  if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
+  const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
+  if (!student) return notify('سجل الطالب خارج نطاق كليتك.', 'error');
+  try {
+    await updateDoc(doc(db,'students',studentId),{
+      is_archived:archive,is_active:!archive,
+      archived_at:archive?serverTimestamp():null,
+      archived_by:archive?auth.currentUser.uid:'',
+      updated_at:serverTimestamp()
+    });
+    notify(archive?'تمت أرشفة سجل الطالب.':'تم استرجاع سجل الطالب.','good');
+    await loadCollegeAdminPortalData();
+  } catch(error) { notify('تعذر تغيير حالة الطالب: '+friendlyError(error),'error'); }
+}
+
 function applyCollegeAdminPortal() {
   if (!roleIsCollegeAdmin() || currentPortal !== 'college') return;
   $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
@@ -3440,6 +3481,7 @@ async function loadCollegeAdminPortalData() {
   try {
     const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
     const specializationIds = specializationDocs.map(d => d.id);
+    specializations = specializationDocs.map(d => ({id:d.id,...d.data()}));
     const [studentDocs, lectureDocs, attendanceDocs, resultDocs] = await Promise.all([
       getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
       specializationIds.length ? getAllDocsPaged('lectures', [where('university_id', '==', profile.university_id), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
@@ -3447,18 +3489,22 @@ async function loadCollegeAdminPortalData() {
       getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)])
     ]);
     const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
+    studentsCache = activeStudents;
+    lectures = lectureDocs.map(d => ({id:d.id,...d.data()}));
     $('collegeAdminStudentCount').textContent = String(activeStudents.length);
     $('collegeAdminLectureCount').textContent = String(lectureDocs.length);
     $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
     $('collegeAdminStudents').innerHTML = activeStudents.length ? activeStudents.map(x =>
-      '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small></div></div>'
+      '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small><details><summary>تعديل بيانات الطالب</summary><div class="grid"><input id="collegeStudentName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120" aria-label="اسم الطالب"><input id="collegeStudentDepartment_'+esc(x.id)+'" value="'+esc(x.department||'')+'" maxlength="120" placeholder="القسم" aria-label="القسم"></div><button class="btn small" data-action="college-save-student" data-id="'+esc(x.id)+'">حفظ التعديل</button></details></div><div class="item-actions"><button class="btn light small" data-action="college-toggle-student" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
     ).join('') : '<div class="empty">لا توجد سجلات طلاب مرتبطة بهذه الكلية.</div>';
-    $('collegeAdminLectures').innerHTML = lectureDocs.length ? lectureDocs.map(d => {
-      const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.title||'محاضرة')+'</strong><small>'+esc(x.major||'')+' · '+esc(x.lecture_date||'')+'</small></div></div>';
-    }).join('') : '<div class="empty">لا توجد محاضرات لهذه الكلية.</div>';
+    $('collegeAdminLectures').innerHTML = lectureDocs.length ? lectures.map(x =>
+      '<div class="item"><div class="item-main"><strong>'+esc(x.title||'محاضرة')+'</strong><small>'+esc(x.major||'')+' · '+esc(x.lecture_date||'')+'</small></div><div class="item-actions"><button class="btn secondary small" data-action="college-edit-lecture" data-id="'+esc(x.id)+'">تعديل</button><button class="btn light small" data-action="college-toggle-lecture" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
+    ).join('') : '<div class="empty">لا توجد محاضرات لهذه الكلية.</div>';
     $('collegeAdminAttendance').innerHTML = attendanceDocs.length ? attendanceDocs.map(d => {
       const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||x.student_id||'طالب')+'</strong><small>'+esc(x.status||'')+' · '+esc(x.lecture_id||'')+'</small></div></div>';
     }).join('') : '<div class="empty">لا توجد سجلات حضور لهذه الكلية.</div>';
+    const specList = $('collegeSpecializations');
+    if (specList) specList.innerHTML = specializations.map(x => '<option value="'+esc(x.name)+'"></option>').join('');
     $('collegeAdminResults').innerHTML = resultDocs.length ? resultDocs.map(d => {
       const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||'طالب')+'</strong><small>'+esc(x.academic_year||'')+' · '+esc(x.batch||'')+'</small></div></div>';
     }).join('') : '<div class="empty">لا توجد نتائج منشورة لهذه الكلية.</div>';
@@ -8872,7 +8918,9 @@ async function addLecture(e) {
     notify('أدخل اسم المحاضرة والتاريخ والتخصص.', 'error');
     return;
   }
-  const matchedSpec = specializations.find(s => s.name === major);
+  const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
+  const matchedSpec = specializations.find(s => s.name === major && (!isCollegeManager || s.college_id === profile.college_id));
+  if (isCollegeManager && !matchedSpec) { notify('اختر تخصصاً مسجلاً داخل كليتك فقط.', 'error'); return; }
   try {
     const ref = await addDoc(collection(db, 'lectures'), {
       title,
@@ -8880,6 +8928,7 @@ async function addLecture(e) {
       specialization_id: matchedSpec?.id || '',
       major,
       department,
+      ...(isCollegeManager ? { college_id: profile.college_id } : {}),
       university_id: uni?.id || matchedSpec?.university_id || profile.university_id || '',
       university_name: uni?.name || matchedSpec?.university_name || profile.university_name || '',
       is_active: true,
@@ -8888,12 +8937,12 @@ async function addLecture(e) {
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
     });
-    await writeAuditLog('create_lecture', 'lectures', ref.id, title, `إنشاء محاضرة (${major} - ${lectureDate})`, uni?.id || '');
+    if (!isCollegeManager) await writeAuditLog('create_lecture', 'lectures', ref.id, title, `إنشاء محاضرة (${major} - ${lectureDate})`, uni?.id || '');
     notify('تم إنشاء المحاضرة بنجاح.', 'good');
     $('lectureForm').reset();
     $('lectureDate').value = new Date().toISOString().slice(0, 10);
     if (roleIsHead()) $('lectureMajorInput').value = profile.major || '';
-    await loadLectures();
+    if (isCollegeManager) await loadCollegeAdminPortalData(); else await loadLectures();
     if (roleIsAdmin()) await loadAuditLogs();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.CREATE, 'lectures'); }
@@ -8942,10 +8991,11 @@ async function saveEditLecture(e) {
       patch.university_name = uni?.name || '';
     }
     await updateDoc(doc(db, 'lectures', id), patch);
-    await writeAuditLog('update_lecture', 'lectures', id, title, `تعديل محاضرة (${major} - ${lectureDate})`, patch.university_id || l.university_id || '');
+    const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
+    if (!isCollegeManager) await writeAuditLog('update_lecture', 'lectures', id, title, `تعديل محاضرة (${major} - ${lectureDate})`, patch.university_id || l.university_id || '');
     $('lectureEditModal').classList.add('hidden');
     notify('تم تحديث المحاضرة.', 'good');
-    await loadLectures();
+    if (roleIsCollegeAdmin() && currentPortal === 'college') await loadCollegeAdminPortalData(); else await loadLectures();
     if (roleIsAdmin()) await loadAuditLogs();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `lectures/${id}`); }
@@ -8965,9 +9015,9 @@ async function setLectureArchive(id, archive) {
       archived_by: archive ? profile.id : '',
       updated_at: serverTimestamp()
     });
-    await writeAuditLog(archive ? 'archive_lecture' : 'restore_lecture', 'lectures', id, l.title, archive ? 'أرشفة المحاضرة' : 'استرجاع المحاضرة', l.university_id || '');
+    if (!(roleIsCollegeAdmin() && currentPortal === 'college')) await writeAuditLog(archive ? 'archive_lecture' : 'restore_lecture', 'lectures', id, l.title, archive ? 'أرشفة المحاضرة' : 'استرجاع المحاضرة', l.university_id || '');
     notify(archive ? 'تمت أرشفة المحاضرة.' : 'تم استرجاع المحاضرة.', 'good');
-    await loadLectures();
+    if (roleIsCollegeAdmin() && currentPortal === 'college') await loadCollegeAdminPortalData(); else await loadLectures();
     if (roleIsAdmin()) await loadAuditLogs();
   } catch (error) {
     try { handleFirestoreError(error, OperationType.UPDATE, `lectures/${id}`); }
@@ -10725,6 +10775,10 @@ document.addEventListener('click', async e => {
     else if (a === 'refresh-college-portal') await loadCollegeAdminPortalData();
     else if (a === 'refresh-college-manager-requests') await loadCollegeManagerRequests();
     else if (a === 'review-college-manager') await reviewCollegeManagerRequest(b.dataset.id, b.dataset.status);
+    else if (a === 'college-save-student') await saveCollegeStudentEdit(b.dataset.id);
+    else if (a === 'college-toggle-student') await toggleCollegeStudentArchive(b.dataset.id, b.dataset.archived === 'true');
+    else if (a === 'college-edit-lecture') openEditLecture(b.dataset.id);
+    else if (a === 'college-toggle-lecture') await setLectureArchive(b.dataset.id, b.dataset.archived === 'true');
     else if (a === 'student-auth-tab') switchStudentAuthTab(b.dataset.tab);
     else if (a === 'head-auth-tab') switchHeadAuthTab(b.dataset.tab);
     else if (a === 'open-welcome-modal') openWelcomeModal();
