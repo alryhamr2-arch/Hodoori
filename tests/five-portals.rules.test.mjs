@@ -55,6 +55,12 @@ beforeEach(async () => {
       role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
       college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false
     });
+    await setDoc(doc(db, 'profiles/student_a'), {
+      id: 'student_a', full_name: 'طالب أ', email: 'student-a@example.com',
+      role: 'student', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ', major: 'محاسبة',
+      is_active: true, is_archived: false
+    });
     await setDoc(doc(db, 'college_manager_assignments/college_a'), {
       uid: 'college_manager_a', university_id: 'uni_bahri', college_id: 'college_a',
       is_active: true, approved_by: 'uni_manager'
@@ -258,6 +264,13 @@ test('platform administrator cannot read student, result, lecture or attendance 
   }).firestore();
 
   await assertFails(getDoc(doc(db, 'students/student_a')));
+  await assertFails(getDoc(doc(db, 'profiles/student_a')));
+  await assertSucceeds(getDoc(doc(db, 'profiles/college_manager_a')));
+  await assertFails(getDocs(collection(db, 'profiles')));
+  const staffProfiles = await assertSucceeds(getDocs(query(
+    collection(db, 'profiles'), where('role', 'in', ['admin', 'university_admin', 'college_admin', 'head'])
+  )));
+  assert.equal(staffProfiles.size, 2);
   await assertFails(getDoc(doc(db, 'student_results/student_a')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_a')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
