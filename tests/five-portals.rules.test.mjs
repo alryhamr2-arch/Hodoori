@@ -101,6 +101,21 @@ beforeEach(async () => {
       is_active: true, is_archived: false
     });
 
+    await setDoc(doc(db, 'lectures/legacy_name_conflict'), {
+      title: 'سجل قديم باسم كلية متعارض مع التخصص', lecture_date: '2026-12-01',
+      major: 'إدارة أعمال', specialization_id: 'spec_b',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', created_by: 'seed_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/legacy_spec_conflict'), {
+      title: 'سجل قديم بتخصص يتعارض مع اسم الكلية', lecture_date: '2026-12-01',
+      major: 'محاسبة', specialization_id: 'spec_a',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_name: 'كلية ب', created_by: 'seed_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+
     for (const [id, collegeId, collegeName, specId, major] of [
       ['student_a', 'college_a', 'كلية أ', 'spec_a', 'محاسبة'],
       ['student_b', 'college_b', 'كلية ب', 'spec_b', 'إدارة أعمال']
@@ -232,6 +247,9 @@ test('college manager can read own college records but not another college', asy
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_b_student_b')));
   // A conflicting explicit college_id must override legacy name/specialization hints.
   await assertFails(getDoc(doc(db, 'lectures/lecture_conflicting_college')));
+  // Legacy records without college_id are visible only when every available tenant hint agrees.
+  await assertFails(getDoc(doc(db, 'lectures/legacy_name_conflict')));
+  await assertFails(getDoc(doc(db, 'lectures/legacy_spec_conflict')));
 });
 
 test('platform administrator cannot read student, result, lecture or attendance records', async () => {
