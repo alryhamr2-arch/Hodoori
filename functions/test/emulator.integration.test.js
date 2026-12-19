@@ -66,7 +66,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     college_id: "college_a", specialization_id: "spec_a",
     major: "علوم الحاسوب"
   });
-  await db.doc("head_requests/${maleHead.uid}").set({
+  await db.doc(`head_requests/${maleHead.uid}`).set({
     user_id: maleHead.uid, full_name: "Male Head", email: maleHead.email,
     university_id: "uni_a", university_name: "جامعة بحري",
     college_id: "college_a", college_name: "كلية أ",
@@ -102,24 +102,24 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
 
   const crossCollege = await callable(otherManager, "reviewHeadAppointmentByCollege", {
-    requestId: "${maleHead.uid}", status: "approved"
+    requestId: maleHead.uid, status: "approved"
   });
   assert.equal(crossCollege.body.error?.status, "PERMISSION_DENIED", `a manager assigned to another college must not review this request: ${JSON.stringify(crossCollege.body)}`);
 
   const universityAttempt = await callable(universityManager, "reviewHeadAppointmentByUniversity", {
-    requestId: "${maleHead.uid}", status: "university_approved"
+    requestId: maleHead.uid, status: "university_approved"
   });
   assert.equal(universityAttempt.body.error?.status, "PERMISSION_DENIED",
     `university managers must not approve specialization-head requests: ${JSON.stringify(universityAttempt.body)}`);
 
   const centralAttemptBefore = await callable(admin, "finalizeHeadAppointment", {
-    requestId: "${maleHead.uid}"
+    requestId: maleHead.uid
   });
   assert.equal(centralAttemptBefore.body.error?.status, "PERMISSION_DENIED",
     `central system admin must not approve head appointments: ${JSON.stringify(centralAttemptBefore.body)}`);
 
   const reviewed = await callable(manager, "reviewHeadAppointmentByCollege", {
-    requestId: "${maleHead.uid}", status: "approved"
+    requestId: maleHead.uid, status: "approved"
   });
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body));
   assert.equal(reviewed.body.result?.status, "approved",
@@ -128,7 +128,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const promoted = (await db.doc(`profiles/${maleHead.uid}`).get()).data();
   assert.equal(promoted.role, "head");
   assert.deepEqual(promoted.roles, ["head", "student"]);
-  const approvedRequest = (await db.doc("head_requests/${maleHead.uid}").get()).data();
+  const approvedRequest = (await db.doc(`head_requests/${maleHead.uid}`).get()).data();
   assert.equal(approvedRequest.status, "approved");
   assert.equal(approvedRequest.college_approved_by, manager.uid);
   const approvedStudent = (await db.doc(`students/${maleHead.uid}`).get()).data();
@@ -140,7 +140,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   assert.equal(approvedSlot.is_active, true);
 
   const centralAttemptAfter = await callable(admin, "finalizeHeadAppointment", {
-    requestId: "${maleHead.uid}"
+    requestId: maleHead.uid
   });
   assert.equal(centralAttemptAfter.body.error?.status, "PERMISSION_DENIED",
     `central system admin must remain outside the appointment workflow: ${JSON.stringify(centralAttemptAfter.body)}`);
