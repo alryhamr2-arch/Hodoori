@@ -1337,10 +1337,11 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
         <div class="notice">جامعة بحري هي الجامعة المعتمدة على المنصة.</div>
-        <div class="notice">الدخول متاح لمدير الجامعة المعتمد. إذا لم تكن لديك صلاحية بعد، يمكنك تقديم طلب إدارة جامعة بحري ليُراجع ويُعتمد من مدير النظام.</div>
+        <div class="notice">الدخول متاح لمدير جامعة بحري المعتمد فقط.</div>
+        <div id="universityManagerRequestClosedNotice" class="notice warn hidden">تم اعتماد مدير جامعة بحري بالفعل، ولذلك أُغلق استقبال طلبات إدارة الجامعة.</div>
         <div class="actions" style="margin:12px 0">
           <button class="btn small" type="button" data-action="university-auth-tab" data-tab="login">دخول الحساب المعتمد</button>
-          <button class="btn secondary small" type="button" data-action="university-auth-tab" data-tab="request">طلب إدارة جامعة بحري</button>
+          <button id="universityManagerRequestTab" class="btn secondary small" type="button" data-action="university-auth-tab" data-tab="request">طلب إدارة جامعة بحري</button>
         </div>
         <div id="universityAuthLoginPane">
           <form id="universityAdminLoginForm">
@@ -6305,6 +6306,10 @@ async function universityManagerRequestSignup(e) {
     notify('أكمل بيانات الطلب وتأكد أن كلمة المرور 6 أحرف على الأقل.', 'error');
     return;
   }
+  try {
+    const slot = await getDoc(doc(db, 'university_manager_slots', 'bahri'));
+    if (slot.exists()) { notify('تم اعتماد مدير جامعة بحري بالفعل. استقبال طلبات جديدة مغلق.', 'warn'); await refreshUniversityManagerRequestAvailability(); return; }
+  } catch (checkError) { notify('تعذر التحقق من إتاحة منصب مدير الجامعة؛ لم يتم إنشاء الطلب.', 'error'); return; }
   setSavedIntent('university_admin');
   suppressAuthListener = true;
   try {
@@ -8461,6 +8466,13 @@ async function reviewUniversityManagerRequest(id, status) {
         notify('يوجد ملف صلاحيات مسبق لهذا الحساب. راجعه يدوياً قبل اعتماد الطلب لتجنب تغيير دور قائم.', 'error');
         return;
       }
+      const managerSlotRef = doc(db, 'university_manager_slots', 'bahri');
+      const managerSlot = await getDoc(managerSlotRef);
+      if (managerSlot.exists()) {
+        notify('تم اعتماد مدير جامعة بحري مسبقاً. لا يمكن اعتماد حساب مدير ثانٍ.', 'error');
+        return;
+      }
+      batch.set(managerSlotRef, { user_id: req.user_id, email: String(req.email || '').slice(0, 150), university_id: university.id, created_by: profile.id, created_at: serverTimestamp() });
       batch.set(profileRef, {
         id: req.user_id,
         full_name: String(req.full_name || '').slice(0, 120),
@@ -10666,6 +10678,24 @@ function switchCollegeAuthTab(tab) {
   $('collegeAuthRequestPane')?.classList.toggle('hidden', tab !== 'request');
 }
 
+async function refreshUniversityManagerRequestAvailability() {
+  const tab = $('universityManagerRequestTab');
+  const pane = $('universityAuthRequestPane');
+  if (!db || !tab || !pane) return;
+  try {
+    const slot = await getDoc(doc(db, 'university_manager_slots', 'bahri'));
+    const locked = slot.exists();
+    tab.classList.toggle('hidden', locked);
+    if (locked) {
+      pane.classList.add('hidden');
+      const loginPane = $('universityAuthLoginPane');
+      loginPane?.classList.remove('hidden');
+      const notice = $('universityManagerRequestClosedNotice');
+      if (notice) notice.classList.remove('hidden');
+    }
+  } catch (error) { console.warn('Could not check Bahri manager slot', error); }
+}
+
 function showLoginMode(mode) {
   // Any authenticated user must be resolved through afterLogin before a login/signup
   // panel is shown. This prevents registered students from briefly landing on signup
@@ -10719,6 +10749,7 @@ function showLoginMode(mode) {
     applyKnownStudentAccountRestriction();
   }
   if (mode === 'university') {
+    refreshUniversityManagerRequestAvailability();
     $('universityAuthRequestPane')?.classList.add('hidden');
     $('universityAuthLoginPane')?.classList.remove('hidden');
   }
