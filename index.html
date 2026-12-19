@@ -3475,10 +3475,9 @@ async function saveCollegeStudentEdit(studentId) {
   const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
   if (!student) return notify('سجل الطالب خارج نطاق كليتك.', 'error');
   const fullName = $('collegeStudentName_' + studentId)?.value.trim().slice(0,120);
-  const department = $('collegeStudentDepartment_' + studentId)?.value.trim().slice(0,120);
-  if (!fullName || !department) return notify('أدخل اسم الطالب والقسم.', 'error');
+  if (!fullName) return notify('أدخل اسم الطالب.', 'error');
   try {
-    await updateDoc(doc(db,'students',studentId),{full_name:fullName,department,updated_at:serverTimestamp()});
+    await updateDoc(doc(db,'students',studentId),{full_name:fullName,updated_at:serverTimestamp()});
     notify('تم تحديث بيانات الطالب داخل كليتك.', 'good');
     await loadCollegeAdminPortalData();
   } catch(error) { notify('تعذر تعديل الطالب: '+friendlyError(error),'error'); }
@@ -3534,7 +3533,7 @@ async function loadCollegeAdminPortalData() {
     $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
     $('collegeAdminExams').innerHTML = examDocs.length ? examDocs.map(d => { const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.title||'امتحان')+'</strong><small>'+esc(formatExamDate(x.exam_date))+' · '+esc(x.note||'')+'</small></div></div>'; }).join('') : '<div class="empty">لا توجد مواعيد امتحانات لهذه الكلية.</div>';
     $('collegeAdminStudents').innerHTML = activeStudents.length ? activeStudents.map(x =>
-      '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small><details><summary>تعديل بيانات الطالب</summary><div class="grid"><input id="collegeStudentName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120" aria-label="اسم الطالب"><input id="collegeStudentDepartment_'+esc(x.id)+'" value="'+esc(x.department||'')+'" maxlength="120" placeholder="القسم" aria-label="القسم"></div><button class="btn small" data-action="college-save-student" data-id="'+esc(x.id)+'">حفظ التعديل</button></details></div><div class="item-actions"><button class="btn light small" data-action="college-toggle-student" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
+      '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small><details><summary>تعديل بيانات الطالب</summary><div class="grid"><input id="collegeStudentName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120" aria-label="اسم الطالب"></div><button class="btn small" data-action="college-save-student" data-id="'+esc(x.id)+'">حفظ الاسم</button></details></div><div class="item-actions"><button class="btn light small" data-action="college-toggle-student" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
     ).join('') : '<div class="empty">لا توجد سجلات طلاب مرتبطة بهذه الكلية.</div>';
     $('collegeAdminLectures').innerHTML = lectureDocs.length ? lectures.map(x =>
       '<div class="item"><div class="item-main"><strong>'+esc(x.title||'محاضرة')+'</strong><small>'+esc(x.major||'')+' · '+esc(x.lecture_date||'')+'</small></div><div class="item-actions"><button class="btn secondary small" data-action="college-edit-lecture" data-id="'+esc(x.id)+'">تعديل</button><button class="btn light small" data-action="college-toggle-lecture" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
