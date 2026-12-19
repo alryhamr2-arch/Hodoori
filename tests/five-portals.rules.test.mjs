@@ -58,6 +58,12 @@ beforeEach(async () => {
       uid: 'college_manager_a', university_id: 'uni_bahri', college_id: 'college_a',
       is_active: true, approved_by: 'uni_manager'
     });
+    await setDoc(doc(db, 'audit_logs/academic_log'), {
+      target_collection: 'students', action: 'archive_student'
+    });
+    await setDoc(doc(db, 'audit_logs/platform_log'), {
+      target_collection: 'profiles', action: 'update_staff_profile'
+    });
 
     const now = new Date();
     await setDoc(doc(db, 'lectures/lecture_conflicting_college'), {
@@ -151,6 +157,8 @@ test('platform administrator cannot read student, result, lecture or attendance 
   await assertFails(getDoc(doc(db, 'student_results/student_a')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_a')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
+  await assertFails(getDoc(doc(db, 'audit_logs/academic_log')));
+  await assertSucceeds(getDoc(doc(db, 'audit_logs/platform_log')));
 });
 
 test('university manager can atomically approve a college manager and assign one college', async () => {
