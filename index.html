@@ -3949,17 +3949,12 @@ function downloadUniversityResultsTemplate(){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hodoori-results-template.csv';a.click();URL.revokeObjectURL(url);
 }
 function renderUniversityAdminResultControls(){
- const el=$('uniResultCollege'),batchEl=$('uniResultBatch'); if(!el)return;
- const old=el.value,oldBatch=batchEl?.value;
- const rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
+ const el=$('uniResultCollege'),batchEl=$('uniResultBatch');if(!el)return;
+ const old=el.value,oldBatch=batchEl?.value,rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
  el.innerHTML='<option value="">اختر الكلية</option>'+rows.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
  if(rows.some(c=>c.id===old))el.value=old;
- if(batchEl){
-  const batches=[...new Set(universityAdminCache.students.map(s=>String(s.batch||s.cohort||'').match(/20\d{2}/)?.[0]||'').filter(Boolean))].sort();
-  const available=batches.length?batches:['2023','2024'];
-  batchEl.innerHTML='<option value="all">كل الدفعات</option>'+available.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
-  if(oldBatch==='all')batchEl.value='all';else if(available.includes(oldBatch))batchEl.value=oldBatch;
- }
+ if(batchEl){const college=rows.find(c=>c.id===el.value),batches=[...new Set(universityAdminCache.students.filter(s=>s.college_id===el.value||(!s.college_id&&college&&academicNamesEquivalent(s.college_name||'',college.name,'college'))).map(resultStudentBatch).filter(Boolean))].sort();
+ batchEl.innerHTML='<option value="">اختر الدفعة</option>'+batches.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(batches.includes(oldBatch))batchEl.value=oldBatch;}
 }
 function parseResultsCsv(source){
  const lines=String(source||'') .replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
@@ -3969,20 +3964,26 @@ function parseResultsCsv(source){
  for(const h of ['student_number','student_name','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
  return lines.slice(1).map(line=>{let c=parse(line),r={};heads.forEach((h,i)=>r[h]=c[i]||'');return r;}).filter(r=>r.student_number&&r.course_en);
 }
-async function readUniversityResultsFile(file){
- const name=String(file?.name||'').toLowerCase();
- if(name.endsWith('.csv')) return parseResultsCsv(await file.text());
- if(!/\.(xlsx|xls)$/.test(name)) throw new Error('صيغة الملف غير مدعومة. استخدم CSV أو Excel ‏(.xlsx/.xls).');
- if(!window.XLSX) throw new Error('تعذر تحميل قارئ ملفات Excel. حدّث الصفحة وحاول مجدداً، أو استخدم CSV مؤقتاً.');
- const workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
- const sheet=workbook.Sheets[workbook.SheetNames[0]];
- if(!sheet) throw new Error('ملف Excel لا يحتوي على ورقة بيانات.');
- const matrix=window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
- if(matrix.length<2) throw new Error('ملف Excel فارغ.');
- const heads=matrix[0].map(x=>String(x||'').trim().toLowerCase().replace(/^\ufeff/,''));
- for(const h of ['student_number','student_name','specialization','course_en','grade']) if(!heads.includes(h)) throw new Error('العمود المطلوب غير موجود: '+h);
- return matrix.slice(1).map(c=>{const row={};heads.forEach((h,i)=>row[h]=String(c[i]??'').trim());return row;}).filter(row=>row.student_number&&row.course_en);
+function normalizeResultPdfHeader(value){return normalizeAcademicName(String(value||'').toLowerCase()).replace(/[\s_\-:：.()]/g,'');}
+async function readUniversityResultsPdf(file){
+ if(!window.pdfjsLib)throw new Error('تعذر تحميل قارئ PDF. حدّث الصفحة واتصل بالإنترنت ثم حاول مجدداً.');
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,all=[];
+ const aliases={student_number:['studentnumber','universitynumber','رقمالطالب','الرقمالجامعي','رقمالجلوس'],student_name:['studentname','fullname','اسمالطالب','الاسم'],specialization:['specialization','major','التخصص','اسمالتخصص'],course_en:['courseen','course','subject','المقرر','المادة','اسمالمقرر'],grade:['grade','mark','score','الدرجة','التقدير'],course_ar:['coursear'],credit_hours:['credithours','الساعات'],gpa:['gpa','المعدل'],academic_status:['academicstatus','الحالة']};
+ const keys=Object.keys(aliases);
+ for(let p=1;p<=pdf.numPages;p++){
+  const page=await pdf.getPage(p),items=(await page.getTextContent()).items.filter(x=>String(x.str||'').trim()),groups=[];
+  for(const item of items){const y=Math.round(item.transform?.[5]||0),x=Number(item.transform?.[4]||0);let line=groups.find(g=>Math.abs(g.y-y)<=3);if(!line){line={y,cells:[]};groups.push(line);}line.cells.push({x,text:String(item.str).trim()});}
+  groups.sort((x,y)=>y.y-x.y).forEach(g=>{g.cells.sort((x,y)=>x.x-y.x);all.push(g.cells);});
+ }
+ let header=null,map=null;
+ for(const cells of all){const words=cells.map(x=>normalizeResultPdfHeader(x.text)),candidate={};for(const key of keys){const idx=words.findIndex(w=>aliases[key].some(alias=>w===normalizeResultPdfHeader(alias)||w.includes(normalizeResultPdfHeader(alias))));if(idx>=0)candidate[key]=idx;}if(['student_number','student_name','specialization','course_en','grade'].every(k=>candidate[k]!==undefined)){header=cells;map=candidate;break;}}
+ if(!header)throw new Error('لم أتعرف على عناوين الجدول. يجب أن يحتوي PDF على الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة.');
+ const columns=Object.keys(map).map(key=>({key,x:header[map[key]].x})).sort((x,y)=>x.x-y.x),rows=[];
+ for(const cells of all){if(cells===header)continue;const row={};keys.forEach(k=>row[k]='');for(const cell of cells){let best=null,distance=Infinity;for(const col of columns){const d=Math.abs(cell.x-col.x);if(d<distance){distance=d;best=col;}}if(best&&distance<180)row[best.key]=(row[best.key]+' '+cell.text).trim();}if(row.student_number&&row.student_name&&row.specialization&&row.course_en&&row.grade)rows.push(row);}
+ if(!rows.length)throw new Error('لم أستطع استخراج صفوف النتائج. قد يكون PDF صورة ممسوحة ضوئياً أو جدوله غير منتظم؛ يلزم PDF نصي بجدول واضح.');return rows;
 }
+async function readUniversityResultsFile(file){if(!String(file?.name||'').toLowerCase().endsWith('.pdf'))throw new Error('ارفع ملف النتائج بصيغة PDF فقط.');return readUniversityResultsPdf(file);}
 function resultNumberKey(v){return normalizeUniversityNumber(v);}
 function resultReviewCaseId(parts){
  const raw=parts.map(x=>normalizeAcademicName(x)).join('|');
@@ -4009,7 +4010,7 @@ async function importUniversityResults(){
      })()
    : universityAdminCache.students;
  const batch=$('uniResultBatch')?.value,year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
- if(!college||!batch||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اختر الكلية والدفعة والعام ونوع النتيجة وحدد ملف CSV.','error');
+ if(!college||!batch||batch==='all'||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اختر الكلية والدفعة والعام ونوع النتيجة وحدد ملف PDF.','error');
  try{
   status.textContent='جارٍ تحليل الملف ومطابقة الرقم والاسم والكلية والتخصص والدفعة…';
   const rows=await readUniversityResultsFile(file),identities=new Map(),numberIdentities=new Map(),matched=new Map(),reviewCases=[];
@@ -4151,6 +4152,10 @@ function renderUniversityAdminCatalogs() {
         }).join('')
       : '<div class="empty">لا توجد كليات مسجلة بعد.</div>';
   }
+  const collegeHints=$('uniAdminCollegeSuggestions');
+  if(collegeHints){const names=[...new Set([...(universityAdminCache.colleges||[]).map(x=>x.name),...(universityAdminCache.students||[]).map(x=>x.college_name)].map(x=>String(x||'').trim()).filter(Boolean))].sort();collegeHints.innerHTML=names.map(x=>'<option value="'+esc(x)+'"></option>').join('');}
+  const specHints=$('uniAdminSpecializationSuggestions');
+  if(specHints){const names=[...new Set([...(universityAdminCache.specializations||[]).map(x=>x.name),...(universityAdminCache.students||[]).map(x=>x.major||x.specialization_name)].map(x=>String(x||'').trim()).filter(Boolean))].sort();specHints.innerHTML=names.map(x=>'<option value="'+esc(x)+'"></option>').join('');}
   if (specsEl) {
     specsEl.innerHTML = universityAdminCache.specializations.length
       ? universityAdminCache.specializations.map(sp => {
