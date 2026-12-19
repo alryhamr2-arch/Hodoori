@@ -1404,6 +1404,20 @@ match /test/connection {
     }
 
     // University manager applications: applicant can access only their own request; central admin reviews.
+    match /university_manager_slots/{slotId} {
+      allow get: if slotId == 'bahri';
+      allow list: if false;
+      allow create: if slotId == 'bahri' && isAdmin() &&
+        incoming().keys().hasOnly(['user_id','email','university_id','created_by','created_at']) &&
+        incoming().user_id is string &&
+        incoming().created_by == request.auth.uid &&
+        incoming().created_at == request.time &&
+        existsAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)) &&
+        getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.role == 'university_admin' &&
+        getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.university_id == incoming().university_id;
+      allow update, delete: if false;
+    }
+
     match /university_manager_requests/{requestId} {
       allow get: if isValidId(requestId) && (
         isAdmin() ||
@@ -1414,6 +1428,7 @@ match /test/connection {
         isVerifiedUser() &&
         requestId == request.auth.uid &&
         isValidUniversityManagerRequest(incoming()) &&
+        !exists(/databases/$(database)/documents/university_manager_slots/bahri) &&
         incoming().user_id == request.auth.uid &&
         incoming().email.lower() == request.auth.token.email.lower() &&
         incoming().status == 'pending' &&
