@@ -1446,6 +1446,8 @@ service cloud.firestore {
         (isCollegeAdmin() &&
           collegeDataMatchesMyTenant(request.resource.data) &&
           request.resource.data.college_id == myProfile().college_id &&
+          request.resource.data.university_name == myProfile().university_name &&
+          request.resource.data.college_name == myProfile().college_name &&
           request.resource.data.status == 'pending' &&
           request.resource.data.student_number is string &&
           request.resource.data.student_number.size() > 0 &&
