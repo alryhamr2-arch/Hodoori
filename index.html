@@ -3411,11 +3411,13 @@ async function loadCollegeAdminPortalData() {
   if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
   const collegeId = String(profile.college_id);
   try {
+    const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
+    const specializationIds = specializationDocs.map(d => d.id);
     const [studentDocs, lectureDocs, attendanceDocs, resultDocs] = await Promise.all([
       getAllDocsPaged('students', [where('college_id', '==', collegeId)]),
-      getAllDocsPaged('lectures', [where('college_id', '==', collegeId)]),
-      getAllDocsPaged('attendance', [where('college_id', '==', collegeId)]),
-      getAllDocsPaged('student_results', [where('college_id', '==', collegeId)])
+      specializationIds.length ? getAllDocsPaged('lectures', [where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
+      specializationIds.length ? getAllDocsPaged('attendance', [where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
+      getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)])
     ]);
     const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
     $('collegeAdminStudentCount').textContent = String(activeStudents.length);
@@ -3852,7 +3854,7 @@ async function importUniversityResults(){
   }
   for(const [uid,g] of matched){
    const st=g.student;
-   ops.push({kind:'result',ref:doc(db,'student_results',uid),data:{student_uid:uid,university_id:profile.university_id,university_number:st.university_number,student_name:st.full_name,college_name:college.name,subjects:[],specialization:st.major||st.specialization_name||'',batch:resultStudentBatch(st)||batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()}});
+   ops.push({kind:'result',ref:doc(db,'student_results',uid),data:{student_uid:uid,university_id:profile.university_id,university_number:st.university_number,student_name:st.full_name,college_id:college.id,college_name:college.name,subjects:[],specialization:st.major||st.specialization_name||'',batch:resultStudentBatch(st)||batch,academic_year:year,[field]:{subjects:g.subjects,gpa:g.gpa,academic_status:g.academic_status,result_type:type},updated_at:serverTimestamp()}});
   }
   for(let n=0;n<ops.length;n+=350){
    const writer=writeBatch(db);
