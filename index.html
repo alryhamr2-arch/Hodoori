@@ -3128,105 +3128,44 @@ function renderUniversityAdminHeads() {
 async function reviewUniversityHeadRequest(id, status) {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const req = universityAdminCache.headRequests.find(r => r.id === id);
-  if (!req || !['pending', 'university_approved'].includes(req.status) || isArchived(req) || req.user_id !== id ||
+  if (!req || req.status !== 'pending' || isArchived(req) || req.user_id !== id ||
       req.user_id === auth?.currentUser?.uid || req.university_id !== profile.university_id ||
-      !['approved', 'rejected'].includes(status)) {
-    notify('الطلب غير صالح أو لا يتبع جامعتك.', 'error');
-    return;
+      !['university_approved', 'rejected'].includes(status)) {
+    notify('الطلب غير صالح أو لا يتبع جامعتك، أو تمت مراجعته مسبقاً.', 'error'); return;
+  }
+  if (status === 'university_approved') {
+    const norm = value => String(value || '').trim().toLocaleLowerCase('ar').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u065F]/g, '').replace(/[\sـ.,،؛:!؟_-]+/g, ' ');
+    const spec = universityAdminCache.specializations.find(x => x.id === req.specialization_id && x.university_id === profile.university_id && x.college_id === req.college_id && norm(x.name) === norm(req.major) && isActiveRecord(x));
+    const college = universityAdminCache.colleges.find(x => x.id === req.college_id && x.university_id === profile.university_id && isActiveRecord(x));
+    if (!spec || !college || !['male', 'female'].includes(req.gender)) {
+      notify('لا يمكن رفع الطلب: راجع تطابق الكلية والتخصص وحالة النوع أولاً.', 'error'); return;
+    }
   }
   try {
-    if (status === 'rejected') {
-      await updateDoc(doc(db, 'head_requests', id), {
-        status: 'rejected',
-        university_reviewed_by: auth.currentUser.uid,
-        university_reviewed_at: serverTimestamp(),
-        university_review_note: '',
-        updated_at: serverTimestamp()
-      });
-      await loadUniversityAdminData();
-      notify('تم رفض طلب رئاسة التخصص.', 'good');
-      return;
-    }
-
-    if (!['male', 'female'].includes(req.gender)) {
-      throw new Error('طلب الرئاسة لا يحتوي نوعاً صحيحاً.');
-    }
-    const uid = req.user_id;
-    const profileRef = doc(db, 'profiles', uid);
-    const requestRef = doc(db, 'head_requests', id);
-    const slotId = [req.university_id, req.specialization_id, req.gender].join('__');
-    const slotRef = doc(db, 'head_assignments', slotId);
-    const uniRef = doc(db, 'universities', req.university_id);
-    const collegeRef = doc(db, 'colleges', req.college_id);
-    const specRef = doc(db, 'specializations', req.specialization_id);
-
-    await runTransaction(db, async transaction => {
-      const [freshRequest, profileSnap, slotSnap, uniSnap, collegeSnap, specSnap] = await Promise.all([
-        transaction.get(requestRef), transaction.get(profileRef), transaction.get(slotRef),
-        transaction.get(uniRef), transaction.get(collegeRef), transaction.get(specRef)
-      ]);
-      if (!freshRequest.exists() || !['pending', 'university_approved'].includes(freshRequest.data().status) ||
-          freshRequest.data().is_archived === true ||
-          freshRequest.data().university_id !== profile.university_id) {
-        throw new Error('حالة الطلب تغيرت أو لم يعد تابعاً لجامعتك؛ حدّث الصفحة.');
-      }
-      const activeRecord = snap => snap.exists() &&
-        snap.data().is_active === true && snap.data().is_archived === false;
-      if (!activeRecord(uniSnap) || !activeRecord(collegeSnap) || !activeRecord(specSnap) ||
-          collegeSnap.data().university_id !== req.university_id ||
-          specSnap.data().university_id !== req.university_id ||
-          specSnap.data().college_id !== req.college_id || specSnap.data().name !== req.major) {
-        throw new Error('الجامعة أو الكلية أو التخصص غير نشط أو غير مطابق للطلب.');
-      }
-      if (slotSnap.exists() && slotSnap.data().is_active === true && slotSnap.data().uid !== uid) {
-        throw new Error('يوجد رئيس نشط معتمد بالفعل لهذا النوع في التخصص.');
-      }
-      const existingProfile = profileSnap.exists() ? profileSnap.data() : null;
-      if (existingProfile && ['admin', 'university_admin'].includes(existingProfile.role)) {
-        throw new Error('لا يمكن تحويل حساب إداري إلى رئيس تخصص.');
-      }
-      if (existingProfile && existingProfile.role === 'head' &&
-          (existingProfile.university_id !== req.university_id ||
-           existingProfile.specialization_id !== req.specialization_id ||
-           existingProfile.gender !== req.gender)) {
-        throw new Error('الحساب مرتبط مسبقاً بتعيين رئيس تخصص مختلف.');
-      }
-
-      const now = serverTimestamp();
-      const base = existingProfile || {
-        id: uid, full_name: req.full_name, email: req.email, created_at: now
-      };
-      transaction.set(profileRef, {
-        ...base, id: uid, full_name: req.full_name, email: req.email,
-        role: 'head', roles: ['head', 'student'], gender: req.gender,
-        is_primary_admin: false, university_id: req.university_id,
-        university_name: req.university_name, college_id: req.college_id,
-        college_name: req.college_name, specialization_id: req.specialization_id,
-        major: req.major, is_active: true, is_archived: false, updated_at: now
-      });
-      transaction.set(slotRef, {
-        uid, gender: req.gender, university_id: req.university_id,
-        college_id: req.college_id, specialization_id: req.specialization_id,
-        is_active: true, approved_by: auth.currentUser.uid, approved_at: now
-      });
-      transaction.update(requestRef, {
-        status: 'approved',
-        university_reviewed_by: auth.currentUser.uid,
-        university_reviewed_at: now,
-        university_review_note: '',
-        approved_by: auth.currentUser.uid,
-        approved_at: now,
-        updated_at: now
-      });
-    });
+    const review = httpsCallable(functions, 'reviewHeadAppointmentByUniversity');
+    await review({ requestId: id, status, note: '' });
     await loadUniversityAdminData();
-    notify('تم اعتماد رئيس التخصص مباشرة وتفعيل صلاحياته.', 'good');
+    notify(status === 'university_approved' ? 'تمت موافقة الجامعة مبدئياً. أُحيل الطلب إلى مدير النظام للاعتماد النهائي.' : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
-    console.error('University head appointment approval failed:', error);
-    notify('تعذر اعتماد الطلب: ' + friendlyError(error), 'error');
+    console.error('University head request review failed:', error);
+    notify('تعذرت مراجعة الطلب: ' + friendlyError(error), 'error');
   }
 }
 
+async function finalizeUniversityHeadAppointment(id) {
+  if (!requireDb() || !roleIsAdmin() || currentPortal !== 'admin') return;
+  const req = headRequests.find(r => r.id === id);
+  if (!req || req.status !== 'university_approved' || isArchived(req)) { notify('الطلب غير موجود أو لم يحصل على موافقة الجامعة بعد.', 'error'); return; }
+  try {
+    const finalize = httpsCallable(functions, 'finalizeHeadAppointment');
+    await finalize({ requestId: id });
+    await Promise.all([loadHeadRequests(), loadStaffProfiles(), loadAuditLogs()]);
+    notify('تم الاعتماد النهائي وتفعيل رئيس التخصص بنجاح.', 'good');
+  } catch (error) {
+    console.error('Final head appointment approval failed:', error);
+    notify('تعذر الاعتماد النهائي: ' + friendlyError(error), 'error');
+  }
+}
 async function disableUniversityAdminHead(uid) {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const head = universityAdminCache.profiles.find(p =>
@@ -7758,7 +7697,8 @@ function renderHeadsPageRequests() {
             <small>${r.university_name ? 'الجامعة: ' + esc(r.university_name) + ' · ' : ''}التخصص: ${esc(r.major)} · ${esc(r.email)}</small>
           </div>
           <div class="item-actions">
-            ${!arch && r.status === 'university_approved' ? '<span class="pill">تمت الموافقة من مدير الجامعة</span>' : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>' : '')}
+            ${!arch && r.status === 'university_approved' ? '<span class="pill">موافقة الجامعة · بانتظار الاعتماد النهائي</span>' : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الجامعة</span>' : '')}
+            ${!arch && r.status === 'university_approved' && roleIsAdmin() ? '<button class="btn small" data-action="finalize-head-appointment" data-id="' + esc(r.id) + '">الاعتماد النهائي</button>' : ''}
             <button class="btn ${arch ? 'secondary' : 'light'} small" data-action="${arch ? 'restore-head-req' : 'archive-head-req'}" data-id="${esc(r.id)}">${arch ? 'استرجاع' : 'أرشفة'}</button>
           </div>
         </div>`;
@@ -10098,6 +10038,7 @@ document.addEventListener('click', async e => {
     else if (a === 'refresh-heads') await Promise.all([loadHeadRequests(), loadStaffProfiles()]);
     else if (a === 'refresh-university-manager-requests') await loadUniversityManagerRequests();
     else if (a === 'review-university-manager') await reviewUniversityManagerRequest(b.dataset.id, b.dataset.status);
+    else if (a === 'finalize-head-appointment') await finalizeUniversityHeadAppointment(b.dataset.id);
     else if (a === 'approve-head') await updateHeadRequest(b.dataset.id, 'approved');
     else if (a === 'reject-head') await updateHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'archive-head-req') await setHeadRequestArchive(b.dataset.id, true);
