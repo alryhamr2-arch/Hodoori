@@ -808,7 +808,7 @@ service cloud.firestore {
         isValidId(data.actor_uid) &&
         data.actor_name is string && data.actor_name.size() >= 1 && data.actor_name.size() <= 120 &&
         data.actor_email is string && data.actor_email.size() >= 3 && data.actor_email.size() <= 150 &&
-        data.actor_role in ['admin', 'head', 'university_admin'] &&
+        data.actor_role in ['admin', 'head', 'university_admin', 'college_admin'] &&
         data.created_at is timestamp;
     }
 
@@ -1758,6 +1758,14 @@ match /test/connection {
               'universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings'
             ]) ||
           (isHead() && incoming().actor_role == 'head') ||
+          (isCollegeAdmin() &&
+            incoming().actor_role == 'college_admin' &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().target_collection in [
+              'colleges', 'specializations', 'departments', 'students',
+              'student_results', 'result_review_cases', 'lectures', 'attendance',
+              'exams', 'head_requests'
+            ]) ||
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
             incoming().university_id == myProfile().university_id &&
