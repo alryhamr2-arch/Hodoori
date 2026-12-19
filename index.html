@@ -1807,28 +1807,6 @@ body{background:#f4f7f6;color:#19343a}
     <!-- 2. Universities (Admin only) -->
     <section class="page hidden" id="page-universities" hidden aria-hidden="true">
       <div class="card">
-        <div class="section-title"><h2>طلبات مدير جامعة بحري</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
-        <p class="hint">تُراجع طلبات إدارة جامعة بحري هنا، ويُربط الحساب تلقائياً بسجل الجامعة المعتمد دون اختيار جامعة يدوياً.</p>
-        <div id="universityManagerRequestsPageList" class="empty">جارٍ تحميل الطلبات…</div>
-      </div>
-      <div class="card">
-        <div class="section-title">
-          <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
-          <button class="btn secondary small" type="button" data-action="refresh-academic-submissions">تحديث</button>
-        </div>
-        <p class="hint">تُجمع اقتراحات الطلاب حسب الجامعة والكلية والتخصص. لا تتحول هذه البيانات إلى سجلات أكاديمية معتمدة ولا تمنح صلاحيات مدير جامعة إلا بعد مراجعة الإدارة.</p>
-        <div id="academicSubmissionsList" class="list"><div class="empty">جارٍ تحميل اقتراحات الطلاب…</div></div>
-      </div>
-      <div class="card">
-        <div class="section-title">
-          <h2>إضافة جامعة</h2>
-          <button class="btn secondary small" data-action="toggle-form" data-target="uniFormWrap">إظهار / إخفاء</button>
-        </div>
-        <div id="uniFormWrap">
-          <form id="uniForm">
-            <div class="grid">
-              <div class="field"><label>اسم الجامعة</l    <section class="page hidden" id="page-universities" hidden aria-hidden="true">
-      <div class="card">
         <div class="section-title">
           <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
           <button class="btn secondary small" type="button" data-action="refresh-academic-submissions">تحديث</button>
@@ -1838,7 +1816,30 @@ body{background:#f4f7f6;color:#19343a}
       </div>
     </section>
 
-    <!-- Colleges: centralized academic structure -->rm">
+    <!-- Colleges: centralized academic structure -->
+    <section class="page hidden" id="page-colleges">
+      <div class="card">
+        <div class="section-title">
+          <h2>إضافة كلية</h2>
+          <button class="btn secondary small" data-action="toggle-form" data-target="collegeFormWrap">إظهار / إخفاء</button>
+        </div>
+        <div id="collegeFormWrap">
+          <form id="collegeForm">
+            <div class="grid">
+              <div class="field"><label>الجامعة</label><select id="collegeUniversityId" required><option value="">اختر الجامعة</option></select></div>
+              <div class="field"><label>اسم الكلية</label><input id="collegeNameNew" maxlength="140" required placeholder="مثال: كلية الهندسة"></div>
+            </div>
+            <div class="grid">
+              <div class="field"><label>رمز الكلية (اختياري)</label><input id="collegeCodeNew" maxlength="30" placeholder="مثال: ENG"></div>
+              <div class="field"><label>وصف مختصر (اختياري)</label><input id="collegeDescriptionNew" maxlength="300" placeholder="نبذة عن الكلية"></div>
+            </div>
+            <button class="btn full" type="submit">حفظ الكلية</button>
+          </form>
+        </div>
+      </div>
+      <div id="collegeEditPanel" class="edit-panel hidden">
+        <div class="section-title"><h3>تعديل بيانات الكلية</h3><button class="btn light small" type="button" data-action="close-edit" data-target="collegeEditPanel">إلغاء</button></div>
+        <form id="collegeEditForm">
           <input type="hidden" id="editCollegeId">
           <div class="grid">
             <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" required></div>
