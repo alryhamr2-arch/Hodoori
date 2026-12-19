@@ -134,7 +134,7 @@ test('university manager can atomically approve a college manager and assign one
   }).firestore();
   const batch = writeBatch(managerDb);
   batch.update(doc(managerDb, 'college_manager_requests/college_applicant'), {
-    status: 'approved', college_id: 'college_a', college_name: 'كلية أ',
+    status: 'approved', college_id: 'college_b', college_name: 'كلية ب',
     reviewed_by: 'uni_manager', updated_at: serverTimestamp()
   });
   batch.set(doc(managerDb, 'college_manager_assignments/college_b'), {
