@@ -152,18 +152,19 @@ service cloud.firestore {
 
     function isCollegeAdmin() {
       let p = myProfile();
+      let collegePath = /databases/$(database)/documents/colleges/$(p.college_id);
       let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(p.college_id);
+      let college = get(collegePath);
+      let assignment = get(assignmentPath);
       return isVerifiedUser() && hasProfile() && p.role == 'college_admin' &&
         isEnabled(p) && isNotArchived(p) &&
         p.university_id is string && p.college_id is string &&
         isActiveBahriUniversityId(p.university_id) &&
-        exists(/databases/$(database)/documents/colleges/$(p.college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(p.college_id)).data.university_id == p.university_id &&
-        get(/databases/$(database)/documents/colleges/$(p.college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(p.college_id)).data.is_archived == false &&
-        exists(assignmentPath) && get(assignmentPath).data.uid == request.auth.uid &&
-        get(assignmentPath).data.university_id == p.university_id &&
-        get(assignmentPath).data.is_active == true;
+        college != null && college.data.university_id == p.university_id &&
+        college.data.is_active == true && college.data.is_archived == false &&
+        assignment != null && assignment.data.uid == request.auth.uid &&
+        assignment.data.university_id == p.university_id &&
+        assignment.data.is_active == true;
     }
 
     function collegeDataMatchesMyTenant(data) {
