@@ -37,6 +37,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Enable Firestore Rules API
+        run: gcloud services enable firebaserules.googleapis.com --project hodoori-4f344 --quiet
+
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
