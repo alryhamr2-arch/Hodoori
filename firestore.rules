@@ -315,7 +315,7 @@ service cloud.firestore {
         data.role == 'head' &&
         data.roles is list &&
         data.roles.hasAll(['head', 'student']) &&
-        data.roles.hasOnly(['head', 'student']) &&
+        data.roles.hasOnly(['head', 'student', 'college_admin']) &&
         data.gender in ['male', 'female'] &&
         data.university_id == manager.university_id &&
         data.is_active == true &&
