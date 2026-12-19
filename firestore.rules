@@ -1627,10 +1627,10 @@ service cloud.firestore {
       allow get: if isValidId(submissionId) && (
         isAdmin() ||
         (isVerifiedUser() && request.auth.uid == submissionId) ||
-        (isUniversityAdmin() && resource.data.university_name == myProfile().university_name)
+        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'])
       );
       allow list: if isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_name == myProfile().university_name) ||
+        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university']) ||
         (isVerifiedUser() && resource.data.user_id == request.auth.uid);
       allow create: if isValidId(submissionId) &&
         isVerifiedUser() &&
@@ -1672,7 +1672,8 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
         ) || (
           isUniversityAdmin() &&
-          existing().university_name == myProfile().university_name &&
+          isActiveBahriUniversityId(myProfile().university_id) &&
+          existing().university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'] &&
           existing().status == 'pending' &&
           incoming().user_id == existing().user_id &&
           incoming().student_id == existing().student_id &&
