@@ -112,6 +112,8 @@ test('college manager can read own college records but not another college', asy
   await assertSucceeds(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
 
   await assertFails(getDoc(doc(db, 'students/student_b')));
+  await assertFails(getDoc(doc(db, 'colleges/college_b')));
+  await assertFails(getDoc(doc(db, 'specializations/spec_b')));
   await assertFails(getDoc(doc(db, 'student_results/student_b')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_b')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_b_student_b')));
