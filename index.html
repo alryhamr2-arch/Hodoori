@@ -2497,6 +2497,7 @@ import {
   doc,
   getDoc,
   getDocFromServer,
+  onSnapshot,
   getDocs,
   getCountFromServer,
   setDoc,
@@ -5341,11 +5342,16 @@ function resultArabicStatus(value) {
   const map = {pass:'ناجح',pas:'ناجح',promoted:'مرفّع',prm:'مرفّع',pending:'قيد الانتظار',supplementary:'ملاحق',sup1f:'ملاحق في مقرر واحد',sup2f:'ملاحق في مقررين',sup3f:'ملاحق في ثلاثة مقررات', 'sup2f+1sub':'ملاحق في مقررين ومقرر بديل', '3sub':'ثلاثة مقررات بديلة',resit:'إعادة امتحان',repeat:'إعادة',rpt:'إعادة',repeated:'إعادة',redo:'إعادة مقرر',rrg:'إعادة تسجيل',failed:'راسب',incomplete:'غير مكتمل',warning:'إنذار',sus:'موقوف'};
   return map[key] || (value ? String(value) : 'غير محدد');
 }
+let studentResultUnsubscribe = null;
 async function loadStudentOwnResult(student) {
-  const target = $('studentResultContent'), badge = $('studentResultBadge');
+  const target = $('studentResultContent');
   if (!target || !auth?.currentUser || !student) return;
+  if (studentResultUnsubscribe) { studentResultUnsubscribe(); studentResultUnsubscribe = null; }
+  const uid = auth.currentUser.uid;
   target.textContent = 'جارٍ تحميل نتيجتك…';
-  const snap = await getDoc(doc(db, 'student_results', auth.currentUser.uid));
+  studentResultUnsubscribe = onSnapshot(doc(db, 'student_results', uid), snap => {
+    if (!auth?.currentUser || auth.currentUser.uid !== uid || !$('studentResultContent')) return;
+    const badge = $('studentResultBadge');
   if (!snap.exists()) {
     target.innerHTML = '<div class="empty">لم تُنشر نتيجة مرتبطة بحسابك حتى الآن. ستظهر هنا بعد اعتمادها من إدارة الجامعة.</div>';
     if (badge) { badge.textContent = 'لم تُنشر بعد'; badge.className = 'pill neutral'; }
@@ -5380,6 +5386,11 @@ async function loadStudentOwnResult(student) {
       (rows?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>م</th><th>المقرر / Course</th><th>التقدير / Grade</th><th>الساعات / CH</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">لا توجد تفاصيل مقررات.</div>');
   }).join('<hr>');
   if (badge) { badge.textContent = entries.length>1 ? 'أكثر من نتيجة' : entries[0].title; badge.className = 'pill'; }
+  }, error => {
+    console.warn('Student result subscription failed:', error);
+    const el = $('studentResultContent');
+    if (el && auth?.currentUser?.uid === uid) el.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
+  });
 }
 
 function renderStudentPortal(st) {
