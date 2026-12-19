@@ -1034,6 +1034,131 @@ body{background:#f4f7f6;color:#19343a}
  .welcome-choice{padding:20px 16px}
 }
 </style>
+
+<style id="hodoori-final-design-system-2026">
+/* Final Bahri-wide visual refinement. Presentation only: no IDs, actions, data, or workflows changed. */
+:root{
+ --hd-ink:#17343b;--hd-muted:#6d8184;--hd-teal:#087b70;--hd-teal-dark:#07544f;
+ --hd-navy:#102c3b;--hd-gold:#c6a565;--hd-line:#dce8e6;--hd-paper:#fff;
+ --hd-soft:#f2f7f5;--hd-shadow:0 14px 34px rgba(16,44,59,.07);
+ --hd-radius:22px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{color:var(--hd-ink);background:linear-gradient(180deg,#f0f5f4 0,#f8faf9 340px,#f3f7f6 100%)}
+.top{background:radial-gradient(circle at 8% 0,rgba(198,165,101,.18),transparent 18rem),linear-gradient(118deg,#102c3b 0%,#124b51 58%,#087b70 100%);box-shadow:0 16px 38px rgba(16,44,59,.18)}
+.top:before,.top:after{border-color:rgba(226,199,145,.22)}
+.logo{border:1px solid rgba(226,199,145,.45);box-shadow:inset 0 1px rgba(255,255,255,.16),0 7px 20px rgba(0,0,0,.12)}
+.wrap{width:min(100%,1240px)}
+.card,.portal-gateway-card,.staff-header-card{border:1px solid var(--hd-line);box-shadow:var(--hd-shadow)}
+.card{border-radius:var(--hd-radius);background:rgba(255,255,255,.97)}
+.card h2{color:#173d43;font-weight:850;letter-spacing:-.2px}
+.card h3{color:#17665e}
+.muted,.hint{color:var(--hd-muted)}
+.notice{border-radius:16px;box-shadow:0 6px 18px rgba(16,44,59,.04)}
+.field label{color:#36585b;font-weight:800}
+.field input,.field select,.field textarea,.filter-bar input,.filter-bar select{
+ border:1px solid #d5e3e1;border-radius:13px;background:#fbfdfc;color:var(--hd-ink)
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+ border-color:var(--hd-teal);box-shadow:0 0 0 4px rgba(8,123,112,.11)
+}
+.btn{border-radius:13px;background:linear-gradient(125deg,#075b56,#0b8b78);box-shadow:0 7px 17px rgba(8,123,112,.16);font-weight:850}
+.btn.secondary{background:#e8f3f0;color:#075f58;border:1px solid #cfe3dd;box-shadow:none}
+.btn.light{background:#f4f7f6;color:#38565b;border:1px solid #dfe9e7;box-shadow:none}
+.btn.danger{background:#fff1f1;color:#a52d39;border:1px solid #f0d6d8;box-shadow:none}
+.btn.warn{background:#fff8e9;color:#88652a;border:1px solid #ead9b7;box-shadow:none}
+.btn:focus-visible,.welcome-role:focus-visible,.nav button:focus-visible{outline:3px solid rgba(8,123,112,.32);outline-offset:3px}
+.pill{background:#e8f3f0;color:#08675e;border-color:#cfe3dd}
+.pill.shield{background:linear-gradient(125deg,#102c3b,#087b70);color:#fff}
+.welcome-view{width:min(100%,1080px)}
+.welcome-panel{border:1px solid #dce8e6;border-radius:30px;box-shadow:0 25px 64px rgba(16,44,59,.11);overflow:hidden}
+.welcome-copy{background:radial-gradient(circle at 12% 10%,rgba(198,165,101,.17),transparent 17rem),linear-gradient(145deg,#f1f7f5,#e6f1ee)}
+.welcome-eyebrow{border-color:#d5e5df;color:#17665e}
+.welcome-dot{background:var(--hd-gold);box-shadow:0 0 0 4px rgba(198,165,101,.16)}
+.welcome-emblem{background:linear-gradient(145deg,#102c3b,#087b70);border:1px solid rgba(198,165,101,.45);box-shadow:0 14px 28px rgba(8,91,82,.2)}
+.welcome-copy h2{color:#102f3b}
+.welcome-copy h2 span{color:#087b70}
+.welcome-role{border:1px solid #dfeae7;border-radius:18px;box-shadow:0 5px 16px rgba(16,44,59,.035)}
+.welcome-role:hover{border-color:#a8d2c7;box-shadow:0 13px 27px rgba(8,91,82,.09)}
+.role-symbol{background:#e7f3ef;color:#087b70}
+.admin-role .role-symbol{background:#edf2f3;color:#244c5b}
+.role-arrow{color:var(--hd-gold)}
+.portal-gateway-card{border-radius:26px}
+.staff-header-card{border-radius:24px;background:linear-gradient(135deg,#fff,#f0f7f4)}
+.staff-avatar,.welcome-msg-icon{background:linear-gradient(145deg,#102c3b,#087b70)}
+.stat{border:1px solid #dce9e5;border-radius:18px;background:linear-gradient(145deg,#fff,#eff7f4);box-shadow:0 6px 16px rgba(16,44,59,.035)}
+.stat b{color:#087b70}
+.dashboard-hero{border-radius:25px;background:radial-gradient(circle at 10% 0,rgba(198,165,101,.2),transparent 17rem),linear-gradient(115deg,#102c3b,#10565a 58%,#087b70);box-shadow:0 16px 34px rgba(16,44,59,.18)}
+.dashboard-kicker{color:#f0dfbb;border-color:rgba(226,199,145,.35)}
+.dashboard-hero p{color:#dceae8}
+.dashboard-hero-mark{color:#f0dfbb;border-color:rgba(226,199,145,.35)}
+.nav{border:1px solid #dce8e6;border-radius:20px;background:rgba(255,255,255,.94);box-shadow:0 8px 22px rgba(16,44,59,.05)}
+.nav button{border-radius:14px;background:#f4f8f6;color:#536c6e;box-shadow:inset 0 0 0 1px #e4ece9}
+.nav button.active{background:#e5f2ee;color:#075f58;border-color:#acd4c8;box-shadow:inset 0 0 0 1px #cde5dc}
+.shortcut-card{border:1px solid #dfeae7;border-radius:18px;box-shadow:0 7px 18px rgba(16,44,59,.04)}
+.shortcut-card.shortcut-primary{background:linear-gradient(145deg,#edf7f3,#fff);border-color:#cce3da}
+.shortcut-icon{background:#e5f2ee;color:#087b70}
+.shortcut-title{color:#173d43}
+.shortcut-arrow{color:var(--hd-gold)}
+.filter-bar{border:1px solid #e0ebe8;border-radius:16px;background:#f5f9f7}
+.subtab-btn{border:1px solid #dce8e5;border-radius:12px;background:#f7faf9;color:#4c6769}
+.subtab-btn.active{background:#e6f3ef;color:#075f58;border-color:#acd4c8}
+.item{border-bottom-color:#e8efed}
+.item strong,.item-title-row{color:#173d43}
+.edit-panel{border:1px solid #b7d9ce;border-radius:18px;background:#f2f8f5}
+.empty{border:1px dashed #d4e3df;border-radius:15px;background:#f9fcfb}
+.modal-overlay{background:rgba(8,30,39,.68);backdrop-filter:blur(7px)}
+.modal-card{border:1px solid #d9e7e3;border-radius:24px;box-shadow:0 25px 70px rgba(5,25,33,.3)}
+.tablewrap,.table-wrap,.table-responsive,.data-table-wrap{border:1px solid #dfeae7;border-radius:15px;overflow-x:auto}
+table{border-collapse:separate;border-spacing:0}
+th{background:#edf5f2;color:#214d50}
+td,th{border-color:#e5eeeb}
+tr:nth-child(even) td{background:#fbfdfc}
+input[type=checkbox],input[type=radio]{accent-color:#087b70}
+#studentPortal #studentMainCard{border:1px solid #d6e8df;border-radius:25px;box-shadow:0 13px 32px rgba(8,91,82,.07)}
+#studentPortal #studentMainCard>.section-title{border-radius:18px;background:linear-gradient(115deg,#102c3b,#087b70)}
+#studentPortal #studentPortalDetails p{border:1px solid #e0ebe7;border-radius:13px;background:#fff}
+#studentPortal .qrbox{border:1px solid #d8e8e1;border-radius:20px;background:linear-gradient(145deg,#edf7f3,#fff)}
+#studentPortal .exam-countdown-feature span{border:1px solid #dce9e4;border-radius:14px;box-shadow:0 5px 14px rgba(16,44,59,.04)}
+#studentPortal .exam-countdown-feature b{color:#087b70}
+.footer{color:#718487}
+.footer a{color:#087b70}
+@media(min-width:760px){
+ .wrap{padding-top:27px}
+ .card{padding:22px}
+ .welcome-panel{min-height:460px}
+}
+@media(max-width:700px){
+ .top{padding-top:calc(16px + var(--safe-top));border-radius:0 0 25px 25px}
+ .wrap{padding:15px 11px calc(28px + var(--safe-bottom))}
+ .card{padding:15px;border-radius:18px}
+ .welcome-view{margin:15px auto}
+ .welcome-panel{grid-template-columns:1fr;min-height:0;border-radius:23px}
+ .welcome-copy{padding:27px 21px 23px}
+ .welcome-copy h2{font-size:28px}
+ .welcome-emblem{width:66px;height:66px;margin:16px 0 11px}
+ .welcome-choice{padding:22px 17px}
+ .welcome-role{min-height:78px;padding:12px;border-radius:15px}
+ .role-symbol{width:44px;height:44px;flex-basis:44px}
+ .dashboard-hero{padding:19px 16px;border-radius:21px}
+ .nav{padding:8px;gap:6px}
+ .nav button{min-height:66px;padding:7px 3px;border-radius:12px}
+ .stat{min-height:80px;padding:12px 8px}
+ .shortcut-card{min-height:116px;padding:12px;border-radius:16px}
+ .btn{min-height:46px}
+ .field input,.field select,.field textarea{min-height:48px}
+}
+@media(max-width:380px){
+ .wrap{padding-right:9px;padding-left:9px}
+ .welcome-copy h2{font-size:25px}
+ .welcome-choice{padding-right:13px;padding-left:13px}
+ .btn{padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top">
