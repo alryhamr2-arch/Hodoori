@@ -1404,6 +1404,10 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
             </div>
         </div>
         <div id="studentPortalDetails"></div>
+        <div class="notice warn hidden" id="studentPasskeyRequiredNotice" style="margin:12px 0">
+          <b>خطوة حماية مطلوبة قبل فتح بياناتك.</b>
+          فعّل البصمة أو قفل شاشة الهاتف أولاً. لن تظهر النتيجة أو رمز QR أو سجل الحضور أو طلبات الرئاسة قبل إتمام التفعيل على هذا الجهاز.
+        </div>
         <div class="actions" style="margin:12px 0">
           <button class="btn" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل شاشة الهاتف</button>
           <button class="btn secondary hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بوابة الطالب</button>
@@ -2875,7 +2879,13 @@ async function registerStudentPasskey() {
     notify('تم تفعيل فتح بوابة الطالب بالبصمة أو قفل الشاشة على هذا الجهاز.', 'good');
     const button = $('studentPasskeyEnrollBtn');
     if (button) { button.textContent = 'تم تفعيل وسيلة فتح البوابة'; button.disabled = true; }
-    $('studentLockBtn')?.classList.remove('hidden');
+    $('studentPasskeyRequiredNotice')?.classList.add('hidden');
+    if (studentRecord && authorizedPortal === 'student') {
+      renderStudentPortal(studentRecord);
+      await loadStudentHistory(studentRecord);
+    } else {
+      $('studentLockBtn')?.classList.remove('hidden');
+    }
   } catch (error) {
     console.warn('Student passkey enrollment failed:', error);
     notify(error?.name === 'NotAllowedError' ? 'ألغيت عملية التفعيل أو لم يكتمل تأكيد الجهاز.' :
@@ -5472,7 +5482,7 @@ async function afterLogin(passedUser = null) {
 
       setRouteHash('student');
       renderStudentPortal(st);
-      await loadStudentHistory(st);
+      if (getStudentPasskey(user.uid)) await loadStudentHistory(st);
       if (effectiveIntent === 'admin' || effectiveIntent === 'head') {
         notify('تم توجيهك إلى بوابة الطالب؛ حسابات الطلاب لا تملك صلاحية فتح بوابة الإدارة أو بوابة رئيس التخصص.', 'warn');
       }
@@ -5818,6 +5828,17 @@ function renderStudentPortal(st) {
   const hasStudentPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
   $('studentPasskeyEnrollBtn')?.classList.toggle('hidden', hasStudentPasskey);
   $('studentLockBtn')?.classList.toggle('hidden', !hasStudentPasskey);
+  $('studentPasskeyRequiredNotice')?.classList.toggle('hidden', hasStudentPasskey);
+  $('studentPortalDetails')?.classList.toggle('hidden', !hasStudentPasskey);
+  $('studentLockNotice')?.classList.toggle('hidden', !hasStudentPasskey);
+  $('studentQr')?.closest('.qrbox')?.classList.toggle('hidden', !hasStudentPasskey);
+  ['studentHeadRequestCard','studentExamsCard','studentResultCard','studentHistoryCard',
+   'adminSciencesCountdownCard','adminSciencesCoursesCard'].forEach(id => {
+    $(id)?.classList.toggle('hidden', !hasStudentPasskey);
+  });
+  if (!hasStudentPasskey) {
+    $('studentPortalName').textContent = 'تأمين حسابك أولاً';
+  }
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -5832,14 +5853,16 @@ function renderStudentPortal(st) {
     (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
-  loadStudentHeadRequestPanel(st);
-  loadStudentOwnResult(st).catch(error => {
-     console.warn('Student result lookup failed:', error);
-     const target = $('studentResultContent');
-     if (target) target.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
-   });
-   renderAdminSciencesStudentExtras(st);
-  if (window.QRCode && $('studentQr')) {
+  if (hasStudentPasskey) {
+    loadStudentHeadRequestPanel(st);
+    loadStudentOwnResult(st).catch(error => {
+      console.warn('Student result lookup failed:', error);
+      const target = $('studentResultContent');
+      if (target) target.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
+    });
+    renderAdminSciencesStudentExtras(st);
+  }
+  if (hasStudentPasskey && window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
   }
