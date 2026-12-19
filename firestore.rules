@@ -70,6 +70,7 @@ service cloud.firestore {
       let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
       return isAdmin() ||
         (isUniversityAdmin() && data.audience == 'university' && data.university_id == myProfile().university_id) ||
+        (isCollegeAdmin() && data.audience == 'college' && data.university_id == myProfile().university_id && data.college_id == myProfile().college_id) ||
         (isVerifiedUser() && exists(studentPath) && (
           (data.audience == 'university' && data.university_id == get(studentPath).data.university_id) ||
           (data.audience == 'college' && data.university_name == get(studentPath).data.university_name && data.college_name == get(studentPath).data.college_name)
@@ -1653,6 +1654,22 @@ service cloud.firestore {
             'created_at', 'updated_at'
           ])
         ) ||
+        (isCollegeAdmin() &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+          incoming().audience == 'college' &&
+          incoming().university_id == myProfile().university_id &&
+          incoming().university_name == myProfile().university_name &&
+          incoming().college_id == myProfile().college_id &&
+          incoming().college_name == myProfile().college_name &&
+          incoming().created_by == request.auth.uid &&
+          incoming().is_active == true && incoming().is_archived == false &&
+          incoming().created_at == request.time && incoming().updated_at == request.time &&
+          incoming().keys().hasOnly([
+            'title','exam_date','note','audience','university_id','university_name',
+            'college_id','college_name','is_active','is_archived','created_by','created_at','updated_at'
+          ])
+        ) ||
         (isUniversityAdmin() &&
           incoming().title == 'بداية الامتحانات' &&
           incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
@@ -1678,6 +1695,18 @@ service cloud.firestore {
           'title', 'exam_date', 'note', 'is_active', 'is_archived',
           'archived_by', 'archived_at', 'updated_at'
         ])
+      ) || (
+        isCollegeAdmin() &&
+        existing().audience == 'college' &&
+        existing().university_id == myProfile().university_id &&
+        existing().college_id == myProfile().college_id &&
+        incoming().university_id == existing().university_id &&
+        incoming().college_id == existing().college_id &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().audience == 'college' &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','updated_at'])
       ) || (
         isUniversityAdmin() &&
         existing().audience == 'university' &&
