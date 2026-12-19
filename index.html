@@ -9729,7 +9729,12 @@ async function saveSettings(e) {
 async function loadAuditLogs() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const snap = await getDocs(query(collection(db, 'audit_logs'), orderBy('created_at', 'desc'), limit(200)));
+    const snap = await getDocs(query(
+      collection(db, 'audit_logs'),
+      where('target_collection', 'in', ['universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings']),
+      orderBy('created_at', 'desc'),
+      limit(200)
+    ));
     auditLogs = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => {
