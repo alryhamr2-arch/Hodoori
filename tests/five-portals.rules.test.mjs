@@ -168,6 +168,13 @@ beforeEach(async () => {
         attended_at: now, status: 'present', is_archived: false
       });
     }
+    await setDoc(doc(db, 'students/student_legacy_college_name'), {
+      user_id: 'student_legacy_college_name', full_name: 'طالب تسجيل ذاتي',
+      university_number: '3002', major: 'محاسبة', batch: '2023',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_name: 'كلية أ', created_by: 'student_legacy_college_name',
+      created_at: now, updated_at: now, is_active: true, is_archived: false
+    });
     await setDoc(doc(db, 'students/new_result_a'), {
       user_id: 'new_result_a', full_name: 'طالب أ', university_number: '3001',
       major: 'محاسبة', batch: '2023', university_id: 'uni_bahri',
@@ -222,6 +229,12 @@ test('college manager can read own college records but not another college', asy
     college_approved_at: serverTimestamp(), updated_at: serverTimestamp()
   }));
   await assertSucceeds(getDoc(doc(db, 'students/student_a')));
+  const nameMatchedStudents = await assertSucceeds(getDocs(query(
+    collection(db, 'students'),
+    where('university_id', '==', 'uni_bahri'),
+    where('college_name', '==', 'كلية أ')
+  )));
+  assert.ok(nameMatchedStudents.docs.some(d => d.id === 'student_legacy_college_name'));
   await assertSucceeds(getDoc(doc(db, 'student_results/student_a')));
   await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
   await assertSucceeds(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
