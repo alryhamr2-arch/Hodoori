@@ -3247,7 +3247,7 @@ async function writeAuditLog(action, targetCollection, targetId = '', targetLabe
   if (!db || !profile) return;
   const actorEmail = String(profile.email || auth?.currentUser?.email || 'staff@hodoori.local').trim().slice(0, 150);
   const actorName = String(profile.full_name || auth?.currentUser?.displayName || 'مستخدم النظام').trim().slice(0, 120);
-  const actorRole = roleIsAdmin() ? 'admin' : roleIsUniversityAdmin() ? 'university_admin' : 'head';
+  const actorRole = roleIsAdmin() ? 'admin' : roleIsUniversityAdmin() ? 'university_admin' : roleIsCollegeAdmin() ? 'college_admin' : 'head';
   try {
     await addDoc(collection(db, 'audit_logs'), {
       action: String(action || 'action').slice(0, 80),
