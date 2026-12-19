@@ -191,8 +191,8 @@ service cloud.firestore {
         resultData.student_uid == studentUid &&
         exists(studentPath) &&
         student.data.user_id == studentUid &&
-        student.data.is_active == true &&
-        student.data.is_archived == false &&
+        isEnabled(student.data) &&
+        isNotArchived(student.data) &&
         resultData.university_id == student.data.university_id &&
         resultData.college_id == student.data.college_id &&
         resultData.college_name == student.data.college_name &&
