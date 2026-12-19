@@ -1559,7 +1559,6 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="section-title"><h3>تعديل بيانات طالب</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniAdminStudentEditPanel">إلغاء</button></div>
           <form id="uniAdminStudentEditForm"><input type="hidden" id="uniAdminEditStudentId">
             <div class="grid"><div class="field"><label>اسم الطالب</label><input id="uniAdminEditStudentName" maxlength="120" required></div><div class="field"><label>الرقم الجامعي</label><input id="uniAdminEditStudentNumber" readonly></div></div>
-            <div class="field"><label>القسم</label><input id="uniAdminEditStudentDepartment" maxlength="120" required></div>
             <button class="btn" type="submit">حفظ بيانات الطالب</button>
           </form>
         </div>
@@ -3829,7 +3828,6 @@ function openUniversityAdminStudentEdit(id) {
   $('uniAdminEditStudentId').value = s.id;
   $('uniAdminEditStudentName').value = s.full_name || '';
   $('uniAdminEditStudentNumber').value = s.university_number || '';
-  $('uniAdminEditStudentDepartment').value = s.department || '';
   $('uniAdminStudentEditPanel').classList.remove('hidden');
   $('uniAdminStudentEditPanel').scrollIntoView({behavior:'smooth',block:'center'});
 }
@@ -3840,10 +3838,9 @@ async function saveUniversityAdminStudentEdit(e) {
   const s = universityAdminCache.students.find(x => x.id === id &&
     x.university_id === profile.university_id && !isArchived(x));
   const full_name = $('uniAdminEditStudentName').value.trim().slice(0,120);
-  const department = $('uniAdminEditStudentDepartment').value.trim().slice(0,120);
-  if (!s || !full_name || !department) return notify('أكمل بيانات الطالب.', 'error');
+  if (!s || !full_name) return notify('أدخل اسم الطالب.', 'error');
   try {
-    await updateDoc(doc(db,'students',id), {full_name,department,updated_at:serverTimestamp()});
+    await updateDoc(doc(db,'students',id), {full_name,updated_at:serverTimestamp()});
     await writeAuditLog('university_update_student','students',id,full_name,'تعديل بيانات طالب',profile.university_id);
     $('uniAdminStudentEditPanel').classList.add('hidden');
     notify('تم تحديث بيانات الطالب.', 'good');
