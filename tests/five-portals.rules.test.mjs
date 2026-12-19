@@ -159,6 +159,21 @@ test('college manager can read own college records but not another college', asy
   await assertFails(updateDoc(doc(db, 'student_results/student_b'), {
     updated_at: serverTimestamp()
   }));
+  await assertSucceeds(setDoc(doc(db, 'result_review_cases/college_case_a'), {
+    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    batch: '2023', academic_year: '2026', result_type: 'final',
+    student_number: '3001', source_name: 'طالب أ', source_specialization: 'محاسبة',
+    subjects: [], status: 'pending', created_by: 'college_manager_a',
+    updated_by: 'college_manager_a', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(db, 'result_review_cases/college_case_a')));
+  await assertFails(setDoc(doc(db, 'result_review_cases/college_case_b'), {
+    university_id: 'uni_bahri', college_id: 'college_b', college_name: 'كلية ب',
+    batch: '2023', academic_year: '2026', result_type: 'final',
+    student_number: '2001', source_name: 'طالب ب', source_specialization: 'إدارة أعمال',
+    subjects: [], status: 'pending', created_by: 'college_manager_a',
+    updated_by: 'college_manager_a', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
 
   await assertFails(getDoc(doc(db, 'students/student_b')));
   await assertFails(getDoc(doc(db, 'colleges/college_b')));
