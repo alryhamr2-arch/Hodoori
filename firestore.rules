@@ -166,18 +166,22 @@ service cloud.firestore {
         get(assignmentPath).data.is_active == true;
     }
 
-    function collegeTenantMatches(data) {
-      return isCollegeAdmin() &&
-        data.university_id == myProfile().university_id &&
+    function collegeDataMatchesMyTenant(data) {
+      let p = myProfile();
+      return data.university_id == p.university_id &&
         (
-          (('college_id' in data) && data.college_id == myProfile().college_id) ||
+          (('college_id' in data) && data.college_id == p.college_id) ||
           (!('college_id' in data) && (
-            (('college_name' in data) && data.college_name == get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.name) ||
+            (('college_name' in data) && data.college_name == get(/databases/$(database)/documents/colleges/$(p.college_id)).data.name) ||
             (('specialization_id' in data) && data.specialization_id is string &&
               exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
-              get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == myProfile().college_id)
+              get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == p.college_id)
           ))
         );
+    }
+
+    function collegeTenantMatches(data) {
+      return isCollegeAdmin() && collegeDataMatchesMyTenant(data);
     }
 
     function managesUniversity(universityId) {
@@ -1244,7 +1248,6 @@ service cloud.firestore {
             incoming().specialization_id == myProfile().specialization_id)
         );
       allow update: if isValidId(attendanceId) &&
-        (isUniversityAdmin() || isCollegeAdmin()) &&
         isValidAttendance(incoming()) &&
         incoming().student_id == existing().student_id &&
         incoming().lecture_id == existing().lecture_id &&
@@ -1257,7 +1260,10 @@ service cloud.firestore {
         (
           (isUniversityAdmin() && existing().university_id == myProfile().university_id &&
             incoming().university_id == existing().university_id) ||
-          (isCollegeAdmin() && collegeTenantMatches(existing()) && collegeTenantMatches(incoming()))
+          (isCollegeAdmin() &&
+            collegeDataMatchesMyTenant(existing()) &&
+            collegeDataMatchesMyTenant(incoming()) &&
+            incoming().college_id == existing().college_id)
         );
       allow delete: if false;
     }
@@ -1466,7 +1472,16 @@ service cloud.firestore {
         (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
         (isCollegeAdmin() && collegeTenantMatches(resource.data));
       allow create, update: if
-        (isCollegeAdmin() && request.resource.data.student_uid == studentUid && (resource == null || collegeTenantMatches(resource.data)) && collegeTenantMatches(request.resource.data) && request.resource.data.student_name is string && request.resource.data.specialization is string && request.resource.data.batch is string && request.resource.data.batch.size() > 0 && request.resource.data.subjects is list && request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
+        (isCollegeAdmin() &&
+          request.resource.data.student_uid == studentUid &&
+          (resource == null || collegeDataMatchesMyTenant(resource.data)) &&
+          collegeDataMatchesMyTenant(request.resource.data) &&
+          request.resource.data.college_id == myProfile().college_id &&
+          request.resource.data.student_name is string &&
+          request.resource.data.specialization is string &&
+          request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
+          request.resource.data.subjects is list &&
+          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
         (isUniversityAdmin() &&
           request.resource.data.student_uid == studentUid &&
           request.resource.data.university_id == myProfile().university_id &&
@@ -1476,7 +1491,7 @@ service cloud.firestore {
           request.resource.data.subjects is list &&
           request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0);
       allow delete: if
-        (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
+        (isCollegeAdmin() && collegeDataMatchesMyTenant(resource.data) && resource.data.college_id == myProfile().college_id) ||
         (isUniversityAdmin() &&
           resource.data.university_id == myProfile().university_id);
     }
