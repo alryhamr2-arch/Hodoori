@@ -1429,7 +1429,6 @@ match /test/connection {
     // College manager applications: approval and assignment are scoped to Bahri University.
     match /college_manager_requests/{requestId} {
       allow get: if isValidId(requestId) && (
-        isAdmin() ||
         (isVerifiedUser() && requestId == request.auth.uid &&
           (resource == null || existing().user_id == request.auth.uid)) ||
         (isUniversityAdmin() && resource != null &&
@@ -1475,14 +1474,13 @@ match /test/connection {
 
     match /college_manager_assignments/{collegeId} {
       allow get: if isValidId(collegeId) && (
-        isAdmin() ||
         (isUniversityAdmin() && resource != null &&
           resource.data.university_id == myProfile().university_id) ||
         (isVerifiedUser() && hasProfile() && myProfile().role == 'college_admin' &&
           collegeId == myProfile().college_id && resource.data.uid == request.auth.uid)
       );
-      allow list: if isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_id == myProfile().university_id);
+      allow list: if isUniversityAdmin() &&
+        resource.data.university_id == myProfile().university_id;
       allow create: if isValidId(collegeId) && isUniversityAdmin() &&
         collegeId == incoming().college_id &&
         incoming().university_id == myProfile().university_id &&
