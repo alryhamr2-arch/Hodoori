@@ -269,9 +269,16 @@ service cloud.firestore {
       ) || (
         collegeManager &&
         existingStudent.university_id == myProfile().university_id &&
-        existingStudent.college_id == myProfile().college_id &&
+        collegeDataMatchesMyTenant(existingStudent) &&
         incomingStudent.university_id == existingStudent.university_id &&
-        incomingStudent.college_id == existingStudent.college_id
+        (
+          (('college_id' in existingStudent) &&
+            existingStudent.college_id == myProfile().college_id &&
+            incomingStudent.college_id == existingStudent.college_id) ||
+          (!('college_id' in existingStudent) &&
+            !('college_id' in incomingStudent) &&
+            incomingStudent.college_name == existingStudent.college_name)
+        )
       ) || (
         head &&
         existingStudent.university_id == myProfile().university_id &&
