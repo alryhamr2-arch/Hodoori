@@ -179,6 +179,30 @@ beforeEach(async () => {
   });
 });
 
+test('student without a staff profile can still read their own records and exams', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'students/student_without_profile'), {
+      user_id: 'student_without_profile', full_name: 'طالب بلا ملف موظف',
+      university_number: '9001', major: 'محاسبة', batch: '2023',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'exams/exam_for_student_without_profile'), {
+      title: 'امتحان تجريبي', exam_date: '2026-12-20T09:00:00.000Z',
+      audience: 'college', university_id: 'uni_bahri',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', is_active: true, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext('student_without_profile', {
+    email: 'student-no-profile@example.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'students/student_without_profile')));
+  await assertSucceeds(getDoc(doc(db, 'exams/exam_for_student_without_profile')));
+});
+
 test('college manager can read own college records but not another college', async () => {
   const db = env.authenticatedContext('college_manager_a', {
     email: 'college-a@example.com', email_verified: true
