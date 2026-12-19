@@ -1162,7 +1162,6 @@ match /test/connection {
                 incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'updated_at']) ||
                 (
                   incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
-                  ('department' in existing()) &&
                   incoming().department is string &&
                   incoming().department.size() >= 1 && incoming().department.size() <= 120
                 )
