@@ -117,7 +117,8 @@ jobs:
               'college admin device role is accepted by rules': "'college_admin'" in rules[rules.index('function isValidUserDevice'):rules.index('function isValidStudentLock')],
               'platform admin dashboard is platform-only': "async function loadAllWorkspaceData()" in html and "loadUniversityManagerRequests()" in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")] and "loadStudents()" not in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")],
               'student portal requires passkey before showing private student data': 'studentPasskeyRequiredNotice' in html and "['studentHeadRequestCard','studentExamsCard','studentResultCard','studentHistoryCard'" in html and 'if (hasStudentPasskey && window.QRCode' in html,
-              'student attendance history is not fetched before passkey setup': 'if (getStudentPasskey(user.uid)) await loadStudentHistory(st);' in html,
+              'student login requires biometric unlock on every fresh session': 'studentPasskeyUnlockedUid !== user.uid' in html and 'studentStorageWrite(studentLockKey(user.uid), \'1\');' in html and 'showStudentLockScreen(user.uid);' in html,
+              'student attendance history is not fetched before biometric unlock': 'if (getStudentPasskey(user.uid)) await loadStudentHistory(st);' in html and 'studentPasskeyUnlockedUid = user.uid;' in html,
               'student passkey verifies origin, authenticator presence and signature': 'clientData.origin !== window.location.origin' in html and 'if (!(flags & 0x01) || !(flags & 0x04))' in html and 'crypto.subtle.verify(verifyAlgorithm' in html,
           }
           for label, passed in checks.items():
