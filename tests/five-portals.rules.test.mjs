@@ -126,6 +126,15 @@ beforeEach(async () => {
       is_active: true, is_archived: false
     });
 
+    await setDoc(doc(db, 'lectures/explicit_id_spec_conflict'), {
+      title: 'سجل بمعرف كلية صحيح وتخصص تابع لكلية أخرى', lecture_date: '2026-12-01',
+      major: 'إدارة أعمال', specialization_id: 'spec_b',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      created_by: 'seed_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+
     for (const [id, collegeId, collegeName, specId, major] of [
       ['student_a', 'college_a', 'كلية أ', 'spec_a', 'محاسبة'],
       ['student_b', 'college_b', 'كلية ب', 'spec_b', 'إدارة أعمال']
@@ -272,6 +281,7 @@ test('college manager can read own college records but not another college', asy
   // Legacy records without college_id are visible only when every available tenant hint agrees.
   await assertFails(getDoc(doc(db, 'lectures/legacy_name_conflict')));
   await assertFails(getDoc(doc(db, 'lectures/legacy_spec_conflict')));
+  await assertFails(getDoc(doc(db, 'lectures/explicit_id_spec_conflict')));
 });
 
 test('platform administrator cannot read student, result, lecture or attendance records', async () => {
