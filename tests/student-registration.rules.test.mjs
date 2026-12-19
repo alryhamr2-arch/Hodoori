@@ -128,6 +128,37 @@ test('student can register using only name, university number, specialization an
   await assertSucceeds(batch.commit());
 });
 
+test('student can register with college and batch without a department field', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const student = {
+    user_id: uid,
+    full_name: 'Student Batch Example',
+    university_number: '2026009',
+    university_name: 'جامعة بحري',
+    college_name: 'كلية العلوم الإدارية',
+    major: 'إدارة أعمال',
+    batch: '2024',
+    qr_token: 'qr_token_student_batch_2026',
+    lock_id: 'sl_2026009',
+    is_active: true,
+    is_archived: false,
+    created_by: uid,
+    created_at: stamp,
+    updated_at: stamp
+  };
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2026009'), {
+    user_id: uid,
+    university_number: '2026009',
+    is_archived: false,
+    created_at: stamp,
+    updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), student);
+  await assertSucceeds(batch.commit());
+});
+
 test('student can submit the four registration fields for university review', async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'students/' + uid), {
