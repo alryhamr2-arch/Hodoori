@@ -1,17 +1,11 @@
-name: Deploy Hodoori Firestore Rules
+name: Deploy Hodoori Firestore Rules and Indexes
 
+# Manual-only: publishing security rules must happen after an explicit owner review.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'firestore.rules'
-      - 'firestore.indexes.json'
-      - '.github/workflows/deploy-firestore-rules.yml'
   workflow_dispatch:
     inputs:
       confirm_deploy:
-        description: "Set true only when you are ready to publish the Firestore rules"
+        description: "Set true only after reviewing Firestore rules and indexes and approving publication"
         required: true
         type: boolean
         default: false
@@ -21,7 +15,7 @@ permissions:
 
 jobs:
   deploy-firestore-rules:
-    if: ${{ github.event_name == 'push' || inputs.confirm_deploy == true }}
+    if: ${{ inputs.confirm_deploy == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -43,5 +37,5 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Firestore security rules
-        run: firebase deploy --only firestore:rules --project hodoori-4f344 --non-interactive
+      - name: Deploy Firestore security rules and indexes
+        run: firebase deploy --only firestore:rules,firestore:indexes --project hodoori-4f344 --non-interactive

@@ -17,6 +17,226 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "specializations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "lectures",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "student_results",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_name",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "batch",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "exams",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "audience",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "exams",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "audience",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "is_start_countdown",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "lectures",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "specialization_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "student_results",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "batch",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "audit_logs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "target_collection",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "created_at",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "result_review_cases",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "head_requests",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_id",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "students",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "university_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "college_name",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

@@ -288,7 +288,7 @@ test('student cannot choose a different lock ID to bypass global number uniquene
   await assertFails(batch.commit());
 });
 
-test('admin-created student records must atomically create their canonical global number lock', async () => {
+test('platform administrator cannot create academic student records', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'colleges/college_a'), {
@@ -316,7 +316,7 @@ test('admin-created student records must atomically create their canonical globa
     qr_token: 'qr_token_admin_student', is_active: true, is_archived: false,
     created_by: 'admin_a', created_at: stamp, updated_at: stamp
   });
-  await assertSucceeds(batch.commit());
+  await assertFails(batch.commit());
 });
 
 test('global university-number lock prevents a second account registering the same number at another university', async () => {
@@ -872,7 +872,7 @@ test('university manager can create and manage lecture schedules only in their u
   }));
 });
 
-test('central admin can verify student gender through a scoped Firestore batch', async () => {
+test('platform administrator cannot modify student gender or academic submissions', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     const stamp = new Date();
@@ -909,7 +909,7 @@ test('central admin can verify student gender through a scoped Firestore batch',
     gender_verified_by: 'central_admin',
     gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
   });
-  await assertSucceeds(batch.commit());
+  await assertFails(batch.commit());
 });
 
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
@@ -1059,191 +1059,46 @@ test('clients cannot directly create counterpart head attendance records', async
 });
 
 
-// University-manager head approval must atomically promote the student profile,
-// create the assignment slot, and approve the request under the deployed rules.
-
-test('university manager can approve a head request when the applicant profile does not exist yet', async () => {
-  const managerUid = 'university_manager_a';
-  const candidateUid = 'head_candidate_without_profile';
-  const createdAt = new Date('2026-02-01T00:00:00.000Z');
-
-  // Deliberately seed only the pending request. The candidate profile is absent,
-  // matching the real-world case after a student's profile document was removed.
-  await env.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), 'head_requests/' + candidateUid), {
-      user_id: candidateUid,
-      full_name: 'مرشح بدون ملف مسبق',
-      email: 'candidate-new@example.test',
-      university_id: 'uni_a',
-      university_name: 'جامعة بحري',
-      college_id: 'college_a',
-      college_name: 'كلية أ',
-      specialization_id: 'spec_a',
-      major: 'علوم الحاسوب',
-      gender: 'female',
-      status: 'pending',
-      is_archived: false,
-      created_at: createdAt,
-      updated_at: createdAt
-    });
-  });
-
-  const db = env.authenticatedContext(managerUid, {
-    email: 'manager@example.test',
-    email_verified: true
-  }).firestore();
-  const stamp = serverTimestamp();
-  const batch = (await import('firebase/firestore')).writeBatch(db);
-
-  // This is a create, not an update: no profiles/{candidateUid} document exists.
-  batch.set(doc(db, 'profiles/' + candidateUid), {
-    id: candidateUid,
-    full_name: 'مرشح بدون ملف مسبق',
-    email: 'candidate-new@example.test',
-    role: 'head',
-    roles: ['head', 'student'],
-    university_id: 'uni_a',
-    university_name: 'جامعة بحري',
-    college_id: 'college_a',
-    college_name: 'كلية أ',
-    specialization_id: 'spec_a',
-    major: 'علوم الحاسوب',
-    gender: 'female',
-    is_active: true,
-    is_archived: false,
-    is_primary_admin: false,
-    created_at: stamp,
-    updated_at: stamp
-  });
-  batch.set(doc(db, 'head_assignments/uni_a__spec_a__female'), {
-    uid: candidateUid,
-    gender: 'female',
-    university_id: 'uni_a',
-    college_id: 'college_a',
-    specialization_id: 'spec_a',
-    is_active: true,
-    approved_by: managerUid,
-    approved_at: stamp
-  });
-  batch.update(doc(db, 'head_requests/' + candidateUid), {
-    status: 'approved',
-    university_reviewed_by: managerUid,
-    university_reviewed_at: stamp,
-    university_review_note: '',
-    approved_by: managerUid,
-    approved_at: stamp,
-    updated_at: stamp
-  });
-
-  await assertSucceeds(batch.commit());
-  const promoted = await getDoc(doc(db, 'profiles/' + candidateUid));
-  assert.equal(promoted.data().role, 'head');
-  assert.deepEqual(promoted.data().roles, ['head', 'student']);
-  const request = await getDoc(doc(db, 'head_requests/' + candidateUid));
-  assert.equal(request.data().status, 'approved');
-  const assignment = await getDoc(doc(db, 'head_assignments/uni_a__spec_a__female'));
-  assert.equal(assignment.data().uid, candidateUid);
-});
-
-test('university manager can atomically approve a head request and preserve legacy profile fields', async () => {
-  const managerUid = 'university_manager_a';
-  const candidateUid = 'head_candidate_a';
-  const createdAt = new Date('2026-01-01T00:00:00.000Z');
+// Head appointment approval is performed by a scoped callable, never by direct client writes.
+test('clients cannot directly approve or activate specialization-head requests', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
-    await setDoc(doc(db, 'profiles/' + candidateUid), {
-      id: candidateUid,
-      full_name: 'مرشح رئيس التخصص',
-      email: 'candidate@example.test',
-      role: 'student',
-      roles: ['student'],
-      university_id: 'uni_a',
-      university_name: 'جامعة بحري',
-      college_id: 'college_a',
-      college_name: 'كلية أ',
-      specialization_id: 'spec_a',
-      major: 'علوم الحاسوب',
-      gender: 'male',
-      is_active: true,
-      is_archived: false,
-      is_primary_admin: false,
-      created_at: createdAt,
-      updated_at: createdAt,
-      legacy_student_metadata: { source: 'older-registration-flow' }
+    await setDoc(doc(db, 'profiles/college_manager_a'), {
+      role: 'college_admin', university_id: 'uni_a', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false
     });
-    await setDoc(doc(db, 'head_requests/' + candidateUid), {
-      user_id: candidateUid,
-      full_name: 'مرشح رئيس التخصص',
-      email: 'candidate@example.test',
-      university_id: 'uni_a',
-      university_name: 'جامعة بحري',
-      college_id: 'college_a',
-      college_name: 'كلية أ',
-      specialization_id: 'spec_a',
-      major: 'علوم الحاسوب',
-      gender: 'male',
-      status: 'pending',
-      is_archived: false,
-      created_at: createdAt,
-      updated_at: createdAt
+    await setDoc(doc(db, 'college_manager_assignments/college_a'), {
+      uid: 'college_manager_a', university_id: 'uni_a', college_id: 'college_a', is_active: true
+    });
+    await setDoc(doc(db, 'head_requests/head_candidate'), {
+      user_id: 'head_candidate', full_name: 'مرشح رئيس التخصص',
+      email: 'candidate@example.test', university_id: 'uni_a',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', gender: 'male', status: 'pending',
+      is_archived: false, created_at: new Date(), updated_at: new Date()
     });
   });
 
-  const db = env.authenticatedContext(managerUid, {
-    email: 'manager@example.test',
-    email_verified: true
+  const collegeDb = env.authenticatedContext('college_manager_a', {
+    email: 'college@example.test', email_verified: true
   }).firestore();
-  const stamp = serverTimestamp();
-  const batch = (await import('firebase/firestore')).writeBatch(db);
-  batch.set(doc(db, 'profiles/' + candidateUid), {
-    id: candidateUid,
-    full_name: 'مرشح رئيس التخصص',
-    email: 'candidate@example.test',
-    role: 'head',
-    roles: ['head', 'student'],
-    university_id: 'uni_a',
-    university_name: 'جامعة بحري',
-    college_id: 'college_a',
-    college_name: 'كلية أ',
-    specialization_id: 'spec_a',
-    major: 'علوم الحاسوب',
-    gender: 'male',
-    is_active: true,
-    is_archived: false,
-    is_primary_admin: false,
-    created_at: createdAt,
-    updated_at: stamp,
-    legacy_student_metadata: { source: 'older-registration-flow' }
-  });
-  batch.set(doc(db, 'head_assignments/uni_a__spec_a__male'), {
-    uid: candidateUid,
-    gender: 'male',
-    university_id: 'uni_a',
-    college_id: 'college_a',
-    specialization_id: 'spec_a',
-    is_active: true,
-    approved_by: managerUid,
-    approved_at: stamp
-  });
-  batch.update(doc(db, 'head_requests/' + candidateUid), {
-    status: 'approved',
-    university_reviewed_by: managerUid,
-    university_reviewed_at: stamp,
-    university_review_note: '',
-    approved_by: managerUid,
-    approved_at: stamp,
-    updated_at: stamp
-  });
+  await assertFails((await import('firebase/firestore')).updateDoc(
+    doc(collegeDb, 'head_requests/head_candidate'), {
+      status: 'approved', college_approved_by: 'college_manager_a',
+      college_approved_at: serverTimestamp(), updated_at: serverTimestamp()
+    }
+  ));
 
-  await assertSucceeds(batch.commit());
-  const promoted = await getDoc(doc(db, 'profiles/' + candidateUid));
-  assert.equal(promoted.data().role, 'head');
-  assert.deepEqual(promoted.data().roles, ['head', 'student']);
-  assert.deepEqual(promoted.data().legacy_student_metadata, { source: 'older-registration-flow' });
-  const request = await getDoc(doc(db, 'head_requests/' + candidateUid));
-  assert.equal(request.data().status, 'approved');
-  const assignment = await getDoc(doc(db, 'head_assignments/uni_a__spec_a__male'));
-  assert.equal(assignment.data().uid, candidateUid);
+  const universityDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertFails((await import('firebase/firestore')).updateDoc(
+    doc(universityDb, 'head_requests/head_candidate'), {
+      status: 'approved', approved_by: 'university_manager_a',
+      approved_at: serverTimestamp(), updated_at: serverTimestamp()
+    }
+  ));
 });
 
 test('Bahri university manager can list academic submissions with supported Bahri name variants only', async () => {
