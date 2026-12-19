@@ -1,0 +1,274 @@
+// Emulator coverage for five-portal tenant isolation and manager approval.
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import {
+  doc, setDoc, getDoc, serverTimestamp, writeBatch, updateDoc
+} from 'firebase/firestore';
+
+const projectId = 'demo-hodoori';
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') }
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const now = new Date();
+    await setDoc(doc(db, 'universities/uni_bahri'), {
+      name: 'جامعة بحري', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'colleges/college_a'), {
+      university_id: 'uni_bahri', name: 'كلية أ', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'colleges/college_b'), {
+      university_id: 'uni_bahri', name: 'كلية ب', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'specializations/spec_a'), {
+      university_id: 'uni_bahri', college_id: 'college_a', name: 'محاسبة', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'specializations/spec_b'), {
+      university_id: 'uni_bahri', college_id: 'college_b', name: 'إدارة أعمال', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'departments/dept_b'), {
+      university_id: 'uni_bahri', specialization_id: 'spec_b',
+      name: 'قسم كلية ب', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'profiles/uni_manager'), {
+      id: 'uni_manager', full_name: 'مدير الجامعة', email: 'uni@example.com',
+      role: 'university_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'profiles/college_manager_a'), {
+      id: 'college_manager_a', full_name: 'مدير كلية أ', email: 'college-a@example.com',
+      role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'college_manager_assignments/college_a'), {
+      uid: 'college_manager_a', university_id: 'uni_bahri', college_id: 'college_a',
+      is_active: true, approved_by: 'uni_manager'
+    });
+    await setDoc(doc(db, 'audit_logs/academic_log'), {
+      target_collection: 'students', action: 'archive_student'
+    });
+    await setDoc(doc(db, 'audit_logs/platform_log'), {
+      target_collection: 'profiles', action: 'update_staff_profile'
+    });
+    await setDoc(doc(db, 'student_locks/sl_1001'), {
+      user_id: 'student_a', university_number: '1001',
+      is_archived: false, created_at: now, updated_at: now
+    });
+    await setDoc(doc(db, 'academic_submissions/student_a'), {
+      user_id: 'student_a', student_id: 'student_a', full_name: 'طالب أ',
+      university_number: '1001', university_name: 'جامعة بحري',
+      major: 'محاسبة', status: 'pending', created_at: now, updated_at: now
+    });
+    await setDoc(doc(db, 'result_review_cases/case_a'), {
+      university_id: 'uni_bahri', status: 'pending'
+    });
+
+    await setDoc(doc(db, 'lectures/lecture_conflicting_college'), {
+      title: 'محاضرة ببيانات كلية متعارضة', lecture_date: '2026-12-01',
+      major: 'محاسبة', specialization_id: 'spec_a',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_b', college_name: 'كلية أ',
+      created_by: 'seed_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+
+    for (const [id, collegeId, collegeName, specId, major] of [
+      ['student_a', 'college_a', 'كلية أ', 'spec_a', 'محاسبة'],
+      ['student_b', 'college_b', 'كلية ب', 'spec_b', 'إدارة أعمال']
+    ]) {
+      await setDoc(doc(db, 'students', id), {
+        user_id: id, full_name: id, university_number: id === 'student_a' ? '1001' : '2001',
+        major, batch: '2023', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+        college_id: collegeId, college_name: collegeName, specialization_id: specId,
+        qr_token: 'qr_token_' + id, created_by: 'seed_admin',
+        created_at: now, updated_at: now, is_active: true, is_archived: false
+      });
+      await setDoc(doc(db, 'student_results', id), {
+        student_uid: id, student_name: id, university_number: id === 'student_a' ? '1001' : '2001',
+        university_id: 'uni_bahri', university_name: 'جامعة بحري',
+        college_id: collegeId, college_name: collegeName, specialization: major,
+        batch: '2023', academic_year: '2026', subjects: [], final_result: { subjects: [] }
+      });
+      await setDoc(doc(db, 'lectures', 'lecture_' + id), {
+        title: 'محاضرة ' + id, lecture_date: '2026-12-01', major,
+        specialization_id: specId, university_id: 'uni_bahri', university_name: 'جامعة بحري',
+        college_id: collegeId, created_by: 'seed_admin', created_at: now,
+        is_active: true, is_archived: false
+      });
+      await setDoc(doc(db, 'attendance', 'lecture_' + id + '_' + id), {
+        student_id: id, student_uid: id, student_name: id,
+        university_number: id === 'student_a' ? '1001' : '2001', major,
+        university_id: 'uni_bahri', university_name: 'جامعة بحري',
+        specialization_id: specId, college_id: collegeId,
+        lecture_id: 'lecture_' + id, lecture_title: 'محاضرة ' + id,
+        lecture_date: '2026-12-01', recorded_by: 'head_a',
+        attended_at: now, status: 'present', is_archived: false
+      });
+    }
+    await setDoc(doc(db, 'students/new_result_a'), {
+      user_id: 'new_result_a', full_name: 'طالب أ', university_number: '3001',
+      major: 'محاسبة', batch: '2023', university_id: 'uni_bahri',
+      university_name: 'جامعة بحري', college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', qr_token: 'qr_new_result_a',
+      created_by: 'seed_admin', created_at: now, updated_at: now,
+      is_active: true, is_archived: false
+    });
+  });
+});
+
+test('college manager can read own college records but not another college', async () => {
+  const db = env.authenticatedContext('college_manager_a', {
+    email: 'college-a@example.com', email_verified: true
+  }).firestore();
+
+  await assertSucceeds(getDoc(doc(db, 'students/student_a')));
+  await assertSucceeds(getDoc(doc(db, 'student_results/student_a')));
+  await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
+  await assertSucceeds(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
+  await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
+    title: 'محاضرة معدلة داخل الكلية', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'attendance/lecture_student_a_student_a'), {
+    status: 'absent', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(db, 'student_results/new_result_a'), {
+    student_uid: 'new_result_a', student_name: 'طالب أ', university_number: '3001',
+    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    specialization: 'محاسبة', batch: '2023', academic_year: '2026', subjects: []
+  }));
+  await assertFails(setDoc(doc(db, 'student_results/new_result_a'), {
+    student_uid: 'new_result_a', student_name: 'طالب أ', university_number: '9999',
+    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    specialization: 'محاسبة', batch: '2023', academic_year: '2026', subjects: []
+  }));
+  await assertFails(updateDoc(doc(db, 'student_results/student_b'), {
+    updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(db, 'result_review_cases/college_case_a'), {
+    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    batch: '2023', academic_year: '2026', result_type: 'final',
+    student_number: '3001', source_name: 'طالب أ', source_specialization: 'محاسبة',
+    subjects: [], status: 'pending', created_by: 'college_manager_a',
+    updated_by: 'college_manager_a', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(db, 'result_review_cases/college_case_a')));
+  await assertFails(setDoc(doc(db, 'result_review_cases/college_case_b'), {
+    university_id: 'uni_bahri', college_id: 'college_b', college_name: 'كلية ب',
+    batch: '2023', academic_year: '2026', result_type: 'final',
+    student_number: '2001', source_name: 'طالب ب', source_specialization: 'إدارة أعمال',
+    subjects: [], status: 'pending', created_by: 'college_manager_a',
+    updated_by: 'college_manager_a', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    full_name: 'اسم الطالب بعد التصحيح', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'college_manager_a', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(db, 'students/student_a')));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    is_archived: false, is_active: true, archived_at: null,
+    archived_by: '', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'college_manager_a', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
+  await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
+    is_archived: false, is_active: true, archived_at: null,
+    archived_by: '', updated_at: serverTimestamp()
+  }));
+
+  await assertFails(getDoc(doc(db, 'students/student_b')));
+  await assertFails(getDoc(doc(db, 'colleges/college_b')));
+  await assertFails(getDoc(doc(db, 'specializations/spec_b')));
+  await assertFails(getDoc(doc(db, 'departments/dept_b')));
+  await assertFails(getDoc(doc(db, 'student_results/student_b')));
+  await assertFails(getDoc(doc(db, 'lectures/lecture_student_b')));
+  await assertFails(getDoc(doc(db, 'attendance/lecture_student_b_student_b')));
+  // A conflicting explicit college_id must override legacy name/specialization hints.
+  await assertFails(getDoc(doc(db, 'lectures/lecture_conflicting_college')));
+});
+
+test('platform administrator cannot read student, result, lecture or attendance records', async () => {
+  const db = env.authenticatedContext('platform_admin', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+
+  await assertFails(getDoc(doc(db, 'students/student_a')));
+  await assertFails(getDoc(doc(db, 'student_results/student_a')));
+  await assertFails(getDoc(doc(db, 'lectures/lecture_student_a')));
+  await assertFails(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
+  await assertFails(getDoc(doc(db, 'audit_logs/academic_log')));
+  await assertSucceeds(getDoc(doc(db, 'audit_logs/platform_log')));
+  await assertFails(getDoc(doc(db, 'student_locks/sl_1001')));
+  await assertFails(getDoc(doc(db, 'academic_submissions/student_a')));
+  await assertFails(getDoc(doc(db, 'result_review_cases/case_a')));
+  await assertFails(updateDoc(doc(db, 'student_locks/sl_1001'), {
+    is_archived: true, updated_at: serverTimestamp()
+  }));
+});
+
+test('university manager can atomically approve a college manager and assign one college', async () => {
+  const applicantDb = env.authenticatedContext('college_applicant', {
+    email: 'new.manager@example.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(setDoc(doc(applicantDb, 'college_manager_requests/college_applicant'), {
+    user_id: 'college_applicant', full_name: 'مدير جديد', email: 'new.manager@example.com',
+    phone: '12345678', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+    requested_college_name: 'كلية ب', status: 'pending', is_archived: false,
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+
+  const managerDb = env.authenticatedContext('uni_manager', {
+    email: 'uni@example.com', email_verified: true
+  }).firestore();
+  const batch = writeBatch(managerDb);
+  batch.update(doc(managerDb, 'college_manager_requests/college_applicant'), {
+    status: 'approved', college_id: 'college_b', college_name: 'كلية ب',
+    reviewed_by: 'uni_manager', updated_at: serverTimestamp()
+  });
+  batch.set(doc(managerDb, 'college_manager_assignments/college_b'), {
+    uid: 'college_applicant', university_id: 'uni_bahri', college_id: 'college_b',
+    is_active: true, approved_by: 'uni_manager', approved_at: serverTimestamp()
+  });
+  batch.set(doc(managerDb, 'profiles/college_applicant'), {
+    id: 'college_applicant', full_name: 'مدير جديد', email: 'new.manager@example.com',
+    role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+    college_id: 'college_b', college_name: 'كلية ب', is_active: true, is_archived: false,
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await assertSucceeds(batch.commit());
+
+  const assignedDb = env.authenticatedContext('college_applicant', {
+    email: 'new.manager@example.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(assignedDb, 'students/student_b')));
+  await assertFails(getDoc(doc(assignedDb, 'students/student_a')));
+});
+
+test('college manager cannot edit a student outside the assigned college', async () => {
+  const db = env.authenticatedContext('college_manager_a', {
+    email: 'college-a@example.com', email_verified: true
+  }).firestore();
+  await assertFails(updateDoc(doc(db, 'students/student_b'), {
+    full_name: 'تغيير غير مسموح', updated_at: serverTimestamp()
+  }));
+});

@@ -44,10 +44,7 @@ async function requireBahriTenant(universityId) {
   return snap.data();
 }
 
-/**
- * First-stage review: a university manager can recommend an appointment.
- * This does NOT grant the head role or create an active head assignment.
- */
+/** A university manager reviews and directly activates a specialization-head appointment. */
 export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, async (request) => {
   const actor = requireAuth(request);
   const manager = await profileFor(actor.uid);
@@ -129,7 +126,7 @@ export const verifyStudentGender = onCall({ region: REGION }, async (request) =>
   return { ok: true, studentId, gender, gender_verified: true };
 });
 
-/** Final appointment approval by the central administrator only. */
+/** Atomic appointment activation after the university manager approves the request. */
 async function activateHeadAppointment(requestId, actorUid, universityId) {
   const ref = db.doc(`head_requests/${requestId}`);
 

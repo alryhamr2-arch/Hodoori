@@ -288,7 +288,7 @@ test('student cannot choose a different lock ID to bypass global number uniquene
   await assertFails(batch.commit());
 });
 
-test('admin-created student records must atomically create their canonical global number lock', async () => {
+test('platform administrator cannot create academic student records', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'colleges/college_a'), {
@@ -316,7 +316,7 @@ test('admin-created student records must atomically create their canonical globa
     qr_token: 'qr_token_admin_student', is_active: true, is_archived: false,
     created_by: 'admin_a', created_at: stamp, updated_at: stamp
   });
-  await assertSucceeds(batch.commit());
+  await assertFails(batch.commit());
 });
 
 test('global university-number lock prevents a second account registering the same number at another university', async () => {
@@ -872,7 +872,7 @@ test('university manager can create and manage lecture schedules only in their u
   }));
 });
 
-test('central admin can verify student gender through a scoped Firestore batch', async () => {
+test('platform administrator cannot modify student gender or academic submissions', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     const stamp = new Date();
@@ -909,7 +909,7 @@ test('central admin can verify student gender through a scoped Firestore batch',
     gender_verified_by: 'central_admin',
     gender_verified_at: serverTimestamp(), updated_at: serverTimestamp()
   });
-  await assertSucceeds(batch.commit());
+  await assertFails(batch.commit());
 });
 
 test('university manager accounts outside Bahri University are denied tenant access', async () => {
