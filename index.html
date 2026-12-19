@@ -3497,7 +3497,7 @@ async function reviewCollegeManagerRequest(id,status) {
       const college=(universityAdminCache.colleges||[]).find(x=>x.id===collegeId && isActiveRecord(x));
       if(!college || college.university_id!==profile.university_id) { notify('اختر كلية نشطة تابعة لجامعة بحري.', 'error'); return; }
       const existingAssignment=await getDoc(doc(db,'college_manager_assignments',college.id));
-      if(existingAssignment.exists() && existingAssignment.data().is_active===true) { notify('هذه الكلية لديها مدير نشط بالفعل.', 'error'); return; }
+      if(existingAssignment.exists()) { notify('يوجد تعيين سابق لهذه الكلية. يلزم إنهاء التعيين السابق قبل إنشاء تعيين جديد.', 'error'); return; }
       const profileRef=doc(db,'profiles',req.user_id);
       const existingProfile=await getDoc(profileRef);
       if(existingProfile.exists()) { notify('هذا الحساب لديه ملف صلاحيات سابق. لا يمكن استبدال دوره تلقائياً.', 'error'); return; }
