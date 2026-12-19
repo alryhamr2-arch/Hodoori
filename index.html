@@ -3997,7 +3997,7 @@ async function importUniversityResults(){
      })()
    : universityAdminCache.students;
  const batch=String(getResultsPortalElement('uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),year=String(getResultsPortalElement('uniResultYear')?.value||'').trim(),type=getResultsPortalElement('uniResultType')?.value,file=getResultsPortalElement('uniResultCsv')?.files?.[0];
- if(!typedCollege||!college||!/^20\\d{2}$/.test(batch)||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اكتب اسم كلية معتمدة ودفعة صحيحة، وحدد العام ونوع النتيجة وملف PDF.','error');
+ if(!typedCollege||!college||!/^20\d{2}$/.test(batch)||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اكتب اسم كلية معتمدة ودفعة صحيحة، وحدد العام ونوع النتيجة وملف PDF.','error');
  if(!isCollegeManager&&(equivalentCollege.length>1||linkedCollegeIds.length>1))return notify('اسم الكلية يرتبط بأكثر من سجل؛ وحّد اسم الكلية أولاً.','error');
  try{
   status.textContent='جارٍ تحليل الملف ومطابقة الرقم والاسم والكلية والتخصص والدفعة…';
