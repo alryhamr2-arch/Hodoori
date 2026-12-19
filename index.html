@@ -1179,22 +1179,8 @@ body{background:#f4f7f6;color:#19343a}
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
         <div class="notice">هذه البوابة مخصصة للمسؤول المعتمد عن جامعة بحري. لا توجد طلبات تسجيل لجامعات أخرى.</div>
-        <div class="auth-tabs" style="margin-bottom:14px">
-          <button class="auth-tab-btn" type="button" data-action="university-auth-tab" data-tab="request">طلب حساب مدير جامعة</button>
-          <button class="auth-tab-btn active" type="button" data-action="university-auth-tab" data-tab="login">دخول المسؤول المعتمد</button>
-        </div>
-        <div id="universityAuthRequestPane" class="hidden">
-          <form id="universityManagerRequestForm">
-            <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required></div>
-            <div class="field"><label>الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" value="جامعة بحري" readonly aria-readonly="true"><small class="hint">التقديم مخصص لجامعة بحري فقط.</small></div>
-            <div class="field"><label>رقم الهاتف</label><input id="uniManagerApplicantPhone" type="tel" maxlength="30" required></div>
-            <div class="field"><label>البريد الإلكتروني</label><input id="uniManagerApplicantEmail" type="email" maxlength="150" autocomplete="email" required></div>
-            <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="uniManagerApplicantPassword" type="password" minlength="6" autocomplete="new-password" required></div>
-            <button class="btn full" type="submit">إنشاء الحساب وإرسال طلب الاعتماد</button>
-          </form>
-          <p class="hint">ستحتاج إلى تأكيد بريدك الإلكتروني. بعد ذلك يصل الطلب إلى مدير المنصة للمراجعة، ولن تفتح لوحة الجامعة قبل الاعتماد.</p>
-        </div>
-        <div id="universityAuthLoginPane" class="hidden">
+        <div class="notice">الدخول متاح للمسؤول المعتمد عن جامعة بحري فقط. لإنشاء صلاحية إدارية جديدة، تتم إضافتها من مدير النظام مباشرةً.</div>
+        <div id="universityAuthLoginPane">
           
           <form id="universityAdminLoginForm">
             <div class="field"><label>البريد الإلكتروني</label><input id="universityAdminEmail" type="email" autocomplete="username" required placeholder="البريد المعتمد لدى إدارة المنصة"></div>
@@ -1800,11 +1786,6 @@ body{background:#f4f7f6;color:#19343a}
         </button>
       </div>
 
-      <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true">
-        <div class="section-title"><h2>طلبات مدير جامعة بحري المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
-        <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
-      </div>
-
       <div class="grid">
         <div class="card dashboard-recent">
           <div class="section-title">
@@ -1846,75 +1827,18 @@ body{background:#f4f7f6;color:#19343a}
         <div id="uniFormWrap">
           <form id="uniForm">
             <div class="grid">
-              <div class="field"><label>اسم الجامعة</label><input id="uniName" maxlength="140" required placeholder="أدخل اسم الجامعة"></div>
-              <div class="field"><label>رمز الجامعة</label><input id="uniCode" maxlength="30" placeholder="اختياري — يُنشأ رمز تلقائي إذا تركته فارغاً"></div>
-            </div>
-            <div class="grid">
-              <div class="field"><label>المدينة / الموقع</label><input id="uniCity" maxlength="100" placeholder="مثال: الخرطوم"></div>
-              <div class="field"><label>ملاحظات</label><input id="uniNotes" maxlength="300" placeholder="وصف مختصر أو ملاحظة إدارية"></div>
-            </div>
-            <button class="btn full" type="submit">حفظ الجامعة</button>
-          </form>
-        </div>
-      </div>
-
-      <div id="uniEditModal" class="edit-panel hidden">
-        <div class="section-title"><h3>تعديل بيانات الجامعة</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniEditModal">إلغاء</button></div>
-        <form id="uniEditForm">
-          <input type="hidden" id="editUniId">
-          <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editUniName" maxlength="140" required></div>
-            <div class="field"><label>رمز الجامعة</label><input id="editUniCode" maxlength="30" required></div>
-          </div>
-          <div class="grid">
-            <div class="field"><label>المدينة</label><input id="editUniCity" maxlength="100"></div>
-            <div class="field"><label>ملاحظات</label><input id="editUniNotes" maxlength="300"></div>
-          </div>
-          <button class="btn full" type="submit">حفظ التعديلات</button>
-        </form>
-      </div>
-
+              <div class="field"><label>اسم الجامعة</l    <section class="page hidden" id="page-universities" hidden aria-hidden="true">
       <div class="card">
         <div class="section-title">
-          <h2>الجامعات المسجلة</h2>
-          <button class="btn secondary small" data-action="refresh-universities">تحديث</button>
+          <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
+          <button class="btn secondary small" type="button" data-action="refresh-academic-submissions">تحديث</button>
         </div>
-        <div class="filter-bar">
-          <input id="uniSearch" type="search" placeholder="ابحث باسم الجامعة أو الرمز…">
-          <select id="uniArchiveFilter">
-            <option value="active">النشطة فقط</option>
-            <option value="archived">المؤرشفة فقط</option>
-            <option value="all">الكل</option>
-          </select>
-        </div>
-        <div id="uniList" class="empty">جارٍ التحميل…</div>
+        <p class="hint">تُراجع أسماء الكليات والتخصصات التي يقترحها الطلاب، وتُربط بالسجلات المعتمدة أو تُنشأ عند اعتمادها من المسؤول الجامعي.</p>
+        <div id="academicSubmissionsList" class="list"><div class="empty">جارٍ تحميل اقتراحات الطلاب…</div></div>
       </div>
     </section>
 
-    <!-- Colleges: centralized academic structure -->
-    <section class="page hidden" id="page-colleges">
-      <div class="card">
-        <div class="section-title">
-          <h2>إضافة كلية</h2>
-          <button class="btn secondary small" data-action="toggle-form" data-target="collegeFormWrap">إظهار / إخفاء</button>
-        </div>
-        <div id="collegeFormWrap">
-          <form id="collegeForm">
-            <div class="grid">
-              <div class="field"><label>الجامعة</label><select id="collegeUniversityId" required><option value="">اختر الجامعة</option></select></div>
-              <div class="field"><label>اسم الكلية</label><input id="collegeNameNew" maxlength="140" required placeholder="مثال: كلية الهندسة"></div>
-            </div>
-            <div class="grid">
-              <div class="field"><label>رمز الكلية (اختياري)</label><input id="collegeCodeNew" maxlength="30" placeholder="مثال: ENG"></div>
-              <div class="field"><label>وصف مختصر (اختياري)</label><input id="collegeDescriptionNew" maxlength="300" placeholder="نبذة عن الكلية"></div>
-            </div>
-            <button class="btn full" type="submit">حفظ الكلية</button>
-          </form>
-        </div>
-      </div>
-      <div id="collegeEditPanel" class="edit-panel hidden">
-        <div class="section-title"><h3>تعديل بيانات الكلية</h3><button class="btn light small" type="button" data-action="close-edit" data-target="collegeEditPanel">إلغاء</button></div>
-        <form id="collegeEditForm">
+    <!-- Colleges: centralized academic structure -->rm">
           <input type="hidden" id="editCollegeId">
           <div class="grid">
             <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" required></div>
