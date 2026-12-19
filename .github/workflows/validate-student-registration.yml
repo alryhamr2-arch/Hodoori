@@ -6,6 +6,7 @@ on:
       - main
       - feature/student-self-reported-university-20261214
       - release/hodoori-performance-design-2026-12-15
+      - feature/five-portals-role-separation
     paths:
       - 'firestore.rules'
       - 'index.html'
@@ -13,6 +14,8 @@ on:
       - 'sw.js'
       - 'privacy.html'
       - 'firebase.json'
+      - 'functions/**'
+      - 'tests/**'
       - 'tests/student-registration.rules.test.mjs'
       - '.github/workflows/validate-student-registration.yml'
   pull_request:
@@ -86,6 +89,29 @@ jobs:
               print(('PASS' if passed else 'FAIL') + ': ' + label)
           if not all(checks.values()):
               raise SystemExit('Active student regression checks failed')
+          PY
+      - name: Check five-portal separation and college tenant isolation
+        run: |
+          python3 - <<'PY'
+          html = open('index.html', encoding='utf-8').read()
+          rules = open('firestore.rules', encoding='utf-8').read()
+          checks = {
+              'college manager role is recognized': "profile?.role === 'college_admin'" in html and "function isCollegeAdmin()" in rules,
+              'college portal is a separate mounted portal': 'tpl-college-admin-portal' in html and "mountPortalTemplate('tpl-college-admin-portal', 'college')" in html,
+              'college manager approval is university-scoped': 'college_manager_requests' in rules and 'isUniversityAdmin()' in rules[rules.index('match /college_manager_requests'):rules.index('match /college_manager_assignments')],
+              'college assignment binds one manager to one college': 'match /college_manager_assignments/{collegeId}' in rules and 'collegeId == myProfile().college_id' in rules,
+              'student records are not readable by platform admin': 'match /students/{studentId}' in rules and 'isAdmin()' not in rules[rules.index('match /students/{studentId}'):rules.index('// Lectures')],
+              'lecture records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /lectures/{lectureId}'):rules.index('// Attendance records')],
+              'attendance records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /attendance/{attendanceId}'):rules.index('// Counterpart head attendance')],
+              'results are scoped to university and college managers': 'match /student_results/{studentUid}' in rules and 'collegeTenantMatches(resource.data)' in rules[rules.index('match /student_results/{studentUid}'):rules.index('// Major Head requests')],
+              'head appointment is approved from university portal': "reviewUniversityHeadRequest(b.dataset.id, 'university_approved')" in html,
+              'college admin device role is accepted by rules': "'college_admin'" in rules[rules.index('function isValidUserDevice'):rules.index('function isValidStudentLock')],
+              'platform admin dashboard is platform-only': "loadUniversities(),\n    loadUniversityManagerRequests(),\n    loadStaffProfiles(),\n    loadSettings(),\n    loadAuditLogs()" in html,
+          }
+          for label, passed in checks.items():
+              print(('PASS' if passed else 'FAIL') + ': ' + label)
+          if not all(checks.values()):
+              raise SystemExit('Five-portal isolation checks failed')
           PY
       - name: Check service worker and web app manifest
         run: |
