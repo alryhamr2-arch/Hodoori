@@ -111,7 +111,7 @@ jobs:
               'student records are not readable by platform admin': 'match /students/{studentId}' in rules and 'isAdmin()' not in rules[rules.index('match /students/{studentId}'):rules.index('// Lectures')],
               'lecture records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /lectures/{lectureId}'):rules.index('// Attendance records')],
               'attendance records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /attendance/{attendanceId}'):rules.index('// Counterpart head attendance')],
-              'results are scoped to university and college managers': 'match /student_results/{studentUid}' in rules and 'collegeTenantMatches(resource.data)' in rules[rules.index('match /student_results/{studentUid}'):rules.index('// Major Head requests')],
+              'results are scoped to university and college managers': 'match /student_results/{studentUid}' in rules and 'collegeTenantMatches(resource.data)' in rules[rules.index('match /student_results/{studentUid}'):rules.index('// Specialization-head requests')],
               'specialization-head approval is handled by the college portal': "reviewCollegeHeadRequest(b.dataset.id, b.dataset.status)" in html and "reviewHeadAppointmentByCollege" in html,
               'university portal does not approve specialization-head requests': 'طلبات رئاسة التخصص تُراجع وتعتمد من مدير الكلية المسندة' in html,
               'college admin device role is accepted by rules': "'college_admin'" in rules[rules.index('function isValidUserDevice'):rules.index('function isValidStudentLock')],
