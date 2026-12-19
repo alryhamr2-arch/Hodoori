@@ -3977,10 +3977,11 @@ function resultReviewCaseId(parts){
 }
 function resultStudentBatch(s){return String(s?.batch||s?.cohort||'').match(/20\d{2}/)?.[0]||'';}
 function resultNameMatches(a,b){return normalizeAcademicName(a)===normalizeAcademicName(b)&&!!normalizeAcademicName(a);}
+function getResultsPortalElement(id){const root=$(currentPortal==='college'?'collegeAdminPortal':'universityAdminPortal');return root?.querySelector('#'+id)||$(id);}
 async function importUniversityResults(){
  const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
  if(!requireDb()||(!roleIsUniversityAdmin()&&!isCollegeManager)||(!isCollegeManager&&currentPortal!=='university'))return;
- const status=$('uniAdminResultsStatus'),preview=$('uniAdminResultsPreview');
+ const status=getResultsPortalElement('uniAdminResultsStatus'),preview=getResultsPortalElement('uniAdminResultsPreview');
  const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
  const equivalentCollege=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicNamesEquivalent(c.name,typedCollege,'college'));
  const studentsForCollegeName=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college'));
@@ -3995,7 +3996,7 @@ async function importUniversityResults(){
       return [...new Map([...byId,...byName].map(d=>[d.id,{id:d.id,...d.data()}])).values()];
      })()
    : universityAdminCache.students;
- const batch=String($('uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
+ const batch=String(getResultsPortalElement('uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),year=String(getResultsPortalElement('uniResultYear')?.value||'').trim(),type=getResultsPortalElement('uniResultType')?.value,file=getResultsPortalElement('uniResultCsv')?.files?.[0];
  if(!typedCollege||!college||!/^20\\d{2}$/.test(batch)||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اكتب اسم كلية معتمدة ودفعة صحيحة، وحدد العام ونوع النتيجة وملف PDF.','error');
  if(!isCollegeManager&&(equivalentCollege.length>1||linkedCollegeIds.length>1))return notify('اسم الكلية يرتبط بأكثر من سجل؛ وحّد اسم الكلية أولاً.','error');
  try{
