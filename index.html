@@ -1572,7 +1572,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
 <div class="field full"><label for="uniResultCsv">ملف النتائج PDF</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
 </div>
 <div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومعاينة المطابقة</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
-<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
+<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اكتب اسم الكلية والدفعة والعام ونوع النتيجة ثم ارفع ملف PDF.</div><div id="uniAdminResultsPreview" class="list"></div></section>
 <section class="card" id="uniAdminResultReview">
  <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
  <p class="hint">تظهر هنا النتائج التي لم تتأكد مطابقتها للرقم والاسم والكلية والتخصص والدفعة. لا تظهر هذه النتائج للطلاب قبل اعتماد الربط من مدير الجامعة.</p>
@@ -3521,10 +3521,10 @@ function applyCollegeAdminPortal() {
   if (!roleIsCollegeAdmin() || currentPortal !== 'college') return;
   $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
   $('collegeAdminCollegeBadge').textContent = profile.college_name || 'الكلية المسندة';
-  if ($('uniResultCollege')) $('uniResultCollege').value = profile.college_id;
+  if ($('collegeResultCollege')) $('collegeResultCollege').value = profile.college_id;
   if ($('examUniversity')) $('examUniversity').value = profile.university_id;
   if ($('examCollege')) $('examCollege').value = profile.college_id;
-  if ($('uniAdminResultsStatus')) $('uniAdminResultsStatus').classList.remove('hidden');
+  if ($('collegeAdminResultsStatus')) $('collegeAdminResultsStatus').classList.remove('hidden');
   $('collegeAdminWelcome').textContent = 'هذه المساحة مخصصة لكلية ' + (profile.college_name || '') + ' فقط.';
   $('welcomeLine').textContent = 'أهلاً ' + (profile.full_name || '') + ' في بوابة مدير الكلية';
   loadCollegeAdminPortalData();
