@@ -1245,3 +1245,23 @@ test('university manager can atomically approve a head request and preserve lega
   const assignment = await getDoc(doc(db, 'head_assignments/uni_a__spec_a__male'));
   assert.equal(assignment.data().uid, candidateUid);
 });
+
+test('Bahri university manager can list academic submissions with supported Bahri name variants only', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'academic_submissions/legacy_variant'), {
+      user_id: 'legacy_variant', student_id: 'legacy_variant', full_name: 'Legacy Student',
+      university_number: '2026008', university_name: 'جامعه بحرى', major: 'إدارة أعمال',
+      college_name: 'كلية العلوم الإدارية', batch: '2024', status: 'pending',
+      created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const managerDb = env.authenticatedContext('university_manager_a', {
+    email: 'manager@bahri.example', email_verified: true
+  }).firestore();
+  const result = await getDocs(query(collection(managerDb, 'academic_submissions'), where('university_name', '==', 'جامعه بحرى')));
+  assert.equal(result.size, 1);
+  const otherManagerDb = env.authenticatedContext('university_manager_b', {
+    email: 'manager2@other.example', email_verified: true
+  }).firestore();
+  await assertFails(getDocs(query(collection(otherManagerDb, 'academic_submissions'), where('university_name', '==', 'جامعه بحرى'))));
+});
