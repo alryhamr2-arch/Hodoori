@@ -6,7 +6,6 @@ import { isBahriUniversityName } from "./bahri-tenant.js";
 initializeApp();
 const db = getFirestore(undefined, "ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641");
 const REGION = "europe-west1";
-const PRIMARY_ADMIN = "omerabdelmoniem511@gmail.com";
 
 function requireAuth(request) {
   if (!request.auth?.uid || request.auth.token.email_verified !== true) {
@@ -20,13 +19,6 @@ async function profileFor(uid) {
     throw new HttpsError("permission-denied", "الحساب غير نشط أو لا يملك ملف صلاحيات.");
   }
   return snap.data();
-}
-async function requireAdmin(actor) {
-  const p = await profileFor(actor.uid);
-  if (actor.email !== PRIMARY_ADMIN && p.role !== "admin") {
-    throw new HttpsError("permission-denied", "هذا الإجراء لمدير النظام فقط.");
-  }
-  return p;
 }
 function assertString(v, name) {
   if (typeof v !== "string" || !v.trim()) throw new HttpsError("invalid-argument", `قيمة ${name} مطلوبة.`);
