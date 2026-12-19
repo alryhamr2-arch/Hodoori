@@ -1360,8 +1360,6 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
-            <button class="btn secondary small" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل الشاشة</button>
-            <button class="btn light small hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بالبصمة</button>
             <button class="btn secondary small" id="studentFullLogoutBtn" type="button" data-action="student-full-signout">خروج كامل</button>
             </div>
         </div>
@@ -1530,7 +1528,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
 <div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
 <div class="field full"><label for="uniResultCsv">ملف النتائج Excel أو CSV</label><input id="uniResultCsv" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div>
 </div>
-<div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-supplementary">إزالة نتائج الملاحق لهذه الكلية والدفعة</button></div>
+<div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
 <div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
 <section class="card" id="uniAdminResultReview">
  <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
@@ -3728,16 +3726,23 @@ async function keepUniversityResultReview(caseId){
  if(!snap.exists()||snap.data().university_id!==profile.university_id)return notify('الحالة غير متاحة.', 'error');
  notify('ستظل الحالة معلّقة ولن تظهر نتيجتها للطالب.', 'good');
 }
-async function clearUniversitySupplementaryResults(){
+async function clearUniversityResultType(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
- const college=universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value),batch=$('uniResultBatch')?.value;
- if(!college)return notify('اختر الكلية أولاً.','error');
- if(!confirm('إزالة نتائج الملاحق فقط لكلية '+college.name+' دفعة '+batch+'؟'))return;
- try{const clearQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name),where('batch','==',batch));const snap=await getDocs(clearQuery);
- const docs=snap.docs.filter(d=>!!d.data().supplementary_result);
- for(let n=0;n<docs.length;n+=450){const w=writeBatch(db);docs.slice(n,n+450).forEach(d=>w.update(d.ref,{supplementary_result:null,updated_at:serverTimestamp()}));await w.commit();}
- $('uniAdminResultsStatus').textContent='تمت إزالة نتائج الملاحق السابقة فقط. لم تتغير النتائج النهائية.';$('uniAdminResultsStatus').className='notice good';
- }catch(e){notify('تعذر إزالة الملاحق: '+friendlyError(e),'error');}
+ const college=universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value),batch=$('uniResultBatch')?.value,type=$('uniResultType')?.value;
+ if(!college||!['final','supplementary','repeat'].includes(type))return notify('اختر الكلية ونوع النتيجة أولاً.','error');
+ const field=type+'_result',labels={final:'النتيجة النهائية',supplementary:'نتيجة الملاحق',repeat:'نتيجة الإعادة'};
+ if(!confirm('هل تريد إزالة «'+labels[type]+'» لكلية '+college.name+' ودفعة '+batch+'؟ لن تتأثر أنواع النتائج الأخرى.'))return;
+ try{
+  const clearQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_name','==',college.name),where('batch','==',batch));
+  const snap=await getDocs(clearQuery),docs=snap.docs.filter(d=>!!d.data()[field]);
+  for(let n=0;n<docs.length;n+=450){
+   const w=writeBatch(db);
+   docs.slice(n,n+450).forEach(d=>w.update(d.ref,{[field]:null,updated_at:serverTimestamp()}));
+   await w.commit();
+  }
+  $('uniAdminResultsStatus').textContent='تمت إزالة «'+labels[type]+'» من '+docs.length+' حساباً. لم تتغير أنواع النتائج الأخرى.';
+  $('uniAdminResultsStatus').className='notice good';
+ }catch(e){notify('تعذر إزالة النتيجة: '+friendlyError(e),'error');}
 }
 
 function renderUniversityAdminCatalogs() {
@@ -5389,13 +5394,6 @@ function renderStudentPortal(st) {
   $('welcomeLine').textContent = 'أهلاً ' + (st.full_name || 'بك') + ' في بوابة الطالب';
   $('studentPortalName').textContent = st.full_name;
   $('studentReturnHeadBtn')?.classList.toggle('hidden', !dualHeadProfile);
-  const passkeyButton = $('studentPasskeyEnrollBtn');
-  const hasPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
-  if (passkeyButton) {
-    passkeyButton.textContent = hasPasskey ? 'تم تفعيل وسيلة فتح البوابة' : 'تفعيل البصمة أو قفل الشاشة';
-    passkeyButton.disabled = hasPasskey;
-  }
-  $('studentLockBtn')?.classList.toggle('hidden', !hasPasskey);
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -10411,7 +10409,7 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-resolve-result-review') await resolveUniversityResultReview(b.dataset.id);
     else if (a === 'uni-admin-keep-result-review') await keepUniversityResultReview(b.dataset.id);
     else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();
-    else if (a === 'uni-admin-clear-supplementary') await clearUniversitySupplementaryResults();
+    else if (a === 'uni-admin-clear-result-type') await clearUniversityResultType();
     else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
