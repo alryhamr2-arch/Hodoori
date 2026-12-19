@@ -1030,8 +1030,17 @@ service cloud.firestore {
 
     // Academic departments / sections
     match /departments/{deptId} {
-      allow get: if isValidId(deptId) && (isAdmin() || (isVerifiedUser() && existing().is_active == true && existing().is_archived == false));
-      allow list: if isAdmin() || (isVerifiedUser() && existing().is_active == true);
+      allow get: if isValidId(deptId) && (
+        isAdmin() ||
+        universityTenantMatches(resource.data) ||
+        (isCollegeAdmin() && collegeTenantMatches(resource.data)) ||
+        (!isCollegeAdmin() && isVerifiedUser() && resource.data.is_active == true && resource.data.is_archived == false)
+      );
+      allow list: if
+        isAdmin() ||
+        universityTenantMatches(resource.data) ||
+        (isCollegeAdmin() && collegeTenantMatches(resource.data)) ||
+        (!isCollegeAdmin() && isVerifiedUser() && resource.data.is_active == true);
       allow create: if isValidId(deptId) &&
         isAdmin() &&
         isValidDepartment(incoming()) &&
