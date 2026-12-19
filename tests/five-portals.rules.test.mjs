@@ -85,6 +85,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'audit_logs/platform_log'), {
       target_collection: 'profiles', action: 'update_staff_profile'
     });
+    await setDoc(doc(db, 'head_attendance/head_record_a'), {
+      university_id: 'uni_bahri', college_id: 'college_a',
+      specialization_id: 'spec_a', target_uid: 'head_a', status: 'present'
+    });
     await setDoc(doc(db, 'student_locks/sl_1001'), {
       user_id: 'student_a', university_number: '1001',
       is_archived: false, created_at: now, updated_at: now
@@ -274,6 +278,7 @@ test('platform administrator cannot read student, result, lecture or attendance 
   await assertFails(getDoc(doc(db, 'student_results/student_a')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_a')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
+  await assertFails(getDoc(doc(db, 'head_attendance/head_record_a')));
   await assertFails(getDoc(doc(db, 'audit_logs/academic_log')));
   await assertSucceeds(getDoc(doc(db, 'audit_logs/platform_log')));
   await assertFails(getDoc(doc(db, 'student_locks/sl_1001')));
