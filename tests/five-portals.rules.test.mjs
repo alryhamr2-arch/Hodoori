@@ -161,7 +161,7 @@ test('college manager can read own college records but not another college', asy
     updated_at: serverTimestamp()
   }));
   await assertSucceeds(setDoc(doc(db, 'result_review_cases/college_case_a'), {
-    university_id: 'uni_bahri', college_id: 'college_a', college_name: 'كلية أ',
+    university_id: 'uni_bahri', university_name: 'جامعة بحري', college_id: 'college_a', college_name: 'كلية أ',
     batch: '2023', academic_year: '2026', result_type: 'final',
     student_number: '3001', source_name: 'طالب أ', source_specialization: 'محاسبة',
     subjects: [], status: 'pending', created_by: 'college_manager_a',
