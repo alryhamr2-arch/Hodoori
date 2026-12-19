@@ -50,14 +50,16 @@ async function seedProfile(user, fields) {
 
 test("head appointment approvals and counterpart attendance run end-to-end in Firebase emulators", async () => {
   const admin = await createVerifiedUser("omerabdelmoniem511@gmail.com");
-  const manager = await createVerifiedUser("manager-a@example.test");
-  const otherManager = await createVerifiedUser("manager-b@example.test");
+  const manager = await createVerifiedUser("college-manager-a@example.test");
+  const otherManager = await createVerifiedUser("college-manager-b@example.test");
+  const universityManager = await createVerifiedUser("university-manager@example.test");
   const maleHead = await createVerifiedUser("male-head@example.test");
   const femaleHead = await createVerifiedUser("female-head@example.test");
 
   await seedProfile(admin, { role: "admin" });
-  await seedProfile(manager, { role: "university_admin", university_id: "uni_a" });
-  await seedProfile(otherManager, { role: "university_admin", university_id: "uni_b" });
+  await seedProfile(manager, { role: "college_admin", university_id: "uni_a", college_id: "college_a" });
+  await seedProfile(otherManager, { role: "college_admin", university_id: "uni_a", college_id: "college_b" });
+  await seedProfile(universityManager, { role: "university_admin", university_id: "uni_a" });
   await seedProfile(maleHead, { role: "student" });
   await seedProfile(femaleHead, {
     role: "head", gender: "female", university_id: "uni_a",
@@ -75,6 +77,15 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   await db.doc("colleges/college_a").set({
     university_id: "uni_a", is_active: true, is_archived: false
   });
+  await db.doc("colleges/college_b").set({
+    university_id: "uni_a", is_active: true, is_archived: false
+  });
+  await db.doc("college_manager_assignments/college_a").set({
+    uid: manager.uid, university_id: "uni_a", college_id: "college_a", is_active: true
+  });
+  await db.doc("college_manager_assignments/college_b").set({
+    uid: otherManager.uid, university_id: "uni_a", college_id: "college_b", is_active: true
+  });
   await db.doc("specializations/spec_a").set({
     university_id: "uni_a", college_id: "college_a",
     name: "علوم الحاسوب", is_active: true, is_archived: false
@@ -90,10 +101,16 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     major: "علوم الحاسوب", batch: "2026", status: "reviewed"
   });
 
-  const crossUniversity = await callable(otherManager, "reviewHeadAppointmentByUniversity", {
+  const crossCollege = await callable(otherManager, "reviewHeadAppointmentByCollege", {
+    requestId: "male_head_request", status: "approved"
+  });
+  assert.equal(crossCollege.body.error?.status, "PERMISSION_DENIED", `a manager assigned to another college must not review this request: ${JSON.stringify(crossCollege.body)}`);
+
+  const universityAttempt = await callable(universityManager, "reviewHeadAppointmentByUniversity", {
     requestId: "male_head_request", status: "university_approved"
   });
-  assert.equal(crossUniversity.body.error?.status, "PERMISSION_DENIED", `another university manager must not review this request: ${JSON.stringify(crossUniversity.body)}`);
+  assert.equal(universityAttempt.body.error?.status, "PERMISSION_DENIED",
+    `university managers must not approve specialization-head requests: ${JSON.stringify(universityAttempt.body)}`);
 
   const centralAttemptBefore = await callable(admin, "finalizeHeadAppointment", {
     requestId: "male_head_request"
@@ -101,8 +118,8 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   assert.equal(centralAttemptBefore.body.error?.status, "PERMISSION_DENIED",
     `central system admin must not approve head appointments: ${JSON.stringify(centralAttemptBefore.body)}`);
 
-  const reviewed = await callable(manager, "reviewHeadAppointmentByUniversity", {
-    requestId: "male_head_request", status: "university_approved"
+  const reviewed = await callable(manager, "reviewHeadAppointmentByCollege", {
+    requestId: "male_head_request", status: "approved"
   });
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body));
   assert.equal(reviewed.body.result?.status, "approved",
@@ -111,7 +128,9 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   const promoted = (await db.doc(`profiles/${maleHead.uid}`).get()).data();
   assert.equal(promoted.role, "head");
   assert.deepEqual(promoted.roles, ["head", "student"]);
-  assert.equal((await db.doc("head_requests/male_head_request").get()).data().status, "approved");
+  const approvedRequest = (await db.doc("head_requests/male_head_request").get()).data();
+  assert.equal(approvedRequest.status, "approved");
+  assert.equal(approvedRequest.college_approved_by, manager.uid);
   const approvedStudent = (await db.doc(`students/${maleHead.uid}`).get()).data();
   assert.equal(approvedStudent.gender, "male");
   assert.equal(approvedStudent.gender_verified, true);
