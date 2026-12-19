@@ -1842,7 +1842,7 @@ body{background:#f4f7f6;color:#19343a}
         <form id="collegeEditForm">
           <input type="hidden" id="editCollegeId">
           <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" value="جامعة بحري" readonly aria-readonly="true" required></div>
             <div class="field"><label>اسم الكلية</label><input id="editCollegeName" maxlength="140" required></div>
           </div>
           <div class="grid">
@@ -1877,7 +1877,7 @@ body{background:#f4f7f6;color:#19343a}
               <div class="field"><label>رمز التخصص (اختياري)</label><input id="specCode" maxlength="30" placeholder="مثال: CS"></div>
             </div>
             <div class="grid">
-              <div class="field"><label>اسم الجامعة</label><input id="specUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة"></div>
+              <div class="field"><label>اسم الجامعة</label><input id="specUniversityName" maxlength="140" value="جامعة بحري" readonly aria-readonly="true" required></div>
               <div class="field"><label>اسم الكلية</label><input id="specCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية كما سُجلت"></div>
             </div>
             <button class="btn full" type="submit">إضافة التخصص</button>
@@ -1894,7 +1894,7 @@ body{background:#f4f7f6;color:#19343a}
             <div class="field"><label>رمز التخصص</label><input id="editSpecCode" maxlength="30"></div>
           </div>
           <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editSpecUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editSpecUniversityName" maxlength="140" readonly aria-readonly="true" required></div>
             <div class="field"><label>اسم الكلية</label><input id="editSpecCollegeName" maxlength="140" required></div>
           </div>
           <button class="btn full" type="submit">حفظ التعديلات</button>
