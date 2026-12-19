@@ -3493,9 +3493,18 @@ async function toggleCollegeAttendance(attendanceId, currentStatus) {
   }
 }
 
+function collegeOwnsStudentRecord(student) {
+  if (!student || student.university_id !== profile?.university_id) return false;
+  if (student.college_id) {
+    return student.college_id === profile?.college_id &&
+      (!student.college_name || student.college_name === profile?.college_name);
+  }
+  return !student.college_id && student.college_name === profile?.college_name;
+}
+
 async function saveCollegeStudentEdit(studentId) {
   if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
-  const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
+  const student = studentsCache.find(x => x.id === studentId && collegeOwnsStudentRecord(x));
   if (!student) return notify('سجل الطالب خارج نطاق كليتك.', 'error');
   const fullName = $('collegeStudentName_' + studentId)?.value.trim().slice(0,120);
   if (!fullName) return notify('أدخل اسم الطالب.', 'error');
@@ -3507,7 +3516,7 @@ async function saveCollegeStudentEdit(studentId) {
 }
 async function toggleCollegeStudentArchive(studentId, archive) {
   if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
-  const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
+  const student = studentsCache.find(x => x.id === studentId && collegeOwnsStudentRecord(x));
   if (!student) return notify('سجل الطالب خارج نطاق كليتك.', 'error');
   try {
     await updateDoc(doc(db,'students',studentId),{
