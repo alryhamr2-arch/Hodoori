@@ -3240,7 +3240,7 @@ async function loadUniversityAdminData() {
       namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
       namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
       namedRead('head_requests', () => getAllDocsPaged('head_requests', [universityConstraint])),
-      namedRead('academic_submissions', () => getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))]))
+      namedRead('academic_submissions', () => getBahriAcademicSubmissionDocs())
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -7462,6 +7462,17 @@ async function viewStudentDetailHistory(id) {
 }
 
 // ==================== HEAD REQUESTS & STAFF PROFILES ====================
+const BAHRI_ACADEMIC_SUBMISSION_NAMES = ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'];
+
+async function getBahriAcademicSubmissionDocs() {
+  const results = await Promise.all(BAHRI_ACADEMIC_SUBMISSION_NAMES.map(name =>
+    getAllDocsPaged('academic_submissions', [where('university_name', '==', name)])
+  ));
+  const unique = new Map();
+  results.flat().forEach(item => unique.set(item.id, item));
+  return [...unique.values()];
+}
+
 async function loadAcademicSubmissions() {
   if (!db) return;
   try {
@@ -7470,9 +7481,7 @@ async function loadAcademicSubmissions() {
       academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderAcademicSubmissions();
     } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
-      const docs = await getAllDocsPaged('academic_submissions', [
-        where('university_name', '==', String(profile.university_name || ''))
-      ]);
+      const docs = await getBahriAcademicSubmissionDocs();
       universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderUniversityAdminAcademicSubmissions();
     }
@@ -7639,7 +7648,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
   const row = (universityAdminCache.academicSubmissions || []).find(item => item.id === id);
   const university = universityAdminCache.university;
   if (!row || row.status !== 'pending' || !university ||
-      row.university_name !== profile.university_name ||
+      !isBahriUniversityRecord({ name: row.university_name }) ||
       university.id !== profile.university_id) {
     notify('طلب الطالب غير صالح أو لا يتبع جامعتك.', 'error');
     return;
