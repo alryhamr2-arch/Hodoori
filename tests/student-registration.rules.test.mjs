@@ -191,6 +191,26 @@ test('student can submit the four registration fields for university review', as
   }));
 });
 
+test('student can submit college and batch for academic review without a department', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/' + uid), {
+      user_id: uid, full_name: 'Student Batch Example',
+      university_number: '2026010', university_name: 'جامعة بحري',
+      college_name: 'كلية العلوم الإدارية', major: 'إدارة أعمال', batch: '2024',
+      qr_token: 'qr_token_submission_batch', lock_id: 'sl_2026010',
+      is_active: true, is_archived: false, created_by: uid,
+      created_at: new Date(), updated_at: new Date()
+    });
+  });
+  const db = studentDb();
+  await assertSucceeds(setDoc(doc(db, 'academic_submissions/' + uid), {
+    user_id: uid, student_id: uid, full_name: 'Student Batch Example',
+    university_number: '2026010', university_name: 'جامعة بحري',
+    college_name: 'كلية العلوم الإدارية', major: 'إدارة أعمال', batch: '2024',
+    status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
 test('student cannot self-register under a university other than Bahri', async () => {
   const db = studentDb();
   const stamp = serverTimestamp();
