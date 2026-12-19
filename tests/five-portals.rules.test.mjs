@@ -68,6 +68,14 @@ beforeEach(async () => {
       user_id: 'student_a', university_number: '1001',
       is_archived: false, created_at: now, updated_at: now
     });
+    await setDoc(doc(db, 'academic_submissions/student_a'), {
+      user_id: 'student_a', student_id: 'student_a', full_name: 'طالب أ',
+      university_number: '1001', university_name: 'جامعة بحري',
+      major: 'محاسبة', status: 'pending', created_at: now, updated_at: now
+    });
+    await setDoc(doc(db, 'result_review_cases/case_a'), {
+      university_id: 'uni_bahri', status: 'pending'
+    });
 
     const now = new Date();
     await setDoc(doc(db, 'lectures/lecture_conflicting_college'), {
@@ -164,6 +172,8 @@ test('platform administrator cannot read student, result, lecture or attendance 
   await assertFails(getDoc(doc(db, 'audit_logs/academic_log')));
   await assertSucceeds(getDoc(doc(db, 'audit_logs/platform_log')));
   await assertFails(getDoc(doc(db, 'student_locks/sl_1001')));
+  await assertFails(getDoc(doc(db, 'academic_submissions/student_a')));
+  await assertFails(getDoc(doc(db, 'result_review_cases/case_a')));
   await assertFails(updateDoc(doc(db, 'student_locks/sl_1001'), {
     is_archived: true, updated_at: serverTimestamp()
   }));
