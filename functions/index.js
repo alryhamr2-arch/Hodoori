@@ -64,7 +64,7 @@ export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, asyn
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "طلب التعيين غير موجود.");
   const req = snap.data();
-  if (req.status !== "pending" || req.is_archived === true) throw new HttpsError("failed-precondition", "تمت مراجعة الطلب مسبقاً.");
+  if (!["pending", "university_approved"].includes(req.status) || req.is_archived === true) throw new HttpsError("failed-precondition", "تمت مراجعة الطلب مسبقاً.");
   if (req.university_id !== manager.university_id) throw new HttpsError("permission-denied", "الطلب لا يتبع جامعتك.");
   if (req.user_id === actor.uid) throw new HttpsError("permission-denied", "لا يمكنك مراجعة طلب تعيينك.");
 
