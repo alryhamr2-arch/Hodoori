@@ -296,7 +296,8 @@ test('university manager can atomically approve a college manager and assign one
   });
   batch.set(doc(managerDb, 'profiles/college_applicant'), {
     id: 'college_applicant', full_name: 'مدير جديد', email: 'new.manager@example.com',
-    role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+    role: 'college_admin', roles: ['college_admin'],
+    university_id: 'uni_bahri', university_name: 'جامعة بحري',
     college_id: 'college_b', college_name: 'كلية ب', is_active: true, is_archived: false,
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   });
