@@ -8043,22 +8043,15 @@ async function getBahriAcademicSubmissionDocs() {
 }
 
 async function loadAcademicSubmissions() {
-  if (!db) return;
+  if (!db || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   try {
-    if (roleIsAdmin()) {
-      const docs = await getAllDocsPaged('academic_submissions');
-      academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
-      renderAcademicSubmissions();
-    } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
-      const docs = await getBahriAcademicSubmissionDocs();
-      universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
-      renderUniversityAdminAcademicSubmissions();
-    }
+    const docs = await getBahriAcademicSubmissionDocs();
+    universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
+    renderUniversityAdminAcademicSubmissions();
   } catch (error) {
     console.error('Academic submissions load failed:', error);
-    ['academicSubmissionsList','uniAdminAcademicSubmissions'].forEach(id => {
-      const el = $(id); if (el) el.textContent = 'تعذر تحميل مقترحات الطلاب: ' + friendlyError(error);
-    });
+    const el = $('uniAdminAcademicSubmissions');
+    if (el) el.textContent = 'تعذر تحميل مقترحات الطلاب: ' + friendlyError(error);
   }
 }
 
@@ -8275,73 +8268,9 @@ async function reviewUniversityAcademicSubmission(id, status) {
 }
 
 async function reviewAcademicSubmission(id, status) {
-  if (!requireDb() || !['reviewed', 'rejected'].includes(status)) return;
-  if (roleIsUniversityAdmin() && currentPortal === 'university') {
-    await reviewUniversityAcademicSubmission(id, status);
-    return;
-  }
-  if (!roleIsAdmin()) return;
-  const row = academicSubmissions.find(item => item.id === id);
-  if (!row || row.status !== 'pending') return;
-  try {
-    if (status === 'reviewed') {
-      await loadPublicAcademicCatalogs();
-      const uniMatches = universities.filter(u => isActiveRecord(u) &&
-        academicNamesEquivalent(u.name, row.university_name, 'university'));
-      if (uniMatches.length !== 1) {
-        throw new Error(uniMatches.length
-          ? 'اسم الجامعة يطابق أكثر من سجل؛ راجع سجل الجامعات قبل الاعتماد.'
-          : 'الجامعة غير موجودة أو غير نشطة في السجل.');
-      }
-      const university = uniMatches[0];
-      const resolved = resolveStudentSpecializationForUniversity(
-        university.id, row.major, row.college_name || '', specializations, colleges
-      );
-      const specialization = resolved.specialization;
-      const college = resolved.college;
-      const studentRef = doc(db, 'students', row.student_id || id);
-      const studentSnap = await getDoc(studentRef);
-      if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
-          studentSnap.data().full_name !== row.full_name ||
-          normalizeUniversityNumber(studentSnap.data().university_number) !== normalizeUniversityNumber(row.university_number) ||
-          studentSnap.data().university_name !== row.university_name ||
-          studentSnap.data().major !== row.major ||
-          (row.college_name && studentSnap.data().college_name !== row.college_name) ||
-          (row.department && studentSnap.data().department !== row.department)) {
-        throw new Error('سجل الطالب غير موجود أو لا يطابق الطلب الأكاديمي.');
-      }
-      const batch = writeBatch(db);
-      batch.update(studentRef, {
-        university_id: university.id, university_name: university.name,
-        college_id: college.id, college_name: college.name,
-        specialization_id: specialization.id, major: specialization.name,
-        updated_at: serverTimestamp()
-      });
-      batch.update(doc(db, 'academic_submissions', id), {
-        status: 'reviewed', reviewed_by: auth.currentUser.uid,
-        reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
-      });
-      await batch.commit();
-      await Promise.all([loadColleges(), loadSpecializations()]);
-    } else {
-      await updateDoc(doc(db, 'academic_submissions', id), {
-        status: 'rejected', reviewed_by: auth.currentUser.uid,
-        reviewed_at: serverTimestamp(), updated_at: serverTimestamp()
-      });
-    }
-    await writeAuditLog(status === 'reviewed' ? 'approve_student_academic_catalog' : 'reject_academic_submission',
-      'academic_submissions', id, row.full_name,
-      status === 'reviewed'
-        ? 'اعتماد التخصص وربطه بالكلية المعتمدة وسجل الطالب في ' + row.university_name
-        : 'رفض مقترح البيانات الأكاديمية للطالب في ' + row.university_name, '');
-    await loadAcademicSubmissions();
-    notify(status === 'reviewed'
-      ? 'تم اعتماد التخصص وربطه بالكلية المسجلة، وأصبح الطالب مرتبطاً بنطاق جامعته.'
-      : 'تم رفض مقترح البيانات الأكاديمية.', 'good');
-  } catch (error) {
-    console.error('Academic submission review failed:', error);
-    notify('تعذر اعتماد بيانات الطالب: ' + friendlyError(error), 'error');
-  }
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university' ||
+      !['reviewed', 'rejected'].includes(status)) return;
+  await reviewUniversityAcademicSubmission(id, status);
 }
 
 async function verifyStudentGenderInAdmin(studentId, gender) {
@@ -10919,7 +10848,6 @@ document.addEventListener('click', async e => {
     else if (a === 'refresh-universities') await loadUniversities();
     else if (a === 'refresh-academic-submissions') await loadAcademicSubmissions();
     else if (a === 'review-academic-submission') await reviewAcademicSubmission(b.dataset.id, b.dataset.status);
-    else if (a === 'verify-student-gender') await verifyStudentGenderInAdmin(b.dataset.id, b.dataset.gender);
     else if (a === 'refresh-colleges') await loadColleges();
     else if (a === 'edit-college') openEditCollege(b.dataset.id);
     else if (a === 'toggle-college') await setCollegeStatus(b.dataset.id, { toggleActive: true });
