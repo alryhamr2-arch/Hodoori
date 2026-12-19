@@ -1900,7 +1900,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div class="card stat-card"><strong id="collegeAdminLectureCount">—</strong><span>المحاضرات</span></div>
         <div class="card stat-card"><strong id="collegeAdminAttendanceCount">—</strong><span>الحضور</span></div>
       </div>
-      <div class="card"><h2>طلاب الكلية</h2><div id="collegeAdminStudents" class="list">جارٍ التحميل…</div></div>
+      <div class="card"><h2>طلاب الكلية</h2><div class="filter-bar"><select id="collegeStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select></div><div id="collegeAdminStudents" class="list">جارٍ التحميل…</div></div>
       <div class="card">
         <h2>إضافة محاضرة للكلية</h2>
         <form id="lectureForm">
@@ -3524,14 +3524,20 @@ async function loadCollegeAdminPortalData() {
       getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
       getAllDocsPaged('exams', [where('audience','==','college'), where('university_id','==',profile.university_id), where('college_id','==',collegeId)])
     ]);
-    const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
-    studentsCache = activeStudents;
+    const allStudents = studentDocs.map(d => ({id:d.id,...d.data()}));
+    const activeStudents = allStudents.filter(isActiveRecord);
+    studentsCache = allStudents;
+    const studentMode = $('collegeStudentArchiveFilter')?.value || 'active';
+    const visibleStudents = allStudents.filter(x =>
+      studentMode === 'archived' ? isArchived(x) :
+      studentMode === 'all' ? true : isActiveRecord(x)
+    );
     lectures = lectureDocs.map(d => ({id:d.id,...d.data()}));
     $('collegeAdminStudentCount').textContent = String(activeStudents.length);
     $('collegeAdminLectureCount').textContent = String(lectureDocs.length);
     $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
     $('collegeAdminExams').innerHTML = examDocs.length ? examDocs.map(d => { const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.title||'امتحان')+'</strong><small>'+esc(formatExamDate(x.exam_date))+' · '+esc(x.note||'')+'</small></div></div>'; }).join('') : '<div class="empty">لا توجد مواعيد امتحانات لهذه الكلية.</div>';
-    $('collegeAdminStudents').innerHTML = activeStudents.length ? activeStudents.map(x =>
+    $('collegeAdminStudents').innerHTML = visibleStudents.length ? visibleStudents.map(x =>
       '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small><details><summary>تعديل بيانات الطالب</summary><div class="grid"><input id="collegeStudentName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120" aria-label="اسم الطالب"></div><button class="btn small" data-action="college-save-student" data-id="'+esc(x.id)+'">حفظ الاسم</button></details></div><div class="item-actions"><button class="btn light small" data-action="college-toggle-student" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
     ).join('') : '<div class="empty">لا توجد سجلات طلاب مرتبطة بهذه الكلية.</div>';
     $('collegeAdminLectures').innerHTML = lectureDocs.length ? lectures.map(x =>
@@ -10993,6 +10999,7 @@ document.addEventListener('change', e => {
   else if (id === 'headScanLecture') loadHeadLectureAttendance();
   else if (id === 'headStudentArchiveFilter') renderHeadStudents();
   else if (id === 'uniAdminStudentArchiveFilter') renderUniversityAdminStudents();
+  else if (id === 'collegeStudentArchiveFilter') loadCollegeAdminPortalData();
   else if (id === 'signupStudentUniversityId') populateStudentCollegeSelect('signupStudent', e.target.value);
   else if (id === 'signupStudentCollegeId') populateStudentSpecializationSelect('signupStudent', e.target.value);
   else if (id === 'completeStudentUniversityId') populateStudentCollegeSelect('completeStudent', e.target.value);
