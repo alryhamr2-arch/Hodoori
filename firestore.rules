@@ -1314,7 +1314,17 @@ match /test/connection {
             existing().university_id == myProfile().university_id &&
             incoming().university_id == existing().university_id)
         ) &&
-        isValidAttendance(incoming()) &&
+        incoming().keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
+        incoming().keys().hasOnly([
+          'student_id', 'student_uid', 'student_name', 'university_number', 'major',
+          'university_id', 'university_name', 'specialization_id', 'college_id',
+          'lecture_id', 'lecture_title', 'lecture_date', 'source', 'note', 'status',
+          'is_archived', 'recorded_by', 'attended_at', 'updated_at', 'archived_at', 'archived_by'
+        ]) &&
+        (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 240)) &&
+        (!('status' in incoming()) || incoming().status in ['present', 'absent']) &&
+        (!('is_archived' in incoming()) || incoming().is_archived is bool) &&
+        (!('archived_by' in incoming()) || incoming().archived_by is string) &&
         incoming().student_id == existing().student_id &&
         incoming().lecture_id == existing().lecture_id &&
         incoming().recorded_by == existing().recorded_by &&
