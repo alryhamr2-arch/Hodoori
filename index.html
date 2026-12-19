@@ -8475,20 +8475,12 @@ async function reviewUniversityManagerRequest(id, status) {
 }
 
 async function loadHeadRequests() {
-  // Appointment requests are exclusively managed in the university portal.
+  // Specialization-head requests contain student information and belong only to the assigned college manager.
   headRequests = [];
   const dashboardCard = $('headRequestsCard');
   if (dashboardCard) dashboardCard.classList.add('hidden');
-  if (!db || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
-  try {
-    const docs = await getAllDocsPaged('head_requests', [where('university_id', '==', profile.university_id)]);
-    universityAdminCache.headRequests = docs.map(d => ({ id: d.id, ...d.data() }));
-    renderUniversityAdminHeads();
-  } catch (error) {
-    console.error('University head requests load failed:', error);
-    const target = $('uniAdminHeadRequests');
-    if (target) target.textContent = 'تعذر تحميل الطلبات: ' + friendlyError(error);
-  }
+  const list = $('headsPageRequestsList');
+  if (list) list.innerHTML = '<div class="empty">طلبات رئاسة التخصص تُراجع من بوابة مدير الكلية المسندة فقط.</div>';
 }
 
 function renderDashboardHeadRequests() {
@@ -8508,43 +8500,7 @@ function renderDashboardHeadRequests() {
 
 function renderHeadsPageRequests() {
   const listEl = $('headsPageRequestsList');
-  if (!listEl) return;
-  const search = ($('headReqSearch')?.value || '').trim().toLowerCase();
-  const statusFilter = $('headReqStatusFilter')?.value || 'all';
-  const rows = headRequests.filter(r => {
-    const arch = isArchived(r);
-    if (statusFilter === 'archived' && !arch) return false;
-    if (statusFilter !== 'archived' && statusFilter !== 'all' && (arch || r.status !== statusFilter)) return false;
-    if (statusFilter === 'all' && arch) return false;
-    if (search && !`${r.full_name} ${r.email} ${r.major} ${r.university_name || ''}`.toLowerCase().includes(search)) return false;
-    return true;
-  });
-
-  listEl.innerHTML = rows.length
-    ? rows.map(r => {
-        const arch = isArchived(r);
-        const statusBadge = arch
-          ? '<span class="pill danger">مؤرشف</span>'
-          : r.status === 'approved'
-          ? '<span class="pill">معتمد</span>'
-          : r.status === 'rejected'
-          ? '<span class="pill warn">مرفوض</span>'
-          : r.status === 'university_approved'
-          ? '<span class="pill">موافقة الجامعة · بانتظار المدير</span>'
-          : '<span class="pill neutral">بانتظار موافقة الجامعة</span>';
-        return `<div class="item">
-          <div class="item-main">
-            <div class="item-title-row"><strong>${esc(r.full_name)}</strong>${statusBadge}</div>
-            <small>${r.university_name ? 'الجامعة: ' + esc(r.university_name) + ' · ' : ''}التخصص: ${esc(r.major)} · ${esc(r.email)}</small>
-          </div>
-          <div class="item-actions">
-            ${!arch && r.status === 'university_approved' ? '<span class="pill">اعتماد مدير الكلية</span>' : (!arch && r.status === 'pending' ? '<span class="pill warn">بانتظار موافقة مدير الكلية</span>' : '')}
-            ${!arch && r.status === 'university_approved' && roleIsAdmin() ? '<button class="btn small" data-action="finalize-head-appointment" data-id="' + esc(r.id) + '">الاعتماد النهائي</button>' : ''}
-            <button class="btn ${arch ? 'secondary' : 'light'} small" data-action="${arch ? 'restore-head-req' : 'archive-head-req'}" data-id="${esc(r.id)}">${arch ? 'استرجاع' : 'أرشفة'}</button>
-          </div>
-        </div>`;
-      }).join('')
-    : '<div class="empty">لا توجد طلبات مطابقة.</div>';
+  if (listEl) listEl.innerHTML = '<div class="empty">طلبات رئاسة التخصص تُراجع من بوابة مدير الكلية المسندة فقط.</div>';
 }
 
 async function updateHeadRequest(id, status) {
