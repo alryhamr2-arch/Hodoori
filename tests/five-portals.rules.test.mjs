@@ -192,6 +192,18 @@ test('college manager can read own college records but not another college', asy
   await assertSucceeds(getDoc(doc(db, 'student_results/student_a')));
   await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
   await assertSucceeds(getDoc(doc(db, 'attendance/lecture_student_a_student_a')));
+  await assertSucceeds(setDoc(doc(db, 'audit_logs/college_manager_log'), {
+    action: 'update_student', target_collection: 'students', target_id: 'student_a',
+    university_id: 'uni_bahri', actor_uid: 'college_manager_a',
+    actor_name: 'مدير كلية أ', actor_email: 'college-a@example.com',
+    actor_role: 'college_admin', created_at: serverTimestamp()
+  }));
+  await assertFails(setDoc(doc(db, 'audit_logs/college_manager_cross_tenant_log'), {
+    action: 'update_student', target_collection: 'students', target_id: 'student_b',
+    university_id: 'another_university', actor_uid: 'college_manager_a',
+    actor_name: 'مدير كلية أ', actor_email: 'college-a@example.com',
+    actor_role: 'college_admin', created_at: serverTimestamp()
+  }));
   await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
     title: 'محاضرة معدلة داخل الكلية', updated_at: serverTimestamp()
   }));
