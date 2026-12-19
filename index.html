@@ -1197,6 +1197,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
             <button class="welcome-role head-role" type="button" data-action="login-mode" data-mode="head">
               <span class="role-symbol">🏫</span><span class="role-copy"><strong>بوابة رئيس التخصص</strong><small>إدارة طلاب ومحاضرات وتقارير تخصصك فقط</small></span><span class="role-arrow">←</span>
             </button>
+            <button class="welcome-role college-role" type="button" data-action="login-mode" data-mode="college"><span class="role-symbol">🏢</span><span class="role-copy"><strong>بوابة مدير الكلية</strong><small>إدارة طلاب ونتائج ومحاضرات وحضور كليتك فقط</small></span><span class="role-arrow">←</span></button>
             <button class="welcome-role university-role" type="button" data-action="login-mode" data-mode="university">
               <span class="role-symbol">🏛️</span><span class="role-copy"><strong>إدارة جامعة بحري</strong><small>إدارة الكليات والتخصصات والطلاب والاعتمادات</small></span><span class="role-arrow">←</span>
             </button>
@@ -1295,6 +1296,32 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="field"><label>كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" required></div>
           <button class="btn full" type="submit">دخول الإدارة بالبريد</button>
         </form>
+      </div>
+
+      <div id="loginModeCollege" class="hidden">
+        <div class="section-title"><h2>بوابة مدير الكلية</h2><span class="pill">صلاحية مرتبطة بكلية واحدة</span></div>
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab-btn active" data-action="college-auth-tab" data-tab="login">دخول الحساب المعتمد</button>
+          <button type="button" class="auth-tab-btn" data-action="college-auth-tab" data-tab="request">طلب إدارة كلية</button>
+        </div>
+        <div id="collegeAuthLoginPane">
+          <form id="collegeAdminLoginForm">
+            <div class="field"><label>البريد الإلكتروني</label><input id="collegeAdminEmail" type="email" autocomplete="username" required></div>
+            <div class="field"><label>كلمة المرور</label><input id="collegeAdminPassword" type="password" autocomplete="current-password" required></div>
+            <button class="btn full" type="submit">دخول بوابة مدير الكلية</button>
+          </form>
+        </div>
+        <div id="collegeAuthRequestPane" class="hidden">
+          <div class="notice warn">يُراجع مدير جامعة بحري الطلب ويحدد الكلية ويعتمد مديرها. لا تُمنح صلاحية قبل الاعتماد.</div>
+          <form id="collegeManagerRequestForm">
+            <div class="field"><label>الاسم الكامل</label><input id="collegeManagerApplicantName" maxlength="120" required></div>
+            <div class="field"><label>رقم الهاتف</label><input id="collegeManagerApplicantPhone" maxlength="30" required></div>
+            <div class="field"><label>اسم الكلية المطلوبة</label><input id="collegeManagerApplicantCollege" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
+            <div class="field"><label>البريد الإلكتروني</label><input id="collegeManagerApplicantEmail" type="email" maxlength="150" required></div>
+            <div class="field"><label>كلمة المرور</label><input id="collegeManagerApplicantPassword" type="password" minlength="6" required></div>
+            <button class="btn full" type="submit">إرسال طلب إدارة الكلية</button>
+          </form>
+        </div>
       </div>
 
       <div id="loginModeUniversity" class="hidden">
@@ -1486,6 +1513,11 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
             <button class="btn light small" type="button" data-action="logout">تسجيل الخروج</button>
           </div>
         </div>
+        <section class="card">
+          <div class="section-title"><h2>طلبات مديري الكليات</h2><button class="btn secondary small" type="button" data-action="refresh-college-manager-requests">تحديث</button></div>
+          <p class="hint">يحدد مدير الجامعة الكلية المسندة ثم يعتمد الطلب. لكل كلية مدير نشط واحد فقط.</p>
+          <div id="uniAdminCollegeManagerRequests" class="list">جارٍ تحميل الطلبات…</div>
+        </section>
         <div class="dashboard-hero" style="margin-top:18px">
           <div class="dashboard-hero-copy">
             <span class="dashboard-kicker">الإدارة الجامعية</span>
@@ -1835,6 +1867,35 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
     </section>
   </section>
+  </template>
+
+  <template id="tpl-college-admin-portal">
+    <section id="collegeAdminPortal">
+      <div class="card staff-header-card">
+        <div class="staff-top-row">
+          <div class="staff-identity"><div class="staff-avatar">🏢</div><div>
+            <div class="muted">بوابة إدارة الكلية المستقلة</div>
+            <h2 id="collegeAdminName" style="margin:0">مدير الكلية</h2>
+            <span class="pill shield" id="collegeAdminCollegeBadge">الكلية المسندة</span>
+          </div></div>
+          <button class="btn light small" type="button" data-action="logout">تسجيل الخروج</button>
+        </div>
+        <div class="dashboard-hero" style="margin-top:16px">
+          <div class="dashboard-hero-copy"><span class="dashboard-kicker">إدارة كلية واحدة</span><h2>لوحة الكلية</h2><p id="collegeAdminWelcome">تُعرض هنا بيانات الكلية المسندة لهذا الحساب فقط.</p></div>
+          <div class="dashboard-hero-mark">🏢</div>
+        </div>
+        <div class="actions"><button class="btn secondary" type="button" data-action="refresh-college-portal">تحديث بيانات الكلية</button></div>
+      </div>
+      <div class="grid-3">
+        <div class="card stat-card"><strong id="collegeAdminStudentCount">—</strong><span>الطلاب</span></div>
+        <div class="card stat-card"><strong id="collegeAdminLectureCount">—</strong><span>المحاضرات</span></div>
+        <div class="card stat-card"><strong id="collegeAdminAttendanceCount">—</strong><span>الحضور</span></div>
+      </div>
+      <div class="card"><h2>طلاب الكلية</h2><div id="collegeAdminStudents" class="list">جارٍ التحميل…</div></div>
+      <div class="card"><h2>نتائج الكلية</h2><div id="collegeAdminResults" class="list">جارٍ التحميل…</div></div>
+      <div class="card"><h2>محاضرات الكلية</h2><div id="collegeAdminLectures" class="list">جارٍ التحميل…</div></div>
+      <div class="card"><h2>سجلات الحضور</h2><div id="collegeAdminAttendance" class="list">جارٍ التحميل…</div></div>
+    </section>
   </template>
 
   <template id="tpl-admin-portal">
@@ -2532,6 +2593,7 @@ const INSTITUTIONAL_TITLE = 'جامعة بحري';
 const PENDING_STUDENT_KEY = 'hodoori_pending_student_v1';
 const PENDING_HEAD_KEY = 'hodoori_pending_head_v1';
 const PENDING_UNI_MANAGER_KEY = 'hodoori_pending_uni_manager_v1';
+const PENDING_COLLEGE_MANAGER_KEY = 'hodoori_pending_college_manager_v1';
 const PENDING_INTENT_KEY = 'hodoori_pending_intent_v1';
 const DEVICE_DB_NAME = 'hodoori_device_vault_v1';
 const DEVICE_STORE_NAME = 'keys';
@@ -2926,6 +2988,7 @@ function getRequestedRoutePortal() {
   if (token === 'admin' || token === 'admin-portal' || token === 'app') return 'admin';
   if (token === 'head' || token === 'head-portal' || token === 'major-head') return 'head';
   if (token === 'university' || token === 'university-admin' || token === 'university-portal') return 'university';
+  if (token === 'college' || token === 'college-admin' || token === 'college-portal') return 'college';
   if (token === 'student' || token === 'student-portal') return 'student';
   return '';
 }
@@ -3110,6 +3173,12 @@ function roleIsUniversityAdmin() {
     isActiveRecord(profile) &&
     Boolean(String(profile?.university_id || '').trim());
 }
+function roleIsCollegeAdmin() {
+  return Boolean(auth?.currentUser?.emailVerified) &&
+    profile?.role === 'college_admin' && isActiveRecord(profile) &&
+    Boolean(String(profile?.university_id || '').trim()) &&
+    Boolean(String(profile?.college_id || '').trim());
+}
 
 async function writeAuditLog(action, targetCollection, targetId = '', targetLabel = '', details = '', universityId = '') {
   if (!db || !profile) return;
@@ -3142,6 +3211,7 @@ function mountPortalTemplate(templateId, portalKey) {
   if (portalKey === 'admin' && !roleIsAdmin()) return false;
   if (portalKey === 'head' && !roleIsHead()) return false;
   if (portalKey === 'university' && !roleIsUniversityAdmin()) return false;
+  if (portalKey === 'college' && !roleIsCollegeAdmin()) return false;
   if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || (roleIsHead() && !(dualHeadProfile && studentRecord)) || roleIsUniversityAdmin() || !studentRecord)) return false;
 
   $('loginView')?.classList.add('hidden');
@@ -3186,6 +3256,9 @@ async function returnToOwnPortal() {
   } else if (authorizedPortal === 'university_admin' && roleIsUniversityAdmin()) {
     setRouteHash('university');
     if (mountPortalTemplate('tpl-university-admin-portal', 'university')) applyUniversityAdminPortal();
+  } else if (authorizedPortal === 'college_admin' && roleIsCollegeAdmin()) {
+    setRouteHash('college');
+    if (mountPortalTemplate('tpl-college-admin-portal', 'college')) applyCollegeAdminPortal();
   } else if (authorizedPortal === 'student' && studentRecord) {
     setRouteHash('student');
     renderStudentPortal(studentRecord);
@@ -3201,7 +3274,7 @@ async function returnToOwnPortal() {
 function handleRouteNavigation() {
   const requested = getRequestedRoutePortal();
   if (!auth?.currentUser) {
-    if (requested === 'student' || requested === 'head' || requested === 'admin' || requested === 'university') {
+    if (requested === 'student' || requested === 'head' || requested === 'admin' || requested === 'university' || requested === 'college') {
       showLoginMode(requested);
     } else {
       goHomeGateway(false);
@@ -3212,6 +3285,10 @@ function handleRouteNavigation() {
 
   if (requested === 'university' && authorizedPortal !== 'university_admin') {
     showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الجامعة المعتمد فقط.', true);
+    return;
+  }
+  if (requested === 'college' && authorizedPortal !== 'college_admin') {
+    showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الكلية المعتمد فقط.', true);
     return;
   }
   if (requested === 'admin' && authorizedPortal !== 'admin') {
@@ -3312,6 +3389,47 @@ function setHeadPage(name) {
   }
 }
 
+function applyCollegeAdminPortal() {
+  if (!roleIsCollegeAdmin() || currentPortal !== 'college') return;
+  $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
+  $('collegeAdminCollegeBadge').textContent = profile.college_name || 'الكلية المسندة';
+  $('collegeAdminWelcome').textContent = 'هذه المساحة مخصصة لكلية ' + (profile.college_name || '') + ' فقط.';
+  $('welcomeLine').textContent = 'أهلاً ' + (profile.full_name || '') + ' في بوابة مدير الكلية';
+  loadCollegeAdminPortalData();
+}
+
+async function loadCollegeAdminPortalData() {
+  if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
+  const collegeId = String(profile.college_id);
+  try {
+    const [studentDocs, lectureDocs, attendanceDocs, resultDocs] = await Promise.all([
+      getAllDocsPaged('students', [where('college_id', '==', collegeId)]),
+      getAllDocsPaged('lectures', [where('college_id', '==', collegeId)]),
+      getAllDocsPaged('attendance', [where('college_id', '==', collegeId)]),
+      getAllDocsPaged('student_results', [where('college_id', '==', collegeId)])
+    ]);
+    const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
+    $('collegeAdminStudentCount').textContent = String(activeStudents.length);
+    $('collegeAdminLectureCount').textContent = String(lectureDocs.length);
+    $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
+    $('collegeAdminStudents').innerHTML = activeStudents.length ? activeStudents.map(x =>
+      '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small></div></div>'
+    ).join('') : '<div class="empty">لا توجد سجلات طلاب مرتبطة بهذه الكلية.</div>';
+    $('collegeAdminLectures').innerHTML = lectureDocs.length ? lectureDocs.map(d => {
+      const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.title||'محاضرة')+'</strong><small>'+esc(x.major||'')+' · '+esc(x.lecture_date||'')+'</small></div></div>';
+    }).join('') : '<div class="empty">لا توجد محاضرات لهذه الكلية.</div>';
+    $('collegeAdminAttendance').innerHTML = attendanceDocs.length ? attendanceDocs.map(d => {
+      const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||x.student_id||'طالب')+'</strong><small>'+esc(x.status||'')+' · '+esc(x.lecture_id||'')+'</small></div></div>';
+    }).join('') : '<div class="empty">لا توجد سجلات حضور لهذه الكلية.</div>';
+    $('collegeAdminResults').innerHTML = resultDocs.length ? resultDocs.map(d => {
+      const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||'طالب')+'</strong><small>'+esc(x.academic_year||'')+' · '+esc(x.batch||'')+'</small></div></div>';
+    }).join('') : '<div class="empty">لا توجد نتائج منشورة لهذه الكلية.</div>';
+  } catch(error) {
+    console.error('College admin scoped load failed:',error);
+    ['collegeAdminStudents','collegeAdminLectures','collegeAdminAttendance','collegeAdminResults'].forEach(id => { if($(id)) $(id).textContent='تعذر تحميل بيانات الكلية: '+friendlyError(error); });
+  }
+}
+
 function applyUniversityAdminPortal() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const name = String(profile?.full_name || 'مدير الجامعة');
@@ -3324,6 +3442,52 @@ function applyUniversityAdminPortal() {
   $('uniExamStartForm')?.addEventListener('submit', saveUniversityExamStart);
   loadUniversityAdminData();
   loadUniversityExamStart();
+  loadCollegeManagerRequests();
+}
+
+let collegeManagerRequests = [];
+async function loadCollegeManagerRequests() {
+  if (!db || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const target = $('uniAdminCollegeManagerRequests');
+  if (!target) return;
+  try {
+    const docs = await getAllDocsPaged('college_manager_requests', [where('university_id','==',profile.university_id)]);
+    collegeManagerRequests = docs.map(d=>({id:d.id,...d.data()}));
+    const collegesList = (universityAdminCache.colleges || []).filter(isActiveRecord);
+    const pending = collegeManagerRequests.filter(x=>x.status==='pending');
+    target.innerHTML = pending.length ? pending.map(x => {
+      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(c.name===x.requested_college_name?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+      return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div></div>';
+    }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
+  } catch(error) { target.textContent='تعذر تحميل طلبات مديري الكليات: '+friendlyError(error); }
+}
+
+async function reviewCollegeManagerRequest(id,status) {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal!=='university' || !['approved','rejected'].includes(status)) return;
+  const req=collegeManagerRequests.find(x=>x.id===id);
+  if(!req || req.status!=='pending') return;
+  try {
+    const batch=writeBatch(db);
+    const requestRef=doc(db,'college_manager_requests',id);
+    if(status==='approved') {
+      const collegeId=$('collegeManagerCollege_'+id)?.value;
+      const college=(universityAdminCache.colleges||[]).find(x=>x.id===collegeId && isActiveRecord(x));
+      if(!college || college.university_id!==profile.university_id) { notify('اختر كلية نشطة تابعة لجامعة بحري.', 'error'); return; }
+      const existingAssignment=await getDoc(doc(db,'college_manager_assignments',college.id));
+      if(existingAssignment.exists() && existingAssignment.data().is_active===true) { notify('هذه الكلية لديها مدير نشط بالفعل.', 'error'); return; }
+      const profileRef=doc(db,'profiles',req.user_id);
+      const existingProfile=await getDoc(profileRef);
+      if(existingProfile.exists()) { notify('هذا الحساب لديه ملف صلاحيات سابق. لا يمكن استبدال دوره تلقائياً.', 'error'); return; }
+      batch.update(requestRef,{status:'approved',college_id:college.id,college_name:college.name,reviewed_by:auth.currentUser.uid,updated_at:serverTimestamp()});
+      batch.set(doc(db,'college_manager_assignments',college.id),{uid:req.user_id,university_id:profile.university_id,college_id:college.id,is_active:true,approved_by:auth.currentUser.uid,approved_at:serverTimestamp()});
+      batch.set(profileRef,{id:req.user_id,full_name:req.full_name,email:req.email,role:'college_admin',university_id:profile.university_id,university_name:profile.university_name,college_id:college.id,college_name:college.name,is_active:true,is_archived:false,created_at:serverTimestamp(),updated_at:serverTimestamp()});
+    } else {
+      batch.update(requestRef,{status:'rejected',reviewed_by:auth.currentUser.uid,updated_at:serverTimestamp()});
+    }
+    await batch.commit();
+    notify(status==='approved'?'تم اعتماد مدير الكلية وربط حسابه بالكلية المحددة.':'تم رفض طلب إدارة الكلية.','good');
+    await loadCollegeManagerRequests();
+  } catch(error) { console.error(error); notify('تعذر مراجعة طلب مدير الكلية: '+friendlyError(error),'error'); }
 }
 
 async function loadUniversityExamStart() {
@@ -4725,6 +4889,31 @@ async function flushPendingRegistrations(user) {
     }
   }
 
+  const pendingCollegeManager = readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid);
+  if (pendingCollegeManager) {
+    try {
+      const reqRef = doc(db, 'college_manager_requests', user.uid);
+      const existingReq = await getDoc(reqRef);
+      if (!existingReq.exists()) {
+        await setDoc(reqRef, {
+          user_id: user.uid,
+          full_name: String(pendingCollegeManager.full_name || '').trim().slice(0, 120),
+          email: String(user.email || '').trim().slice(0, 150),
+          phone: String(pendingCollegeManager.phone || '').trim().slice(0, 30),
+          university_id: String(pendingCollegeManager.university_id || '').trim(),
+          university_name: INSTITUTIONAL_TITLE,
+          requested_college_name: String(pendingCollegeManager.requested_college_name || '').trim().slice(0, 140),
+          status: 'pending', is_archived: false,
+          created_at: serverTimestamp(), updated_at: serverTimestamp()
+        });
+      }
+      clearPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid);
+      notify('تم تثبيت طلب إدارة الكلية وإرساله إلى مدير جامعة بحري للمراجعة.', 'good');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `college_manager_requests/${user.uid}`);
+    }
+  }
+
   const pendingHead = readPendingRecord(PENDING_HEAD_KEY, user.uid);
   if (pendingHead) {
     try {
@@ -4946,6 +5135,18 @@ async function afterLogin(passedUser = null) {
     }
 
     // 2. Verified & Approved Major Head -> Standalone Major Head Portal ONLY
+    if (staffProfile?.role === 'college_admin') {
+      if (!isActiveRecord(staffProfile) || !staffProfile.university_id || !staffProfile.college_id) {
+        notify('حساب مدير الكلية غير نشط أو غير مرتبط بكلية معتمدة.', 'error');
+        await signOut(auth); return;
+      }
+      profile = staffProfile; dualHeadProfile = null; studentRecord = null; headRequestRecord = null;
+      authorizedPortal = 'college_admin'; setSavedIntent('auto'); setRouteHash('college');
+      if (mountPortalTemplate('tpl-college-admin-portal', 'college')) applyCollegeAdminPortal();
+      else showUnauthorizedAccess('تعذر فتح بوابة الكلية المسندة لهذا الحساب.', false);
+      return;
+    }
+
     if (staffProfile?.role === 'university_admin') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.university_id || '').trim()) {
         notify('تم تعطيل صلاحية مدير الجامعة أو لم تُسند له جامعة. تواصل مع مدير المنصة.', 'error');
@@ -5857,6 +6058,48 @@ async function universityManagerRequestSignup(e) {
   } finally {
     suppressAuthListener = false;
   }
+}
+
+async function collegeManagerRequestSignup(e) {
+  e.preventDefault();
+  if (!requireDb()) return;
+  const fullName = $('collegeManagerApplicantName').value.trim().slice(0, 120);
+  const phone = $('collegeManagerApplicantPhone').value.trim().slice(0, 30);
+  const requestedCollege = $('collegeManagerApplicantCollege').value.trim().slice(0, 140);
+  const email = $('collegeManagerApplicantEmail').value.trim().slice(0, 150);
+  const password = $('collegeManagerApplicantPassword').value;
+  if (!fullName || phone.length < 6 || !requestedCollege || !email || password.length < 6) {
+    notify('أكمل بيانات طلب إدارة الكلية وتأكد من صحة رقم الهاتف وكلمة المرور.', 'error'); return;
+  }
+  try {
+    const resolution = await resolveCanonicalBahriUniversity();
+    if (!resolution.university) throw new Error('تعذر تحديد سجل جامعة بحري النشط؛ لم يتم إنشاء الطلب.');
+    setSavedIntent('college_admin'); suppressAuthListener = true;
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: fullName });
+    writePendingRecord(PENDING_COLLEGE_MANAGER_KEY, cred.user.uid, {
+      full_name: fullName, phone, requested_college_name: requestedCollege,
+      university_id: resolution.university.id
+    });
+    await sendEmailVerification(cred.user);
+    $('collegeManagerRequestForm').reset();
+    notify('تم إنشاء الحساب وإرسال رسالة التحقق. بعد تأكيد البريد سيُرسل الطلب لمدير الجامعة.', 'good');
+    await afterLogin(cred.user);
+  } catch (err) {
+    notify('تعذر تقديم طلب مدير الكلية: ' + friendlyError(err), 'error');
+  } finally { suppressAuthListener = false; }
+}
+
+async function collegeAdminLogin(e) {
+  e.preventDefault();
+  if (!requireDb()) return;
+  setSavedIntent('college_admin'); suppressAuthListener = true;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, $('collegeAdminEmail').value.trim(), $('collegeAdminPassword').value);
+    if (cred.user.emailVerified) await cred.user.getIdToken(true);
+    await afterLogin(cred.user);
+  } catch (err) { notify('فشل دخول مدير الكلية: ' + friendlyError(err), 'error'); }
+  finally { suppressAuthListener = false; }
 }
 
 async function universityAdminLogin(e) {
@@ -10284,7 +10527,7 @@ function goHomeGateway(clearHash = true) {
   }
   $('welcomeHome')?.classList.remove('hidden');
   $('portalGatewayView')?.classList.add('hidden');
-  ['loginModeStudent', 'loginModeHead', 'loginModeUniversity', 'loginModeAdmin'].forEach(id => $(id)?.classList.add('hidden'));
+  ['loginModeStudent', 'loginModeHead', 'loginModeUniversity', 'loginModeCollege', 'loginModeAdmin'].forEach(id => $(id)?.classList.add('hidden'));
   if (clearHash && !auth?.currentUser) setRouteHash('');
 }
 
@@ -10298,6 +10541,11 @@ function switchHeadAuthTab(tab) {
   document.querySelectorAll('[data-action="head-auth-tab"]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   $('headAuthLoginPane')?.classList.toggle('hidden', tab !== 'login');
   $('headAuthRequestPane')?.classList.toggle('hidden', tab !== 'request');
+}
+function switchCollegeAuthTab(tab) {
+  document.querySelectorAll('[data-action="college-auth-tab"]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $('collegeAuthLoginPane')?.classList.toggle('hidden', tab !== 'login');
+  $('collegeAuthRequestPane')?.classList.toggle('hidden', tab !== 'request');
 }
 
 function showLoginMode(mode) {
@@ -10332,12 +10580,14 @@ function showLoginMode(mode) {
     student: $('loginModeStudent'),
     head: $('loginModeHead'),
     university: $('loginModeUniversity'),
+    college: $('loginModeCollege'),
     admin: $('loginModeAdmin')
   };
   const labels = {
     student: 'بوابة الطالب',
     head: 'بوابة رئيس التخصص',
     university: 'إدارة جامعة بحري',
+    college: 'بوابة مدير الكلية',
     admin: 'بوابة مدير النظام'
   };
   $('welcomeHome')?.classList.add('hidden');
@@ -10354,6 +10604,7 @@ function showLoginMode(mode) {
     $('universityAuthRequestPane')?.classList.add('hidden');
     $('universityAuthLoginPane')?.classList.remove('hidden');
   }
+  if (mode === 'college') switchCollegeAuthTab('login');
   if (mode === 'head') switchHeadAuthTab('login');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -10390,6 +10641,10 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'login-mode') showLoginMode(b.dataset.mode);
     else if (a === 'back-home') goHomeGateway();
+    else if (a === 'college-auth-tab') switchCollegeAuthTab(b.dataset.tab);
+    else if (a === 'refresh-college-portal') await loadCollegeAdminPortalData();
+    else if (a === 'refresh-college-manager-requests') await loadCollegeManagerRequests();
+    else if (a === 'review-college-manager') await reviewCollegeManagerRequest(b.dataset.id, b.dataset.status);
     else if (a === 'student-auth-tab') switchStudentAuthTab(b.dataset.tab);
     else if (a === 'head-auth-tab') switchHeadAuthTab(b.dataset.tab);
     else if (a === 'open-welcome-modal') openWelcomeModal();
@@ -10658,6 +10913,8 @@ const FORM_SUBMIT_HANDLERS = {
   headLoginForm: headLogin,
   universityAdminLoginForm: universityAdminLogin,
   universityManagerRequestForm: universityManagerRequestSignup,
+  collegeAdminLoginForm: collegeAdminLogin,
+  collegeManagerRequestForm: collegeManagerRequestSignup,
   adminLoginForm: adminLogin,
   studentSignupForm: studentSignup,
   completeStudentForm: completeStudentProfile,
