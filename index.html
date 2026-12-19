@@ -3318,11 +3318,15 @@ function setPage(name) {
     showUnauthorizedAccess('تم رفض الوصول: بوابة الإدارة مخصصة لمدير النظام المعتمد فقط.', Boolean(authorizedPortal));
     return;
   }
+  if (!['dashboard','universities','devices','settings'].includes(name)) {
+    notify('هذه الوظيفة الأكاديمية أصبحت ضمن بوابات الجامعة والكلية ورئيس التخصص.', 'warn');
+    return;
+  }
   document.querySelectorAll('#appView .page').forEach(p => p.classList.add('hidden'));
   const page = $('page-' + name);
   if (page) page.classList.remove('hidden');
   document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.dataset.page === name));
-  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests(), loadAcademicSubmissions()]);
+  if (name === 'universities') Promise.all([loadUniversities(), loadUniversityManagerRequests()]);
   if (name === 'specializations') Promise.all([loadUniversities(), loadColleges()]).then(loadSpecializations);
   if (name === 'departments') loadDepartments();
   if (name === 'students') loadStudents();
@@ -3354,6 +3358,14 @@ function applyRole() {
   }
 
   document.querySelectorAll('[data-admin-only="1"]').forEach(el => el.classList.remove('hidden'));
+  const academicPages = ['colleges','specializations','departments','students','heads','lectures','attendance','reports'];
+  academicPages.forEach(name => {
+    $('page-' + name)?.classList.add('hidden');
+    document.querySelectorAll('#mainNav [data-page="' + name + '"], #dashboardShortcuts [data-page="' + name + '"]').forEach(el => el.classList.add('hidden'));
+  });
+  ['statSpecs','statDepartments','statStudents','statHeads','statPendingHeads','statLectures','statAttendance'].forEach(id => $(id)?.closest('.stat')?.classList.add('hidden'));
+  $('academicSubmissionsList')?.closest('.card')?.classList.add('hidden');
+  ['studentCreateCard','studentArchiveFilter','manualAttendanceBox','attArchiveFilter','lectureUniField','editLectureUniField','headRequestsCard'].forEach(id => $(id)?.classList.add('hidden'));
   const nav = $('mainNav');
   if (nav) {
     nav.classList.add('admin-nav');
@@ -3372,9 +3384,9 @@ function applyRole() {
       }
     });
 
-  $('dashboardKicker').textContent = 'لوحة متابعة جامعة بحري';
-  $('dashboardHeroTitle').textContent = 'إدارة جامعة بحري والحضور';
-  $('dashboardMessage').textContent = 'أنت تدير كليات جامعة بحري وتخصصاتها وأقسامها وطلابها ورؤساء التخصصات وسجلات الحضور والتقارير.';
+  $('dashboardKicker').textContent = 'الإدارة المركزية للمنصة';
+  $('dashboardHeroTitle').textContent = 'إدارة نظام حضوري';
+  $('dashboardMessage').textContent = 'إدارة الحسابات الإدارية وطلبات اعتماد مدير جامعة بحري وإعدادات المنصة وسجل العمليات. البيانات الأكاديمية تُدار من بواباتها المختصة.';
 
   const lectureMajorInput = $('lectureMajorInput');
   if (lectureMajorInput) lectureMajorInput.readOnly = false;
@@ -5407,18 +5419,12 @@ async function afterLogin(passedUser = null) {
 
 async function loadAllWorkspaceData() {
   if (!db || !roleIsAdmin()) return;
+  // The system administrator manages platform access and settings, not academic records.
   await Promise.all([
     loadUniversities(),
-    loadColleges(),
-    loadSpecializations(),
-    loadDepartments(),
-    loadLectures(),
-    loadHeadRequests(),
     loadUniversityManagerRequests(),
-    loadAcademicSubmissions(),
     loadStaffProfiles(),
-    loadStudentSummaryCount(),
-    loadAttendanceSummary(),
+    loadSettings(),
     loadAuditLogs()
   ]);
   updateDashboardStats();
@@ -8515,7 +8521,7 @@ async function setHeadRequestArchive(id, archive) {
 async function loadStaffProfiles() {
   if (!db || !roleIsAdmin()) return;
   try {
-    const docs = await getAllDocsPaged('profiles');
+    const docs = await getAllDocsPaged('profiles', [where('role', 'in', ['admin','university_admin','college_admin','head'])]);
     staffProfiles = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (isProtectedAdmin(b) ? 1 : 0) - (isProtectedAdmin(a) ? 1 : 0));
@@ -8553,6 +8559,8 @@ function renderStaffProfiles() {
           ? '<span class="pill">مدير نظام</span>'
           : p.role === 'university_admin'
           ? '<span class="pill">مدير جامعة</span>'
+          : p.role === 'college_admin'
+          ? '<span class="pill">مدير كلية</span>'
           : '<span class="pill neutral">رئيس تخصص</span>';
         const stateBadge = arch
           ? '<span class="pill danger">مؤرشف</span>'
