@@ -1928,6 +1928,16 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
       <div class="card"><h2>النتائج المنشورة</h2><div id="collegeAdminResults" class="list">جارٍ التحميل…</div></div>
       <div class="card"><h2>محاضرات الكلية</h2><div id="collegeAdminLectures" class="list">جارٍ التحميل…</div></div>
+      <div class="card">
+        <h2>جدول امتحانات الكلية</h2>
+        <form id="examForm">
+          <input id="examUniversity" type="hidden"><input id="examCollege" type="hidden">
+          <div class="grid"><div class="field"><label>اسم الامتحان</label><input id="examTitle" maxlength="160" required></div><div class="field"><label>الموعد</label><input id="examDateTime" type="datetime-local" required></div></div>
+          <div class="field"><label>ملاحظات</label><input id="examNote" maxlength="240"></div>
+          <button class="btn full" type="submit">إضافة إلى جدول الكلية</button>
+        </form>
+        <div id="collegeAdminExams" class="list"></div>
+      </div>
       <div class="card"><h2>سجلات الحضور</h2><div id="collegeAdminAttendance" class="list">جارٍ التحميل…</div></div>
     </section>
   </template>
@@ -3469,6 +3479,8 @@ function applyCollegeAdminPortal() {
   $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
   $('collegeAdminCollegeBadge').textContent = profile.college_name || 'الكلية المسندة';
   if ($('uniResultCollege')) $('uniResultCollege').value = profile.college_id;
+  if ($('examUniversity')) $('examUniversity').value = profile.university_id;
+  if ($('examCollege')) $('examCollege').value = profile.college_id;
   if ($('uniAdminResultsStatus')) $('uniAdminResultsStatus').classList.remove('hidden');
   $('collegeAdminWelcome').textContent = 'هذه المساحة مخصصة لكلية ' + (profile.college_name || '') + ' فقط.';
   $('welcomeLine').textContent = 'أهلاً ' + (profile.full_name || '') + ' في بوابة مدير الكلية';
@@ -3482,11 +3494,12 @@ async function loadCollegeAdminPortalData() {
     const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
     const specializationIds = specializationDocs.map(d => d.id);
     specializations = specializationDocs.map(d => ({id:d.id,...d.data()}));
-    const [studentDocs, lectureDocs, attendanceDocs, resultDocs] = await Promise.all([
+    const [studentDocs, lectureDocs, attendanceDocs, resultDocs, examDocs] = await Promise.all([
       getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
       specializationIds.length ? getAllDocsPaged('lectures', [where('university_id', '==', profile.university_id), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       specializationIds.length ? getAllDocsPaged('attendance', [where('university_id', '==', profile.university_id), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
-      getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)])
+      getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)]),
+      getAllDocsPaged('exams', [where('audience','==','college'), where('university_id','==',profile.university_id), where('college_id','==',collegeId)])
     ]);
     const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
     studentsCache = activeStudents;
@@ -3494,6 +3507,7 @@ async function loadCollegeAdminPortalData() {
     $('collegeAdminStudentCount').textContent = String(activeStudents.length);
     $('collegeAdminLectureCount').textContent = String(lectureDocs.length);
     $('collegeAdminAttendanceCount').textContent = String(attendanceDocs.length);
+    $('collegeAdminExams').innerHTML = examDocs.length ? examDocs.map(d => { const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.title||'امتحان')+'</strong><small>'+esc(formatExamDate(x.exam_date))+' · '+esc(x.note||'')+'</small></div></div>'; }).join('') : '<div class="empty">لا توجد مواعيد امتحانات لهذه الكلية.</div>';
     $('collegeAdminStudents').innerHTML = activeStudents.length ? activeStudents.map(x =>
       '<div class="item"><div class="item-main"><strong>'+esc(x.full_name||'طالب')+'</strong><small>'+esc(x.university_number||'')+' · '+esc(x.major||'')+' · دفعة '+esc(x.batch||'—')+'</small><details><summary>تعديل بيانات الطالب</summary><div class="grid"><input id="collegeStudentName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120" aria-label="اسم الطالب"><input id="collegeStudentDepartment_'+esc(x.id)+'" value="'+esc(x.department||'')+'" maxlength="120" placeholder="القسم" aria-label="القسم"></div><button class="btn small" data-action="college-save-student" data-id="'+esc(x.id)+'">حفظ التعديل</button></details></div><div class="item-actions"><button class="btn light small" data-action="college-toggle-student" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
     ).join('') : '<div class="empty">لا توجد سجلات طلاب مرتبطة بهذه الكلية.</div>';
@@ -5962,9 +5976,14 @@ async function loadExams(student = studentRecord) {
 }
 async function addExam(e) {
   e.preventDefault();
-  if (!requireDb() || !roleIsAdmin()) return;
-  const university = examUniversities.find(u => u.id === $('examUniversity')?.value);
-  const college = examColleges.find(c => c.id === $('examCollege')?.value);
+  const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
+  if (!requireDb() || (!roleIsAdmin() && !isCollegeManager)) return;
+  const university = isCollegeManager
+    ? {id:profile.university_id,name:profile.university_name}
+    : examUniversities.find(u => u.id === $('examUniversity')?.value);
+  const college = isCollegeManager
+    ? {id:profile.college_id,name:profile.college_name,university_id:profile.university_id}
+    : examColleges.find(c => c.id === $('examCollege')?.value);
   const title = $('examTitle').value.trim().slice(0,160), rawDate = $('examDateTime').value;
   const note = $('examNote').value.trim().slice(0,240), date = new Date(rawDate);
   if (!university || !college || college.university_id !== university.id) {
@@ -5981,12 +6000,12 @@ async function addExam(e) {
       is_active: true, is_archived: false, created_by: auth.currentUser.uid,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
     });
-    await writeAuditLog('create_exam', 'exams', ref.id, title,
+    if (!isCollegeManager) await writeAuditLog('create_exam', 'exams', ref.id, title,
       'إضافة موعد امتحان لكلية ' + college.name + ' في ' + university.name, university.id);
     $('examForm').reset();
-    fillExamCollegeOptions('');
+    if (!isCollegeManager) fillExamCollegeOptions('');
     notify('تمت إضافة موعد الامتحان للكلية المحددة فقط.', 'good');
-    await loadExams();
+    if (isCollegeManager) await loadCollegeAdminPortalData(); else await loadExams();
     if (roleIsAdmin()) await loadAuditLogs();
   } catch (error) { console.error(error); notify('تعذر إضافة الامتحان. تحقق من قواعد Firestore.', 'error'); }
 }
