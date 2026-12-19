@@ -1,3 +1,4 @@
+// Emulator coverage for five-portal tenant isolation and manager approval.
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
