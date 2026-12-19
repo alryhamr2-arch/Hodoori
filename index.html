@@ -8122,7 +8122,7 @@ async function loadAcademicSubmissions() {
   }
 }
 
-function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification = allowReview) {
+function renderAcademicSubmissionRows(rows, allowReview) {
   if (!rows.length) return '<div class="empty">لا توجد بيانات طلاب مقترحة حالياً.</div>';
   return rows.map(s => {
     const label = s.status === 'pending' ? 'بانتظار المراجعة' : s.status === 'reviewed' ? 'تمت المراجعة' : 'مرفوض';
@@ -8135,11 +8135,6 @@ function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
         ? '<button class="btn small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="reviewed">اعتماد التخصص</button><button class="btn danger small" data-action="review-academic-submission" data-id="' + esc(s.id) + '" data-status="rejected">رفض</button>'
-        : '') +
-      (allowGenderVerification && s.status === 'reviewed'
-        ? (s.gender_verified === true
-          ? '<span class="pill">النوع موثّق: ' + (s.gender === 'female' ? 'أنثى' : 'ذكر') + '</span>'
-          : '<button class="btn small" data-action="verify-student-gender" data-id="' + esc(s.id) + '" data-gender="male">توثيق ذكر بعد مطابقة المستند</button><button class="btn small" data-action="verify-student-gender" data-id="' + esc(s.id) + '" data-gender="female">توثيق أنثى بعد مطابقة المستند</button>')
         : '') + '</div></div>';
   }).join('');
 }
@@ -8338,46 +8333,6 @@ async function reviewAcademicSubmission(id, status) {
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university' ||
       !['reviewed', 'rejected'].includes(status)) return;
   await reviewUniversityAcademicSubmission(id, status);
-}
-
-async function verifyStudentGenderInAdmin(studentId, gender) {
-  if (!requireDb() || !roleIsAdmin() || !['male', 'female'].includes(gender)) return;
-  const row = academicSubmissions.find(item => item.id === studentId);
-  if (!row || row.status !== 'reviewed') {
-    notify('راجع البيانات الأكاديمية للطالب أولاً.', 'warn');
-    return;
-  }
-  const confirmed = confirm('أكد أنك طابقت نوع الطالب مع مستند جامعي رسمي قبل التوثيق. هل تريد المتابعة؟');
-  if (!confirmed) return;
-  try {
-    const studentRef = doc(db, 'students', row.student_id || studentId);
-    const studentSnap = await getDoc(studentRef);
-    if (!studentSnap.exists() || studentSnap.data().user_id !== row.user_id ||
-        normalizeUniversityNumber(studentSnap.data().university_number) !== normalizeUniversityNumber(row.university_number)) {
-      throw new Error('سجل الطالب لا يطابق طلب التوثيق.');
-    }
-    const batch = writeBatch(db);
-    batch.update(studentRef, {
-      gender, gender_verified: true,
-      gender_verified_by: auth.currentUser.uid,
-      gender_verified_at: serverTimestamp(),
-      updated_at: serverTimestamp()
-    });
-    batch.update(doc(db, 'academic_submissions', studentId), {
-      gender, gender_verified: true,
-      gender_verified_by: auth.currentUser.uid,
-      gender_verified_at: serverTimestamp(),
-      updated_at: serverTimestamp()
-    });
-    await batch.commit();
-    await writeAuditLog('verify_student_gender', 'students', studentRef.id,
-      row.full_name, 'توثيق نوع الطالب بعد مطابقة مستند جامعي رسمي', studentSnap.data().university_id || '');
-    await loadAcademicSubmissions();
-    notify('تم توثيق نوع الطالب بواسطة مدير النظام.', 'good');
-  } catch (error) {
-    console.error('Student gender verification failed:', error);
-    notify('تعذر توثيق النوع: ' + friendlyError(error), 'error');
-  }
 }
 
 async function loadUniversityManagerRequests() {
