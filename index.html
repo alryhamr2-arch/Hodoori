@@ -1804,7 +1804,7 @@ body{background:#f4f7f6;color:#19343a}
       </div>
     </section>
 
-    <!-- 2. Universities (Admin only) -->
+    <!-- 2. Student academic submissions (Bahri only) -->
     <section class="page hidden" id="page-universities" hidden aria-hidden="true">
       <div class="card">
         <div class="section-title">
@@ -1855,8 +1855,8 @@ body{background:#f4f7f6;color:#19343a}
       <div class="card">
         <div class="section-title"><h2>الكليات المسجلة</h2><button class="btn secondary small" data-action="refresh-colleges">تحديث</button></div>
         <div class="filter-bar">
-          <input id="collegeSearch" type="search" placeholder="ابحث باسم الكلية أو الرمز أو الجامعة">
-          <select id="collegeUniFilter"><option value="">كل الجامعات</option></select>
+          <input id="collegeSearch" type="search" placeholder="ابحث باسم الكلية أو الرمز">
+          <select id="collegeUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="collegeArchiveFilter"><option value="active">النشطة فقط</option><option value="archived">المؤرشفة فقط</option><option value="all">الكل</option></select>
         </div>
         <div id="collegeList" class="empty">جارٍ التحميل…</div>
@@ -1908,7 +1908,7 @@ body{background:#f4f7f6;color:#19343a}
         </div>
         <div class="filter-bar">
           <input id="specSearch" type="search" placeholder="ابحث باسم التخصص أو الكلية…">
-          <select id="specUniFilter"><option value="">كل الجامعات</option></select>
+          <select id="specUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="specArchiveFilter">
             <option value="active">النشطة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
@@ -1964,7 +1964,7 @@ body{background:#f4f7f6;color:#19343a}
         </div>
         <div class="filter-bar">
           <input id="deptSearch" type="search" placeholder="ابحث بالاسم أو الرمز أو التخصص…">
-          <select id="deptUniFilter"><option value="">كل الجامعات</option></select>
+          <select id="deptUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="deptArchiveFilter">
             <option value="active">النشطة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
@@ -2137,7 +2137,7 @@ body{background:#f4f7f6;color:#19343a}
         <p class="hint">حدد الجامعة والكلية المستهدفتين؛ لن يظهر الموعد إلا لطلاب هذه الكلية. إذا تشاركت كليات في الموعد نفسه، أضف الموعد لكل كلية على حدة.</p>
         <form id="examForm">
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="examUniversity" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+            <div class="field"><label>الجامعة</label><select id="examUniversity" required><option value="">جارٍ تحميل بيانات جامعة بحري…</option></select></div>
             <div class="field"><label>الكلية</label><select id="examCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
           </div>
           <div class="grid">
@@ -5879,13 +5879,13 @@ function populateUniversitySelects() {
       if (prev) el.value = prev;
     });
 
-  const filterOpts = '<option value="">كل الجامعات</option>' +
+  const filterOpts = '<option value="">كل سجلات جامعة بحري</option>' +
     allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
   ['globalUniFilter', 'specUniFilter', 'deptUniFilter'].forEach(id => {
     const el = $(id);
     if (!el) return;
     const prev = el.value;
-    el.innerHTML = id === 'globalUniFilter' ? '<option value="">جميع الجامعات</option>' + allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') : filterOpts;
+    el.innerHTML = id === 'globalUniFilter' ? '<option value="">جامعة بحري</option>' + allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') : filterOpts;
     if (prev) el.value = prev;
   });
 }
@@ -6299,7 +6299,7 @@ function populateCollegeUniversitySelects() {
   const filter = $('collegeUniFilter');
   if (filter) {
     const prev = filter.value;
-    filter.innerHTML = '<option value="">كل الجامعات</option>' + universities
+    filter.innerHTML = '<option value="">كل سجلات جامعة بحري</option>' + universities
       .filter(u => !isArchived(u))
       .map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
     if (prev) filter.value = prev;
