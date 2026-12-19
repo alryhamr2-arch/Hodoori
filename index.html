@@ -10868,7 +10868,7 @@ document.addEventListener('click', async e => {
     else if (a === 'uni-admin-keep-result-review') await keepUniversityResultReview(b.dataset.id);
     else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();
     else if (a === 'uni-admin-clear-result-type') await clearUniversityResultType();
-    else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'approved');
+    else if (a === 'uni-admin-approve-head') await reviewUniversityHeadRequest(b.dataset.id, 'university_approved');
     else if (a === 'uni-admin-reject-head') await reviewUniversityHeadRequest(b.dataset.id, 'rejected');
     else if (a === 'uni-admin-disable-head') await disableUniversityAdminHead(b.dataset.id);
     else if (a === 'uni-admin-edit-catalog') await manageUniversityAdminCatalog(b.dataset.kind, b.dataset.id, 'edit');
