@@ -107,7 +107,7 @@ jobs:
               'college manager role is recognized': "profile?.role === 'college_admin'" in html and "function isCollegeAdmin()" in rules,
               'college portal is a separate mounted portal': 'tpl-college-admin-portal' in html and "mountPortalTemplate('tpl-college-admin-portal', 'college')" in html,
               'college manager approval is university-scoped': 'college_manager_requests' in rules and 'isUniversityAdmin()' in rules[rules.index('match /college_manager_requests'):rules.index('match /college_manager_assignments')],
-              'college assignment binds one manager to one college': 'match /college_manager_assignments/{collegeId}' in rules and 'collegeId == incoming().college_id' in rules and 'get(assignmentPath).data.uid == request.auth.uid' in rules,
+              'college assignment binds one manager to one college': 'match /college_manager_assignments/{collegeId}' in rules and 'collegeId == incoming().college_id' in rules and 'resource.data.uid == request.auth.uid' in rules and 'collegeId == myProfile().college_id' in rules,
               'student records are not readable by platform admin': 'match /students/{studentId}' in rules and 'isAdmin()' not in rules[rules.index('match /students/{studentId}'):rules.index('// Lectures')],
               'lecture records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /lectures/{lectureId}'):rules.index('// Attendance records')],
               'attendance records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /attendance/{attendanceId}'):rules.index('// Counterpart head attendance')],
