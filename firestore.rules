@@ -1052,25 +1052,7 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time &&
         (
-          (isAdmin() &&
-           incoming().keys().hasAll(['university_id', 'college_id', 'specialization_id', 'lock_id']) &&
-           incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
-           existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == studentId &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == false &&
-           exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
-           get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
-           exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-           exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
-           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
-           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
+          
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
            incoming().keys().hasAll(['university_name']) &&
@@ -1101,41 +1083,7 @@ service cloud.firestore {
            isEnabled(incoming()))
         );
       allow update: if isValidId(studentId) && (
-        (
-          isAdmin() &&
-          isValidStudent(incoming()) &&
-                  incoming().created_by == existing().created_by &&
-                  incoming().created_at == existing().created_at &&
-                  incoming().updated_at == request.time &&
-                  incoming().diff(existing()).affectedKeys().hasOnly([
-                    'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
-                    'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
-                    'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by',
-                    'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at'
-                  ]) &&
-                  (
-                    !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id', 'is_archived']) ||
-                    (
-                      !('lock_id' in incoming()) &&
-                      !incoming().diff(existing()).affectedKeys().hasAny(['university_number', 'lock_id'])
-                    ) ||
-                    (
-                      'lock_id' in incoming() &&
-                      existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
-                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == studentId &&
-                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
-                      getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == (!('is_archived' in incoming()) || incoming().is_archived == false) &&
-                      (
-                        (('lock_id' in existing()) && incoming().lock_id == existing().lock_id) ||
-                        (
-                          incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
-                          (!('lock_id' in existing()) ||
-                            getAfter(/databases/$(database)/documents/student_locks/$(existing().lock_id)).data.is_archived == true)
-                        )
-                      )
-                    )
-                  )
-        ) ||
+        
         (
           canManagerAssignStudentAcademicData(existing(), incoming()) &&
           incoming().updated_at == request.time &&
@@ -1191,7 +1139,6 @@ service cloud.firestore {
         isValidLecture(incoming()) &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time && (
-          isAdmin() ||
           (headTenantMatches(incoming()) && isNotArchived(incoming())) ||
           (
             isUniversityAdmin() &&
@@ -1229,7 +1176,6 @@ service cloud.firestore {
           'university_id', 'university_name', 'is_active', 'is_archived',
           'updated_at', 'archived_at', 'archived_by'
         ]) && (
-          isAdmin() ||
           (headTenantMatches(existing()) && headTenantMatches(incoming())) ||
           (collegeTenantMatches(existing()) && collegeTenantMatches(incoming()) &&
             existing().specialization_id == incoming().specialization_id &&
@@ -1277,7 +1223,6 @@ service cloud.firestore {
         isEnabled(get(/databases/$(database)/documents/lectures/$(incoming().lecture_id)).data) &&
         isNotArchived(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) &&
         isEnabled(get(/databases/$(database)/documents/students/$(incoming().student_id)).data) && (
-          (isAdmin()) ||
           (isHead() &&
             isNotArchived(incoming()) &&
             headTenantMatches(incoming()) &&
@@ -1287,7 +1232,7 @@ service cloud.firestore {
             incoming().specialization_id == myProfile().specialization_id)
         );
       allow update: if isValidId(attendanceId) &&
-        isAdmin() &&
+        (isUniversityAdmin() || isCollegeAdmin()) &&
         isValidAttendance(incoming()) &&
         incoming().student_id == existing().student_id &&
         incoming().lecture_id == existing().lecture_id &&
@@ -1296,7 +1241,12 @@ service cloud.firestore {
         (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'is_archived', 'archived_at', 'archived_by', 'updated_at', 'note', 'status'
-        ]);
+        ]) &&
+        (
+          (isUniversityAdmin() && existing().university_id == myProfile().university_id &&
+            incoming().university_id == existing().university_id) ||
+          (isCollegeAdmin() && collegeTenantMatches(existing()) && collegeTenantMatches(incoming()))
+        );
       allow delete: if false;
     }
 
@@ -1596,8 +1546,7 @@ service cloud.firestore {
     match /exams/{examId} {
       allow get, list: if isValidId(examId) && resource != null && canReadExam(resource.data);
       allow create: if isValidId(examId) && (
-        (isAdmin() &&
-          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        (incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
           incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
           incoming().audience == 'college' &&
           incoming().university_id is string && incoming().university_name is string &&
@@ -1653,7 +1602,6 @@ service cloud.firestore {
         )
       );
       allow update: if (
-        isAdmin() &&
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
