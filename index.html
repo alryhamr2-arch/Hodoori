@@ -5049,6 +5049,7 @@ function renderStudentPortal(st) {
     '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
     '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
+    (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
     (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
@@ -7270,7 +7271,8 @@ function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification
     const cls = s.status === 'pending' ? 'warn' : s.status === 'rejected' ? 'danger' : 'neutral';
     return '<div class="item"><div class="item-main"><strong>' + esc(s.full_name) + '</strong><small>' +
       esc(s.university_name) + ' · الكلية المقترحة: ' + esc(s.college_name || 'غير محددة') +
-      ' · التخصص: ' + esc(s.major) + ' · القسم: ' + esc(s.department || 'غير محدد') +
+      ' · التخصص: ' + esc(s.major) + ' · الدفعة: ' + esc(s.batch || 'غير محددة') +
+      (s.department ? ' · القسم: ' + esc(s.department) : '') +
       ' · الرقم الجامعي: ' + esc(s.university_number) +
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
