@@ -177,6 +177,14 @@ test('college manager can read own college records but not another college', asy
   await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
     full_name: 'اسم الطالب بعد التصحيح', updated_at: serverTimestamp()
   }));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'college_manager_a', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    is_archived: false, is_active: true, archived_at: null,
+    archived_by: '', updated_at: serverTimestamp()
+  }));
 
   await assertFails(getDoc(doc(db, 'students/student_b')));
   await assertFails(getDoc(doc(db, 'colleges/college_b')));
