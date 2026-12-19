@@ -374,6 +374,7 @@ service cloud.firestore {
         get(collegePath).data.is_active == true &&
         get(collegePath).data.is_archived == false &&
         data.id == uid && data.role == 'college_admin' &&
+        data.full_name == req.data.full_name && data.email == req.data.email &&
         data.university_id == myProfile().university_id &&
         data.is_active == true && data.is_archived == false;
     }
@@ -647,7 +648,7 @@ service cloud.firestore {
     function isValidLecture(data) {
       return data.keys().hasAll(['title', 'lecture_date', 'major', 'created_by', 'created_at']) &&
         data.keys().hasOnly([
-          'title', 'lecture_date', 'specialization_id', 'major', 'department',
+          'title', 'lecture_date', 'specialization_id', 'major', 'department', 'college_id',
           'university_id', 'university_name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -656,6 +657,11 @@ service cloud.firestore {
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('department' in data) || (data.department is string && data.department.size() <= 120)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128 &&
+          exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_active == true &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.is_archived == false)) &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('is_active' in data) || data.is_active is bool) &&
@@ -671,7 +677,7 @@ service cloud.firestore {
       return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
         data.keys().hasOnly([
           'student_id', 'student_uid', 'student_name', 'university_number', 'major',
-          'university_id', 'university_name', 'specialization_id', 'lecture_id', 'lecture_title', 'lecture_date',
+          'university_id', 'university_name', 'specialization_id', 'college_id', 'lecture_id', 'lecture_title', 'lecture_date',
           'source', 'note', 'status', 'is_archived', 'recorded_by', 'attended_at',
           'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -682,6 +688,9 @@ service cloud.firestore {
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128 &&
+          exists(/databases/$(database)/documents/colleges/$(data.college_id)) &&
+          get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id)) &&
         isValidId(data.lecture_id) &&
         data.lecture_title is string && data.lecture_title.size() >= 1 && data.lecture_title.size() <= 160 &&
         data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
@@ -1241,6 +1250,7 @@ service cloud.firestore {
       );
       allow list: if isAdmin() ||
         universityTenantMatches(resource.data) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().student_uid == request.auth.uid);
       allow create: if isValidId(attendanceId) &&
