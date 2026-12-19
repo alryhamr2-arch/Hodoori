@@ -2882,7 +2882,9 @@ async function registerStudentPasskey() {
     $('studentPasskeyRequiredNotice')?.classList.add('hidden');
     if (studentRecord && authorizedPortal === 'student') {
       renderStudentPortal(studentRecord);
-      await loadStudentHistory(studentRecord);
+      loadStudentHistory(studentRecord).catch(error => {
+        console.warn('Student history refresh after passkey setup failed:', error);
+      });
     } else {
       $('studentLockBtn')?.classList.remove('hidden');
     }
@@ -5838,6 +5840,7 @@ function renderStudentPortal(st) {
   });
   if (!hasStudentPasskey) {
     $('studentPortalName').textContent = 'تأمين حسابك أولاً';
+    $('welcomeLine').textContent = 'أكمل حماية حسابك لفتح بوابة الطالب';
   }
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
