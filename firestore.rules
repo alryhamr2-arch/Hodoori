@@ -1424,7 +1424,8 @@ service cloud.firestore {
     match /result_review_cases/{caseId} {
       allow get, list: if isValidId(caseId) && (
         (isUniversityAdmin() && resource != null &&
-          resource.data.university_id == myProfile().university_id)
+          resource.data.university_id == myProfile().university_id) ||
+        (isCollegeAdmin() && resource != null && collegeDataMatchesMyTenant(resource.data))
       );
       allow create: if isValidId(caseId) && (
         (isUniversityAdmin() &&
@@ -1434,7 +1435,23 @@ service cloud.firestore {
           request.resource.data.student_number.size() > 0 &&
           request.resource.data.source_name is string &&
           request.resource.data.subjects is list &&
-          request.resource.data.result_type in ['final', 'supplementary', 'repeat'])
+          request.resource.data.result_type in ['final', 'supplementary', 'repeat']) ||
+        (isCollegeAdmin() &&
+          collegeDataMatchesMyTenant(request.resource.data) &&
+          request.resource.data.college_id == myProfile().college_id &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.student_number is string &&
+          request.resource.data.student_number.size() > 0 &&
+          request.resource.data.source_name is string &&
+          request.resource.data.source_specialization is string &&
+          request.resource.data.batch is string &&
+          request.resource.data.academic_year is string &&
+          request.resource.data.subjects is list &&
+          request.resource.data.result_type in ['final', 'supplementary', 'repeat'] &&
+          request.resource.data.created_by == request.auth.uid &&
+          request.resource.data.updated_by == request.auth.uid &&
+          request.resource.data.created_at == request.time &&
+          request.resource.data.updated_at == request.time)
       );
       allow update: if (
         isUniversityAdmin() &&
@@ -1450,8 +1467,8 @@ service cloud.firestore {
            request.resource.data.resolved_student_uid is string &&
            request.resource.data.resolved_at == request.time))
       );
-      allow delete: if (isUniversityAdmin() &&
-          resource.data.university_id == myProfile().university_id);
+      allow delete: if isUniversityAdmin() &&
+        resource.data.university_id == myProfile().university_id;
     }
 
     // Private academic results: a student can read only the document whose ID
