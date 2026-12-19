@@ -33,6 +33,39 @@ function assertString(v, name) {
   return v.trim();
 }
 function active(d) { return d.is_active === true && d.is_archived !== true; }
+function normalizeAcademicName(value) {
+  return String(value || "").normalize("NFKC").toLocaleLowerCase("ar")
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[إأآٱ]/g, "ا").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[.,،؛:()\\[\\]{}"'\x60]/g, " ")
+    .replace(/[^\\u0600-\\u06FFa-z0-9\\s]/g, " ")
+    .replace(/\\s+/g, " ").trim()
+    .split(" ").map(token => token.startsWith("ال") && token.length > 2 ? token.slice(2) : token)
+    .join(" ").trim();
+}
+function academicNamesEquivalent(left, right) {
+  const a = normalizeAcademicName(left), b = normalizeAcademicName(right);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const aw = a.split(" "), bw = b.split(" ");
+  if (aw.length !== bw.length) return false;
+  const oneEdit = (x, y) => {
+    if (x === y) return true;
+    if (Math.abs(x.length - y.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < x.length && j < y.length) {
+      if (x[i] === y[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (x.length === y.length) { i++; j++; }
+      else if (x.length > y.length) i++;
+      else j++;
+    }
+    if (i < x.length || j < y.length) edits++;
+    return edits <= 1;
+  };
+  return aw.every((word, index) => oneEdit(word, bw[index]));
+}
 async function requireBahriTenant(universityId) {
   if (typeof universityId !== "string" || !universityId.trim()) {
     throw new HttpsError("permission-denied", "الحساب غير مرتبط بجامعة بحري.");
@@ -171,7 +204,7 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
     if (req.university_id !== universityId || !uniSnap.exists || !isBahriUniversityName(uniSnap.data().name) || !active(uniSnap.data()) ||
         !collegeSnap.exists || !active(collegeSnap.data()) || collegeSnap.data().university_id !== req.university_id ||
         !specSnap.exists || !active(specSnap.data()) || specSnap.data().university_id !== req.university_id ||
-        specSnap.data().college_id !== req.college_id || specSnap.data().name !== req.major) {
+        specSnap.data().college_id !== req.college_id || !academicNamesEquivalent(specSnap.data().name, req.major)) {
       throw new HttpsError("failed-precondition", "الجامعة أو الكلية أو التخصص غير نشط أو غير متطابق.");
     }
     if (!studentSnap.exists || studentSnap.data().is_active === false || studentSnap.data().is_archived === true ||
@@ -179,7 +212,7 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
       throw new HttpsError("failed-precondition", "يجب أن يكون سجل الطالب نشطاً وأن يتطابق النوع المختار مع أي نوع موثّق سابقاً.");
     }
     const student = studentSnap.data();
-    if ((student.gender_verified === true && student.gender !== req.gender) || student.major !== req.major ||
+    if ((student.gender_verified === true && student.gender !== req.gender) || !academicNamesEquivalent(student.major, specSnap.data().name) || !academicNamesEquivalent(req.major, specSnap.data().name) ||
         student.university_name !== req.university_name || student.college_name !== req.college_name) {
       throw new HttpsError("failed-precondition", "نوع الطالب أو بياناته الأكاديمية الموثّقة لا تطابق طلب رئاسة التخصص.");
     }
