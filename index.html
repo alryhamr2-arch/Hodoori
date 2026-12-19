@@ -1913,7 +1913,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         </div>
       </div>
       <div class="card">
-        <div class="section-title"><h2>إدارة نتائج الكلية</h2><span class="pill">CSV / Excel</span></div>
+        <div class="section-title"><h2>إدارة نتائج الكلية</h2><span class="pill">PDF</span></div>
         <p class="hint">ارفع كشف النتائج الخاص بكليتك بصيغة PDF نصية قابلة لتحديد النص. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
         <input id="uniResultCollege" type="hidden">
         <div class="grid">
@@ -6078,7 +6078,7 @@ async function loadExams(student = studentRecord) {
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
     } else if (student?.university_name && student?.college_name) {
       const collegeDocs = student.college_id
-        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)))
+        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),where('college_name','==',student.college_name),where('university_name','==',student.university_name),orderBy('exam_date','asc'),limit(50)))
         : await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_name','==',student.university_name),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)));
       examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.is_start_countdown||String(x.batch||'')===resultStudentBatch(student));
       renderExamLists(); startExamCountdownTicker(); return;
