@@ -3963,7 +3963,7 @@ async function importUniversityResults(){
   const summary='سيتم نشر نتائج '+matched.size+' طالباً مطابقاً، وإرسال '+reviewCases.length+' حالة إلى لوحة المراجعة. هل تتابع؟';
   if(!confirm(summary))return;
   const field=type+'_result',ops=[];
-  if(!isCollegeManager) for(const c of reviewCases)ops.push({kind:'case',ref:doc(db,'result_review_cases',c.id),data:c});
+  for(const c of reviewCases)ops.push({kind:'case',ref:doc(db,'result_review_cases',c.id),data:c});
   // When every source identity is verified, replace this result type for the selected college/batch.
   // If any row is ambiguous, preserve existing results and update only verified students.
   if(reviewCases.length===0){
