@@ -2315,13 +2315,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
@@ -2405,13 +2405,13 @@ service cloud.firestore {
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
       allow create: if isValidId(lectureId) &&
@@ -3521,13 +3521,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
@@ -3610,13 +3610,13 @@ service cloud.firestore {
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
       allow create: if isValidId(lectureId) &&
@@ -5172,13 +5172,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
@@ -5268,13 +5268,13 @@ service cloud.firestore {
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
       allow create: if isValidId(lectureId) &&
@@ -6434,13 +6434,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
@@ -6523,13 +6523,13 @@ service cloud.firestore {
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
       allow create: if isValidId(lectureId) &&
@@ -7629,13 +7629,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
@@ -7718,13 +7718,13 @@ service cloud.firestore {
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
-        (collegeTenantMatches(resource.data) && isNotArchived(resource.data)) ||
+        collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
       allow create: if isValidId(lectureId) &&
