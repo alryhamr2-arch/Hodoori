@@ -164,6 +164,9 @@ test('platform administrator cannot read student, result, lecture or attendance 
   await assertFails(getDoc(doc(db, 'audit_logs/academic_log')));
   await assertSucceeds(getDoc(doc(db, 'audit_logs/platform_log')));
   await assertFails(getDoc(doc(db, 'student_locks/sl_1001')));
+  await assertFails(updateDoc(doc(db, 'student_locks/sl_1001'), {
+    is_archived: true, updated_at: serverTimestamp()
+  }));
 });
 
 test('university manager can atomically approve a college manager and assign one college', async () => {
