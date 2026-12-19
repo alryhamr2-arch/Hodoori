@@ -495,8 +495,7 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
 
 
 /* Bahri-only product scope: retire university onboarding while keeping Bahri admin login */
-#page-universities,[data-page="universities"],
-/* Keep central-admin review card visible; hide university catalog management only. */
+/* Hide legacy university catalog management; keep Bahri academic review available. */
 #uniFormWrap{display:none!important}
 /* Bahri University student extras */
 .bahri-emblem{width:170px;height:170px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
@@ -1178,7 +1177,7 @@ body{background:#f4f7f6;color:#19343a}
           <h2>إدارة جامعة بحري</h2>
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
-        <div class="notice">هذه البوابة مخصصة للمسؤول المعتمد عن جامعة بحري. لا توجد طلبات تسجيل لجامعات أخرى.</div>
+        <div class="notice">جامعة بحري هي الجامعة المعتمدة على المنصة.</div>
         <div class="notice">الدخول متاح للمسؤول المعتمد عن جامعة بحري فقط. لإنشاء صلاحية إدارية جديدة، تتم إضافتها من مدير النظام مباشرةً.</div>
         <div id="universityAuthLoginPane">
           
@@ -1741,6 +1740,7 @@ body{background:#f4f7f6;color:#19343a}
     <nav class="nav admin-nav no-print" id="mainNav">
       <button class="active" data-action="show-page" data-page="dashboard"><span>🏠</span>الرئيسية</button>
       
+      <button data-action="show-page" data-page="universities" data-admin-only="1"><span>📝</span>مراجعة البيانات الأكاديمية</button>
       <button data-action="show-page" data-page="colleges" data-admin-only="1"><span>🏢</span>الكليات</button>
       <button data-action="show-page" data-page="specializations" data-admin-only="1"><span>🏫</span>التخصصات</button>
       <button data-action="show-page" data-page="departments" data-admin-only="1"><span>🗂️</span>الأقسام</button>
@@ -1808,7 +1808,7 @@ body{background:#f4f7f6;color:#19343a}
     </section>
 
     <!-- 2. Student academic submissions (Bahri only) -->
-    <section class="page hidden" id="page-universities" hidden aria-hidden="true">
+    <section class="page hidden" id="page-universities">
       <div class="card">
         <div class="section-title">
           <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
