@@ -4317,7 +4317,7 @@ async function flushPendingRegistrations(user) {
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           major: String(pendingStudent.major || '').trim().slice(0, 120),
           ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
-           batch: String(pendingStudent.batch || '').trim().slice(0, 40),
+           ...(pendingStudent.batch ? { batch: String(pendingStudent.batch).trim().slice(0, 40) } : {}),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
       }
