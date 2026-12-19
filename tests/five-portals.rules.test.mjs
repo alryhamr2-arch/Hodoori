@@ -174,6 +174,9 @@ test('college manager can read own college records but not another college', asy
     subjects: [], status: 'pending', created_by: 'college_manager_a',
     updated_by: 'college_manager_a', created_at: serverTimestamp(), updated_at: serverTimestamp()
   }));
+  await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    full_name: 'اسم الطالب بعد التصحيح', updated_at: serverTimestamp()
+  }));
 
   await assertFails(getDoc(doc(db, 'students/student_b')));
   await assertFails(getDoc(doc(db, 'colleges/college_b')));
