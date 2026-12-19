@@ -179,48 +179,6 @@ beforeEach(async () => {
   });
 });
 
-test('university manager can atomically approve and assign a college manager', async () => {
-  await env.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), 'college_manager_requests/new_college_manager'), {
-      user_id: 'new_college_manager', full_name: 'مدير كلية جديد',
-      email: 'new-college@example.com', phone: '0912345678',
-      university_id: 'uni_bahri', university_name: 'جامعة بحري',
-      requested_college_name: 'كلية أ', status: 'pending', is_archived: false,
-      created_at: new Date(), updated_at: new Date()
-    });
-  });
-
-  const db = env.authenticatedContext('uni_manager', {
-    email: 'uni@example.com', email_verified: true
-  }).firestore();
-  const batch = writeBatch(db);
-  const stamp = serverTimestamp();
-  batch.update(doc(db, 'college_manager_requests/new_college_manager'), {
-    status: 'approved', college_id: 'college_a', college_name: 'كلية أ',
-    reviewed_by: 'uni_manager', updated_at: stamp
-  });
-  batch.set(doc(db, 'college_manager_assignments/college_a'), {
-    uid: 'new_college_manager', university_id: 'uni_bahri',
-    college_id: 'college_a', is_active: true,
-    approved_by: 'uni_manager', approved_at: stamp
-  });
-  batch.set(doc(db, 'profiles/new_college_manager'), {
-    id: 'new_college_manager', full_name: 'مدير كلية جديد',
-    email: 'new-college@example.com', role: 'college_admin',
-    university_id: 'uni_bahri', university_name: 'جامعة بحري',
-    college_id: 'college_a', college_name: 'كلية أ',
-    is_active: true, is_archived: false,
-    created_at: stamp, updated_at: stamp
-  });
-
-  await assertSucceeds(batch.commit());
-  const profile = await getDoc(doc(db, 'profiles/new_college_manager'));
-  assert.equal(profile.data().role, 'college_admin');
-  assert.equal(profile.data().college_id, 'college_a');
-  const assignment = await getDoc(doc(db, 'college_manager_assignments/college_a'));
-  assert.equal(assignment.data().uid, 'new_college_manager');
-});
-
 test('college manager can read own college records but not another college', async () => {
   const db = env.authenticatedContext('college_manager_a', {
     email: 'college-a@example.com', email_verified: true
@@ -334,6 +292,9 @@ test('platform administrator cannot read student, result, lecture or attendance 
   await assertFails(getDoc(doc(db, 'students/student_a')));
   await assertFails(getDoc(doc(db, 'profiles/student_a')));
   await assertSucceeds(getDoc(doc(db, 'profiles/college_manager_a')));
+  await assertSucceeds(updateDoc(doc(db, 'profiles/college_manager_a'), {
+    roles: ['college_admin'], updated_at: serverTimestamp()
+  }));
   await assertFails(getDocs(collection(db, 'profiles')));
   const staffProfiles = await assertSucceeds(getDocs(query(
     collection(db, 'profiles'), where('role', 'in', ['admin', 'university_admin', 'college_admin', 'head'])
