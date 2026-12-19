@@ -1853,20 +1853,14 @@ service cloud.firestore {
       allow get: if isValidId(lockId) && (
         (isVerifiedUser() && (resource == null || existing().user_id == request.auth.uid))
       );
-      allow list: if isAdmin();
+      allow list: if false;
       allow create: if isValidId(lockId) &&
         isVerifiedUser() &&
         isValidStudentLock(incoming()) &&
         lockId == 'sl_' + incoming().university_number.lower() &&
-        (incoming().user_id == request.auth.uid) &&
+        incoming().user_id == request.auth.uid &&
         incoming().created_at == request.time;
-      allow update: if isValidId(lockId) &&
-        isValidStudentLock(incoming()) &&
-        incoming().created_at == existing().created_at &&
-        incoming().user_id == existing().user_id &&
-        incoming().university_number == existing().university_number &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['is_archived', 'updated_at']);
-      allow delete: if false;
+      allow update, delete: if false;
     }
   }
 }
