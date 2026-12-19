@@ -56,6 +56,15 @@ beforeEach(async () => {
     });
 
     const now = new Date();
+    await setDoc(doc(db, 'lectures/lecture_conflicting_college'), {
+      title: 'محاضرة ببيانات كلية متعارضة', lecture_date: '2026-12-01',
+      major: 'محاسبة', specialization_id: 'spec_a',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_b', college_name: 'كلية أ',
+      created_by: 'seed_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+
     for (const [id, collegeId, collegeName, specId, major] of [
       ['student_a', 'college_a', 'كلية أ', 'spec_a', 'محاسبة'],
       ['student_b', 'college_b', 'كلية ب', 'spec_b', 'إدارة أعمال']
@@ -106,6 +115,8 @@ test('college manager can read own college records but not another college', asy
   await assertFails(getDoc(doc(db, 'student_results/student_b')));
   await assertFails(getDoc(doc(db, 'lectures/lecture_student_b')));
   await assertFails(getDoc(doc(db, 'attendance/lecture_student_b_student_b')));
+  // A conflicting explicit college_id must override legacy name/specialization hints.
+  await assertFails(getDoc(doc(db, 'lectures/lecture_conflicting_college')));
 });
 
 test('platform administrator cannot read student, result, lecture or attendance records', async () => {
