@@ -2718,6 +2718,7 @@ let afterLoginLock = Promise.resolve();
 
 const STUDENT_LOCK_PREFIX = 'hodoori_student_lock_v1_';
 const STUDENT_PASSKEY_PREFIX = 'hodoori_student_passkey_v1_';
+let studentPasskeyUnlockedUid = null;
 const KNOWN_STUDENT_ACCOUNT_KEY = 'hodoori_known_student_account_v1';
 
 function studentStorageRead(key) {
@@ -2876,6 +2877,8 @@ async function registerStudentPasskey() {
     if (!studentStorageWrite(studentPasskeyKey(user.uid), JSON.stringify(saved))) {
       throw new Error('تعذر حفظ إعداد البصمة على هذا الجهاز.');
     }
+    studentPasskeyUnlockedUid = user.uid;
+    studentStorageRemove(studentLockKey(user.uid));
     notify('تم تفعيل فتح بوابة الطالب بالبصمة أو قفل الشاشة على هذا الجهاز.', 'good');
     const button = $('studentPasskeyEnrollBtn');
     if (button) { button.textContent = 'تم تفعيل وسيلة فتح البوابة'; button.disabled = true; }
@@ -2980,6 +2983,7 @@ async function unlockStudentPortal() {
   if (!user?.uid || !isStudentPortalLocked(user.uid)) return;
   try {
     await verifyStudentPasskey(user.uid);
+    studentPasskeyUnlockedUid = user.uid;
     studentStorageRemove(studentLockKey(user.uid));
     if ($('portalMount')) $('portalMount').innerHTML = '';
     await afterLogin(user);
@@ -2991,6 +2995,7 @@ async function unlockStudentPortal() {
 }
 async function studentFullSignOut() {
   const uid = auth?.currentUser?.uid;
+  studentPasskeyUnlockedUid = null;
   if (uid) studentStorageRemove(studentLockKey(uid));
   await logout();
 }
@@ -5483,6 +5488,11 @@ async function afterLogin(passedUser = null) {
       }
 
       setRouteHash('student');
+      if (getStudentPasskey(user.uid) && studentPasskeyUnlockedUid !== user.uid) {
+        studentStorageWrite(studentLockKey(user.uid), '1');
+        showStudentLockScreen(user.uid);
+        return;
+      }
       renderStudentPortal(st);
       if (getStudentPasskey(user.uid)) await loadStudentHistory(st);
       if (effectiveIntent === 'admin' || effectiveIntent === 'head') {
@@ -6729,6 +6739,7 @@ async function resendVerificationEmail() {
 }
 
 async function logout() {
+  studentPasskeyUnlockedUid = null;
   if (scanner) await stopScan();
   if (headScanner) await stopHeadScan();
   suppressAuthListener = true;
