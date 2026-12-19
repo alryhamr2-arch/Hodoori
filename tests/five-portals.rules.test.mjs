@@ -125,7 +125,7 @@ test('university manager can atomically approve a college manager and assign one
   await assertSucceeds(setDoc(doc(applicantDb, 'college_manager_requests/college_applicant'), {
     user_id: 'college_applicant', full_name: 'مدير جديد', email: 'new.manager@example.com',
     phone: '12345678', university_id: 'uni_bahri', university_name: 'جامعة بحري',
-    requested_college_name: 'كلية أ', status: 'pending', is_archived: false,
+    requested_college_name: 'كلية ب', status: 'pending', is_archived: false,
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   }));
 
@@ -137,14 +137,14 @@ test('university manager can atomically approve a college manager and assign one
     status: 'approved', college_id: 'college_a', college_name: 'كلية أ',
     reviewed_by: 'uni_manager', updated_at: serverTimestamp()
   });
-  batch.set(doc(managerDb, 'college_manager_assignments/college_a'), {
-    uid: 'college_applicant', university_id: 'uni_bahri', college_id: 'college_a',
+  batch.set(doc(managerDb, 'college_manager_assignments/college_b'), {
+    uid: 'college_applicant', university_id: 'uni_bahri', college_id: 'college_b',
     is_active: true, approved_by: 'uni_manager', approved_at: serverTimestamp()
   });
   batch.set(doc(managerDb, 'profiles/college_applicant'), {
     id: 'college_applicant', full_name: 'مدير جديد', email: 'new.manager@example.com',
     role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
-    college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false,
+    college_id: 'college_b', college_name: 'كلية ب', is_active: true, is_archived: false,
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   });
   await assertSucceeds(batch.commit());
@@ -152,8 +152,8 @@ test('university manager can atomically approve a college manager and assign one
   const assignedDb = env.authenticatedContext('college_applicant', {
     email: 'new.manager@example.com', email_verified: true
   }).firestore();
-  await assertSucceeds(getDoc(doc(assignedDb, 'students/student_a')));
-  await assertFails(getDoc(doc(assignedDb, 'students/student_b')));
+  await assertSucceeds(getDoc(doc(assignedDb, 'students/student_b')));
+  await assertFails(getDoc(doc(assignedDb, 'students/student_a')));
 });
 
 test('college manager cannot edit a student outside the assigned college', async () => {
