@@ -2592,7 +2592,12 @@ async function registerStudentPasskey() {
     if (!credential?.response?.getPublicKey || !credential.response.getPublicKey()) {
       throw new Error('المتصفح لا يتيح قراءة المفتاح العام للتحقق المحلي. استخدم تسجيل الدخول المعتاد.');
     }
-    await studentCheckWebAuthnResponse(credential.response, 'webauthn.create', challengeText, rpId);
+    const registrationClientData = JSON.parse(new TextDecoder().decode(credential.response.clientDataJSON));
+    if (registrationClientData.type !== 'webauthn.create' ||
+        registrationClientData.challenge !== challengeText ||
+        registrationClientData.origin !== window.location.origin) {
+      throw new Error('تعذر التحقق من مصدر طلب تفعيل البصمة.');
+    }
     const publicKey = new Uint8Array(credential.response.getPublicKey());
     const algorithm = Number(credential.response.getPublicKeyAlgorithm());
     if (![-7, -257].includes(algorithm)) throw new Error('نوع مفتاح التحقق غير مدعوم على هذا الجهاز.');
