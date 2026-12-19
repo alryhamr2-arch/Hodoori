@@ -3543,14 +3543,16 @@ async function loadCollegeAdminPortalData() {
     const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
     const specializationIds = specializationDocs.map(d => d.id);
     specializations = specializationDocs.map(d => ({id:d.id,...d.data()}));
-    const [studentDocs, lectureDocs, attendanceDocs, resultDocs, examDocs, headRequestDocs] = await Promise.all([
+    const [studentDocsById, studentDocsByName, lectureDocs, attendanceDocs, resultDocs, examDocs, headRequestDocs] = await Promise.all([
       getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
+      getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)]),
       specializationIds.length ? getAllDocsPaged('lectures', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       specializationIds.length ? getAllDocsPaged('attendance', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
       getAllDocsPaged('exams', [where('audience','==','college'), where('university_id','==',profile.university_id), where('college_id','==',collegeId)]),
       getAllDocsPaged('head_requests', [where('university_id','==',profile.university_id), where('college_id','==',collegeId)])
     ]);
+    const studentDocs = [...new Map([...studentDocsById, ...studentDocsByName].map(d => [d.id, d])).values()];
     const allStudents = studentDocs.map(d => ({id:d.id,...d.data()}));
     const activeStudents = allStudents.filter(isActiveRecord);
     studentsCache = allStudents;
@@ -3976,7 +3978,13 @@ async function importUniversityResults(){
    ? {id:profile.college_id,name:profile.college_name}
    : universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value);
  const studentsForResults = isCollegeManager
-   ? (await getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)])).map(d=>({id:d.id,...d.data()}))
+   ? await (async () => {
+      const [byId, byName] = await Promise.all([
+       getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)]),
+       getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_name','==',profile.college_name)])
+      ]);
+      return [...new Map([...byId,...byName].map(d=>[d.id,{id:d.id,...d.data()}])).values()];
+     })()
    : universityAdminCache.students;
  const batch=$('uniResultBatch')?.value,year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
  if(!college||!batch||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اختر الكلية والدفعة والعام ونوع النتيجة وحدد ملف CSV.','error');
