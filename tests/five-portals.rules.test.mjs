@@ -181,7 +181,17 @@ test('college manager can read own college records but not another college', asy
     is_archived: true, is_active: false, archived_at: serverTimestamp(),
     archived_by: 'college_manager_a', updated_at: serverTimestamp()
   }));
+  await assertSucceeds(getDoc(doc(db, 'students/student_a')));
   await assertSucceeds(updateDoc(doc(db, 'students/student_a'), {
+    is_archived: false, is_active: true, archived_at: null,
+    archived_by: '', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
+    is_archived: true, is_active: false, archived_at: serverTimestamp(),
+    archived_by: 'college_manager_a', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
+  await assertSucceeds(updateDoc(doc(db, 'lectures/lecture_student_a'), {
     is_archived: false, is_active: true, archived_at: null,
     archived_by: '', updated_at: serverTimestamp()
   }));
