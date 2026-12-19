@@ -2734,7 +2734,16 @@ service cloud.firestore {
         (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
         (isCollegeAdmin() && collegeTenantMatches(resource.data));
       allow create, update: if
-        (isCollegeAdmin() && request.resource.data.student_uid == studentUid && (resource == null || collegeTenantMatches(resource.data)) && collegeTenantMatches(request.resource.data) && request.resource.data.student_name is string && request.resource.data.specialization is string && request.resource.data.batch is string && request.resource.data.batch.size() > 0 && request.resource.data.subjects is list && request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
+        (isCollegeAdmin() &&
+          request.resource.data.student_uid == studentUid &&
+          (resource == null || collegeTenantMatches(resource.data)) &&
+          collegeTenantMatches(request.resource.data) &&
+          request.resource.data.student_name is string &&
+          request.resource.data.specialization is string &&
+          request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
+          request.resource.data.subjects is list &&
+          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0 &&
+          resultMatchesStudent(request.resource.data, studentUid)) ||
         (isUniversityAdmin() &&
           request.resource.data.student_uid == studentUid &&
           request.resource.data.university_id == myProfile().university_id &&
@@ -2742,7 +2751,8 @@ service cloud.firestore {
           request.resource.data.specialization is string &&
           request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
           request.resource.data.subjects is list &&
-          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0);
+          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0 &&
+          resultMatchesStudent(request.resource.data, studentUid));
       allow delete: if
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
         (isUniversityAdmin() &&
