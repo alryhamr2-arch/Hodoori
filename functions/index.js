@@ -141,7 +141,7 @@ async function activateHeadAppointment(requestId, actorUid, universityId) {
     if (!snap.exists) throw new HttpsError("not-found", "طلب التعيين غير موجود.");
     const req = snap.data();
     if (!["pending", "university_approved"].includes(req.status) || req.is_archived === true) {
-      throw new HttpsError("failed-precondition", "يجب أن يوافق مدير الجامعة أولاً.");
+      throw new HttpsError("failed-precondition", "الطلب تمت مراجعته مسبقاً أو أُرشف ولا يمكن اعتماده مرة أخرى.");
     }
     if (!["male", "female"].includes(req.gender)) {
       throw new HttpsError("failed-precondition", "طلب التعيين لا يحتوي تصنيفاً صحيحاً للنوع.");
