@@ -181,7 +181,9 @@ service cloud.firestore {
         data.college_name == get(ownCollegePath).data.name;
       return data.university_id == p.university_id &&
         (
-          (('college_id' in data) && data.college_id == p.college_id) ||
+          (('college_id' in data) && data.college_id == p.college_id &&
+            (!hasCollegeName || nameMatches) &&
+            (!hasSpecialization || specializationMatches)) ||
           (!('college_id' in data) &&
             (nameMatches || specializationMatches) &&
             (!hasCollegeName || nameMatches) &&
