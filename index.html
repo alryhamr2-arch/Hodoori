@@ -7280,8 +7280,7 @@ async function ensureStudentAcademicCatalogForUniversity(university, submittedMa
 
   let college = collegeMatches[0] || null;
   if (!college) {
-    const canonicalCollege = String(prompt('الكلية غير موجودة في السجل. اكتب الاسم المعتمد للكلية قبل إضافتها:', collegeInput) || '').trim().slice(0, 140);
-    if (!canonicalCollege) throw new Error('تم إلغاء اعتماد طلب الطالب دون تغيير بياناته.');
+    const canonicalCollege = collegeInput;
     collegeMatches = collegeRows.filter(item => isActiveRecord(item) &&
       item.university_id === university.id &&
       academicNamesEquivalent(item.name, canonicalCollege, 'college'));
@@ -7308,8 +7307,7 @@ async function ensureStudentAcademicCatalogForUniversity(university, submittedMa
 
   let specialization = specMatches[0] || null;
   if (!specialization) {
-    const canonicalMajor = String(prompt('التخصص غير موجود داخل هذه الكلية. اكتب الاسم المعتمد للتخصص قبل إضافته:', majorInput) || '').trim().slice(0, 120);
-    if (!canonicalMajor) throw new Error('تم إلغاء اعتماد طلب الطالب دون تغيير بياناته.');
+    const canonicalMajor = majorInput;
     specMatches = specRows.filter(item => isActiveRecord(item) &&
       item.university_id === university.id && item.college_id === college.id &&
       academicNamesEquivalent(item.name, canonicalMajor, 'specialization'));
