@@ -3445,6 +3445,30 @@ function setHeadPage(name) {
   }
 }
 
+async function toggleCollegeAttendance(attendanceId, currentStatus) {
+  if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college' ||
+      !['present','absent'].includes(currentStatus)) return;
+  try {
+    const ref = doc(db, 'attendance', attendanceId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return notify('سجل الحضور غير موجود.', 'error');
+    const row = snap.data();
+    const belongsByCollege = row.university_id === profile.university_id &&
+      (row.college_id === profile.college_id ||
+       specializations.some(sp => sp.id === row.specialization_id && sp.college_id === profile.college_id));
+    if (!belongsByCollege) return notify('تم رفض التعديل: سجل الحضور خارج نطاق كليتك.', 'error');
+    await updateDoc(ref, {
+      status: currentStatus === 'present' ? 'absent' : 'present',
+      updated_at: serverTimestamp()
+    });
+    notify('تم تحديث حالة الحضور داخل كليتك.', 'good');
+    await loadCollegeAdminPortalData();
+  } catch (error) {
+    console.error('College attendance update failed:', error);
+    notify('تعذر تعديل سجل الحضور: ' + friendlyError(error), 'error');
+  }
+}
+
 async function saveCollegeStudentEdit(studentId) {
   if (!requireDb() || !roleIsCollegeAdmin() || currentPortal !== 'college') return;
   const student = studentsCache.find(x => x.id === studentId && x.college_id === profile.college_id);
@@ -3515,7 +3539,8 @@ async function loadCollegeAdminPortalData() {
       '<div class="item"><div class="item-main"><strong>'+esc(x.title||'محاضرة')+'</strong><small>'+esc(x.major||'')+' · '+esc(x.lecture_date||'')+'</small></div><div class="item-actions"><button class="btn secondary small" data-action="college-edit-lecture" data-id="'+esc(x.id)+'">تعديل</button><button class="btn light small" data-action="college-toggle-lecture" data-id="'+esc(x.id)+'" data-archived="'+(isArchived(x)?'false':'true')+'">'+(isArchived(x)?'استرجاع':'أرشفة')+'</button></div></div>'
     ).join('') : '<div class="empty">لا توجد محاضرات لهذه الكلية.</div>';
     $('collegeAdminAttendance').innerHTML = attendanceDocs.length ? attendanceDocs.map(d => {
-      const x=d.data(); return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||x.student_id||'طالب')+'</strong><small>'+esc(x.status||'')+' · '+esc(x.lecture_id||'')+'</small></div></div>';
+      const x=d.data(), status=x.status==='present'?'حاضر':x.status==='absent'?'غائب':(x.status||'غير محدد');
+      return '<div class="item"><div class="item-main"><strong>'+esc(x.student_name||x.student_id||'طالب')+'</strong><small>'+esc(status)+' · '+esc(x.lecture_title||x.lecture_id||'')+' · '+esc(x.lecture_date||'')+'</small></div><div class="item-actions">'+(['present','absent'].includes(x.status)?'<button class="btn light small" data-action="college-toggle-attendance" data-id="'+esc(d.id)+'" data-status="'+esc(x.status)+'">تغيير إلى '+(x.status==='present'?'غائب':'حاضر')+'</button>':'')+'</div></div>';
     }).join('') : '<div class="empty">لا توجد سجلات حضور لهذه الكلية.</div>';
     const specList = $('collegeSpecializations');
     if (specList) specList.innerHTML = specializations.map(x => '<option value="'+esc(x.name)+'"></option>').join('');
@@ -10798,6 +10823,7 @@ document.addEventListener('click', async e => {
     else if (a === 'college-toggle-student') await toggleCollegeStudentArchive(b.dataset.id, b.dataset.archived === 'true');
     else if (a === 'college-edit-lecture') openEditLecture(b.dataset.id);
     else if (a === 'college-toggle-lecture') await setLectureArchive(b.dataset.id, b.dataset.archived === 'true');
+    else if (a === 'college-toggle-attendance') await toggleCollegeAttendance(b.dataset.id, b.dataset.status);
     else if (a === 'student-auth-tab') switchStudentAuthTab(b.dataset.tab);
     else if (a === 'head-auth-tab') switchHeadAuthTab(b.dataset.tab);
     else if (a === 'open-welcome-modal') openWelcomeModal();
