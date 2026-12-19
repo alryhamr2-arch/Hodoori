@@ -4569,12 +4569,12 @@ async function verifyAndBindDevice(user, roleHint = 'student') {
 
   const safeEmail = String(user.email || '').trim().slice(0, 150);
   const safeName = String(user.displayName || '').trim().slice(0, 120);
-  const safeRoleHint = ['student', 'head', 'university_admin', 'admin', 'applicant'].includes(roleHint) ? roleHint : 'student';
+  const safeRoleHint = ['student', 'head', 'university_admin', 'college_admin', 'admin', 'applicant'].includes(roleHint) ? roleHint : 'student';
 
   // Bind each browser installation to one student identity. This prevents
   // switching to a second student account on the same installation.
   // It is an installation-level control, not a hardware identifier.
-  if (!['admin', 'university_admin'].includes(safeRoleHint)) {
+  if (!['admin', 'university_admin', 'college_admin'].includes(safeRoleHint)) {
     const claimRef = doc(db, 'device_claims', localDev.deviceId);
     try {
       await runTransaction(db, async transaction => {
@@ -9321,6 +9321,7 @@ async function recordAttendance(token, lectureId) {
         specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
+      college_id: lecture.college_id || student.college_id || '',
       lecture_id: lecture.id,
       lecture_title: String(lecture.title).slice(0, 160),
       lecture_date: String(lecture.lecture_date).slice(0, 10),
@@ -10380,6 +10381,7 @@ async function recordHeadAbsentStudent() {
       specialization_id: lecture.specialization_id || profile.specialization_id,
       university_id: lecture.university_id || profile.university_id,
       university_name: lecture.university_name || profile.university_name || '',
+      college_id: lecture.college_id || student.college_id || profile.college_id || '',
       lecture_id: lecture.id,
       lecture_title: String(lecture.title).slice(0, 160),
       lecture_date: String(lecture.lecture_date).slice(0, 10),
