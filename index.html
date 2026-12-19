@@ -5935,7 +5935,7 @@ function refreshAllExamCountdowns() {
     const nextMarkup = examCountdownMarkup(exam);
     if (el.outerHTML !== nextMarkup) el.outerHTML = nextMarkup;
   });
-  updateAdminSciencesCountdown();
+  // Exam countdown is loaded from the schedule configured per college and batch.
 }
 
 function startExamCountdownTicker() {
@@ -5968,10 +5968,8 @@ function renderAdminSciencesStudentExtras(student) {
   const isTargetBatch = batch === '2023' || batch === '2024';
   // The 9 January 2027 exam date applies to every specialization in this college,
   // regardless of batch. Course details remain limited to the previously defined cohorts.
-  $('adminSciencesCountdownCard')?.classList.toggle('hidden', !isAdminSciences);
-  // Avoid showing the generic university countdown alongside the college-specific
-  // countdown; the latter is the authoritative date for Administrative Sciences.
-  $('studentExamsCard')?.classList.toggle('hidden', isAdminSciences);
+  $('adminSciencesCountdownCard')?.classList.add('hidden');
+  $('studentExamsCard')?.classList.remove('hidden');
   $('adminSciencesCoursesCard')?.classList.toggle('hidden', !(isAdminSciences && isTargetBatch));
   if (!isAdminSciences) return;
   const group = $('adminSciencesCoursesGroup');
@@ -6092,12 +6090,11 @@ async function loadExams(student = studentRecord) {
       await loadExamScopeOptions();
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
     } else if (student?.university_name && student?.college_name) {
-      const [collegeDocs, universityDocs] = await Promise.all([
-        getDocs(query(collection(db, 'exams'), where('audience', '==', 'college'), where('university_name', '==', student.university_name), where('college_name', '==', student.college_name), orderBy('exam_date', 'asc'), limit(50))),
-        student.university_id ? getDocs(query(collection(db, 'exams'), where('audience', '==', 'university'), where('university_id', '==', student.university_id), where('is_start_countdown', '==', true), limit(5))) : Promise.resolve({ docs: [] })
-      ]);
-      const combined = new Map(); [...collegeDocs.docs, ...universityDocs.docs].forEach(d => combined.set(d.id, { id: d.id, ...d.data() }));
-      examsCache = Array.from(combined.values()); renderExamLists(); startExamCountdownTicker(); return;
+      const collegeDocs = student.college_id
+        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),orderBy('exam_date','asc'),limit(50)))
+        : await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_name','==',student.university_name),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)));
+      examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.is_start_countdown||String(x.batch||'')===resultStudentBatch(student));
+      renderExamLists(); startExamCountdownTicker(); return;
     } else {
       examsCache = [];
       renderExamLists();
