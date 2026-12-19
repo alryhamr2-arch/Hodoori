@@ -126,4 +126,4 @@ jobs:
       - name: Test Bahri tenant name normalization
         run: node --test tests/bahri-tenant.test.mjs
       - name: Test registration rules in Firestore Emulator
-        run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/student-registration.rules.test.mjs tests/five-portals.rules.test.mjs"
+        run: firebase emulators:exec --only firestore --project demo-hodoori --config firebase.json "node --test tests/student-registration.rules.test.mjs && node --test tests/five-portals.rules.test.mjs"
