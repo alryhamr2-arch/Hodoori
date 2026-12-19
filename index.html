@@ -3414,9 +3414,9 @@ async function loadCollegeAdminPortalData() {
     const specializationDocs = await getAllDocsPaged('specializations', [where('college_id', '==', collegeId), where('university_id', '==', profile.university_id)]);
     const specializationIds = specializationDocs.map(d => d.id);
     const [studentDocs, lectureDocs, attendanceDocs, resultDocs] = await Promise.all([
-      getAllDocsPaged('students', [where('college_id', '==', collegeId)]),
-      specializationIds.length ? getAllDocsPaged('lectures', [where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
-      specializationIds.length ? getAllDocsPaged('attendance', [where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
+      getAllDocsPaged('students', [where('university_id', '==', profile.university_id), where('college_id', '==', collegeId)]),
+      specializationIds.length ? getAllDocsPaged('lectures', [where('university_id', '==', profile.university_id), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
+      specializationIds.length ? getAllDocsPaged('attendance', [where('university_id', '==', profile.university_id), where('specialization_id', 'in', specializationIds)]) : Promise.resolve([]),
       getAllDocsPaged('student_results', [where('university_id', '==', profile.university_id), where('college_name', '==', profile.college_name)])
     ]);
     const activeStudents = studentDocs.map(d => ({id:d.id,...d.data()})).filter(isActiveRecord);
