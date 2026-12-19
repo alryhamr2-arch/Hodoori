@@ -1607,9 +1607,9 @@ match /test/connection {
         incoming().gender in ['male', 'female'] &&
         isActiveUniversityRecord(incoming().university_id) &&
         incoming().university_name is string && incoming().university_name.size() >= 1 &&
-        incoming().college_id is string && incoming().college_id.size() >= 1 &&
+        incoming().college_id is string &&
         incoming().college_name is string && incoming().college_name.size() >= 1 &&
-        incoming().specialization_id is string && incoming().specialization_id.size() >= 1 &&
+        incoming().specialization_id is string &&
         incoming().major is string && incoming().major.size() >= 1 &&
         isNotArchived(incoming()) &&
         incoming().created_at == request.time &&
