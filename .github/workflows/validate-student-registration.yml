@@ -28,6 +28,8 @@ on:
       - 'sw.js'
       - 'privacy.html'
       - 'firebase.json'
+      - 'functions/**'
+      - 'tests/**'
       - 'tests/student-registration.rules.test.mjs'
       - '.github/workflows/validate-student-registration.yml'
   workflow_dispatch:
@@ -110,7 +112,7 @@ jobs:
               'results are scoped to university and college managers': 'match /student_results/{studentUid}' in rules and 'collegeTenantMatches(resource.data)' in rules[rules.index('match /student_results/{studentUid}'):rules.index('// Major Head requests')],
               'head appointment is approved from university portal': "reviewUniversityHeadRequest(b.dataset.id, 'university_approved')" in html,
               'college admin device role is accepted by rules': "'college_admin'" in rules[rules.index('function isValidUserDevice'):rules.index('function isValidStudentLock')],
-              'platform admin dashboard is platform-only': "loadUniversities(),\n    loadUniversityManagerRequests(),\n    loadStaffProfiles(),\n    loadSettings(),\n    loadAuditLogs()" in html,
+              'platform admin dashboard is platform-only': "async function loadAllWorkspaceData()" in html and "loadUniversityManagerRequests()" in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")] and "loadStudents()" not in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")],
           }
           for label, passed in checks.items():
               print(('PASS' if passed else 'FAIL') + ': ' + label)
