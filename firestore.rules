@@ -151,20 +151,24 @@ service cloud.firestore {
     }
 
     function isCollegeAdmin() {
-      let p = myProfile();
-      let collegePath = /databases/$(database)/documents/colleges/$(p.college_id);
-      let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(p.college_id);
-      let college = get(collegePath);
-      let assignment = get(assignmentPath);
-      return isVerifiedUser() && hasProfile() && p.role == 'college_admin' &&
-        isEnabled(p) && isNotArchived(p) &&
-        p.university_id is string && p.college_id is string &&
-        isActiveBahriUniversityId(p.university_id) &&
-        college != null && college.data.university_id == p.university_id &&
-        college.data.is_active == true && college.data.is_archived == false &&
-        assignment != null && assignment.data.uid == request.auth.uid &&
-        assignment.data.university_id == p.university_id &&
-        assignment.data.is_active == true;
+      // Keep all document lookups behind the profile/type checks. Students without
+      // staff profiles must still be able to evaluate their own tenant rules safely.
+      return isVerifiedUser() &&
+        hasProfile() &&
+        myProfile().role == 'college_admin' &&
+        isEnabled(myProfile()) &&
+        isNotArchived(myProfile()) &&
+        myProfile().university_id is string &&
+        myProfile().college_id is string &&
+        isActiveBahriUniversityId(myProfile().university_id) &&
+        exists(/databases/$(database)/documents/colleges/$(myProfile().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)) &&
+        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.uid == request.auth.uid &&
+        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.university_id == myProfile().university_id &&
+        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.is_active == true;
     }
 
     function collegeDataMatchesMyTenant(data) {
