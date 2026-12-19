@@ -4293,7 +4293,8 @@ async function flushPendingRegistrations(user) {
           major: String(pendingStudent.major || '').trim().slice(0, 120),
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
-          department: String(pendingStudent.department || '').trim().slice(0, 120),
+          ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
+           batch: String(pendingStudent.batch || '').trim().slice(0, 40),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -4315,7 +4316,8 @@ async function flushPendingRegistrations(user) {
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          department: String(pendingStudent.department || '').trim().slice(0, 120),
+          ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
+           batch: String(pendingStudent.batch || '').trim().slice(0, 40),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
       }
@@ -5529,11 +5531,11 @@ async function studentSignup(e) {
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
   const collegeName = $('signupStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const department = $('signupStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-  if (!fullName || !universityNumber || !collegeName || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
     return;
   }
   studentSignupInFlight = true;
@@ -5545,7 +5547,7 @@ async function studentSignup(e) {
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName, university_number: universityNumber,
-      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, department
+      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, batch: batchName
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم أكد حسابك لتثبيت بياناتك.', 'good');
@@ -5571,10 +5573,10 @@ async function completeStudentProfile(e) {
   const universityName = INSTITUTIONAL_TITLE;
   const collegeName = $('completeStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const department = $('completeStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
 
-  if (!fullName || !universityNumber || !collegeName || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
     return;
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\s\-_/().]*$/u.test(universityNumber)) {
@@ -5612,7 +5614,7 @@ async function completeStudentProfile(e) {
     }
     batch.set(doc(db, 'students', user.uid), {
       user_id: user.uid, full_name: fullName, university_number: universityNumber,
-      university_name: universityName, college_name: collegeName, major, department,
+      university_name: universityName, college_name: collegeName, major, batch: batchName,
       qr_token: crypto.randomUUID(), lock_id: lockId,
       is_active: true, is_archived: false, created_by: user.uid,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -5622,7 +5624,7 @@ async function completeStudentProfile(e) {
       await setDoc(doc(db, 'academic_submissions', user.uid), {
         user_id: user.uid, student_id: user.uid, full_name: fullName,
         university_number: universityNumber, university_name: universityName,
-        college_name: collegeName, major, department, status: 'pending',
+        college_name: collegeName, major, batch: batchName, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
       notify('تم حفظ البيانات الخمسة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
@@ -5630,7 +5632,7 @@ async function completeStudentProfile(e) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
         full_name: fullName, university_number: universityNumber,
-        university_name: universityName, college_name: collegeName, major, department
+        university_name: universityName, college_name: collegeName, major, batch: batchName
       });
       notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال طلب المراجعة حالياً. سنعيد المحاولة عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
     }
