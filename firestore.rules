@@ -1583,7 +1583,7 @@ match /test/connection {
           resource.data.university_id == myProfile().university_id);
     }
 
-    // Major Head requests (PII isolated to applicant, their university manager, or admin)
+    // Specialization-head requests: applicant and assigned college manager only.
     match /head_requests/{requestId} {
       // Only the applicant and the manager assigned to the request's college may read it.
       allow get: if isValidId(requestId) && (
