@@ -1681,7 +1681,10 @@ service cloud.firestore {
 
     // Immutable audit log
     match /audit_logs/{logId} {
-      allow get, list: if isAdmin();
+      allow get, list: if isAdmin() &&
+        resource.data.target_collection in [
+          'universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings'
+        ];
       allow create: if isValidId(logId) &&
         isVerifiedUser() &&
         (isAdmin() || isHead() || isUniversityAdmin()) &&
@@ -1689,7 +1692,11 @@ service cloud.firestore {
         incoming().actor_uid == request.auth.uid &&
         incoming().created_at == request.time &&
         (
-          (isAdmin() && incoming().actor_role == 'admin') ||
+          (isAdmin() &&
+            incoming().actor_role == 'admin' &&
+            incoming().target_collection in [
+              'universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings'
+            ]) ||
           (isHead() && incoming().actor_role == 'head') ||
           (isUniversityAdmin() &&
             incoming().actor_role == 'university_admin' &&
