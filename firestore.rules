@@ -1303,6 +1303,16 @@ match /test/connection {
             incoming().specialization_id == myProfile().specialization_id)
         );
       allow update: if isValidId(attendanceId) &&
+        (
+          (isCollegeAdmin() &&
+            existing().university_id == myProfile().university_id &&
+            existing().college_id == myProfile().college_id &&
+            incoming().university_id == existing().university_id &&
+            incoming().college_id == existing().college_id) ||
+          (isUniversityAdmin() &&
+            existing().university_id == myProfile().university_id &&
+            incoming().university_id == existing().university_id)
+        ) &&
         isValidAttendance(incoming()) &&
         incoming().student_id == existing().student_id &&
         incoming().lecture_id == existing().lecture_id &&
@@ -1311,16 +1321,7 @@ match /test/connection {
         (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'is_archived', 'archived_at', 'archived_by', 'updated_at', 'note', 'status'
-        ]) &&
-        (
-          (isCollegeAdmin() &&
-            existing().university_id == myProfile().university_id &&
-            existing().college_id == myProfile().college_id &&
-            incoming().university_id == existing().university_id &&
-            incoming().college_id == existing().college_id) ||
-          (isUniversityAdmin() && existing().university_id == myProfile().university_id &&
-            incoming().university_id == existing().university_id)
-        );
+        ]);
       allow delete: if false;
     }
 
