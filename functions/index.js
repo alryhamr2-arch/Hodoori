@@ -44,43 +44,64 @@ async function requireBahriTenant(universityId) {
   return snap.data();
 }
 
-/** A university manager reviews and directly activates a specialization-head appointment. */
-export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, async (request) => {
+/** College manager approves or rejects specialization-head requests for the assigned college. */
+export const reviewHeadAppointmentByCollege = onCall({ region: REGION }, async (request) => {
   const actor = requireAuth(request);
   const manager = await profileFor(actor.uid);
-  if (manager.role !== "university_admin") throw new HttpsError("permission-denied", "مدير الجامعة فقط يمكنه مراجعة الطلب.");
+  if (manager.role !== "college_admin" || manager.is_active === false || manager.is_archived === true) {
+    throw new HttpsError("permission-denied", "مدير الكلية المعتمد فقط يمكنه مراجعة طلبات رئاسة التخصص.");
+  }
   await requireBahriTenant(manager.university_id);
+  const collegeId = assertString(manager.college_id, "college_id");
+  const [collegeSnap, assignmentSnap] = await Promise.all([
+    db.doc(`colleges/${collegeId}`).get(),
+    db.doc(`college_manager_assignments/${collegeId}`).get()
+  ]);
+  if (!collegeSnap.exists || !active(collegeSnap.data()) ||
+      collegeSnap.data().university_id !== manager.university_id ||
+      !assignmentSnap.exists || assignmentSnap.data().uid !== actor.uid ||
+      assignmentSnap.data().university_id !== manager.university_id ||
+      assignmentSnap.data().is_active !== true) {
+    throw new HttpsError("permission-denied", "تكليف مدير الكلية غير نشط أو لا يطابق الكلية المسندة.");
+  }
+
   const requestId = assertString(request.data?.requestId, "requestId");
   const status = request.data?.status;
-  if (!["university_approved", "rejected"].includes(status)) throw new HttpsError("invalid-argument", "حالة المراجعة غير صحيحة.");
-
+  if (!["approved", "rejected"].includes(status)) {
+    throw new HttpsError("invalid-argument", "حالة المراجعة غير صحيحة.");
+  }
   const ref = db.doc(`head_requests/${requestId}`);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "طلب التعيين غير موجود.");
   const req = snap.data();
-  if (!["pending", "university_approved"].includes(req.status) || req.is_archived === true) throw new HttpsError("failed-precondition", "تمت مراجعة الطلب مسبقاً.");
-  if (req.university_id !== manager.university_id) throw new HttpsError("permission-denied", "الطلب لا يتبع جامعتك.");
-  if (req.user_id === actor.uid) throw new HttpsError("permission-denied", "لا يمكنك مراجعة طلب تعيينك.");
+  if (req.status !== "pending" || req.is_archived === true) {
+    throw new HttpsError("failed-precondition", "الطلب تمت مراجعته مسبقاً أو أُرشف.");
+  }
+  if (req.university_id !== manager.university_id || req.college_id !== collegeId) {
+    throw new HttpsError("permission-denied", "الطلب لا يتبع الكلية المسندة لهذا الحساب.");
+  }
+  if (req.user_id !== requestId || req.user_id === actor.uid) {
+    throw new HttpsError("permission-denied", "لا يمكنك مراجعة هذا الطلب.");
+  }
 
   if (status === "rejected") {
     await ref.update({
       status: "rejected",
-      university_reviewed_by: actor.uid,
-      university_reviewed_at: FieldValue.serverTimestamp(),
-      university_review_note: String(request.data?.note || "").slice(0, 240),
+      college_reviewed_by: actor.uid,
+      college_reviewed_at: FieldValue.serverTimestamp(),
+      college_review_note: String(request.data?.note || "").slice(0, 240),
       updated_at: FieldValue.serverTimestamp()
     });
     return { ok: true, status: "rejected" };
   }
 
-  await activateHeadAppointment(requestId, actor.uid, manager.university_id);
-  await ref.update({
-    university_reviewed_by: actor.uid,
-    university_reviewed_at: FieldValue.serverTimestamp(),
-    university_review_note: String(request.data?.note || "").slice(0, 240),
-    updated_at: FieldValue.serverTimestamp()
-  });
+  await activateHeadAppointment(requestId, actor.uid, manager.university_id, collegeId);
   return { ok: true, status: "approved" };
+});
+
+/** Legacy endpoint intentionally disabled: specialization-head approval belongs to the assigned college manager. */
+export const reviewHeadAppointmentByUniversity = onCall({ region: REGION }, async () => {
+  throw new HttpsError("permission-denied", "اعتماد رؤساء التخصصات من اختصاص مدير الكلية المسندة.");
 });
 
 /** Central administrator records gender only after checking the student's official university record. */
@@ -127,14 +148,14 @@ export const verifyStudentGender = onCall({ region: REGION }, async (request) =>
 });
 
 /** Atomic appointment activation after the university manager approves the request. */
-async function activateHeadAppointment(requestId, actorUid, universityId) {
+async function activateHeadAppointment(requestId, actorUid, universityId, collegeId) {
   const ref = db.doc(`head_requests/${requestId}`);
 
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "طلب التعيين غير موجود.");
     const req = snap.data();
-    if (!["pending", "university_approved"].includes(req.status) || req.is_archived === true) {
+    if (req.status !== "pending" || req.is_archived === true || req.college_id !== collegeId) {
       throw new HttpsError("failed-precondition", "الطلب تمت مراجعته مسبقاً أو أُرشف ولا يمكن اعتماده مرة أخرى.");
     }
     if (!["male", "female"].includes(req.gender)) {
@@ -202,20 +223,14 @@ async function activateHeadAppointment(requestId, actorUid, universityId) {
       college_id: req.college_id, specialization_id: req.specialization_id,
       is_active: true, approved_by: actorUid, approved_at: FieldValue.serverTimestamp()
     });
-    tx.update(ref, { status: "approved", university_approved_by: actorUid, university_approved_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp() });
+    tx.update(ref, { status: "approved", college_approved_by: actorUid, college_approved_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp() });
   });
   return { ok: true, status: "approved" };
 }
 
-/** Retired compatibility endpoint: the university manager is now the sole approver. */
-export const finalizeHeadAppointment = onCall({ region: REGION }, async (request) => {
-  const actor = requireAuth(request);
-  const manager = await profileFor(actor.uid);
-  if (manager.role !== "university_admin") throw new HttpsError("permission-denied", "اعتماد رئيس التخصص من اختصاص مدير الجامعة فقط.");
-  await requireBahriTenant(manager.university_id);
-  const requestId = assertString(request.data?.requestId, "requestId");
-  await activateHeadAppointment(requestId, actor.uid, manager.university_id);
-  return { ok: true, status: "approved" };
+/** Legacy endpoint intentionally disabled; the college manager is the sole specialization-head approver. */
+export const finalizeHeadAppointment = onCall({ region: REGION }, async () => {
+  throw new HttpsError("permission-denied", "اعتماد رؤساء التخصصات يتم من بوابة مدير الكلية.");
 });
 
 /**
