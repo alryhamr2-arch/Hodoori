@@ -3440,9 +3440,8 @@ function applyUniversityAdminPortal() {
   $('welcomeLine').textContent = 'أهلاً ' + name + ' في بوابة إدارة الجامعة';
   $('logoutTop')?.classList.remove('hidden');
   $('uniExamStartForm')?.addEventListener('submit', saveUniversityExamStart);
-  loadUniversityAdminData();
+  loadUniversityAdminData().then(() => loadCollegeManagerRequests());
   loadUniversityExamStart();
-  loadCollegeManagerRequests();
 }
 
 let collegeManagerRequests = [];
@@ -3451,6 +3450,7 @@ async function loadCollegeManagerRequests() {
   const target = $('uniAdminCollegeManagerRequests');
   if (!target) return;
   try {
+    if (!universityAdminCache.colleges.length) await loadUniversityAdminData();
     const docs = await getAllDocsPaged('college_manager_requests', [where('university_id','==',profile.university_id)]);
     collegeManagerRequests = docs.map(d=>({id:d.id,...d.data()}));
     const collegesList = (universityAdminCache.colleges || []).filter(isActiveRecord);
@@ -5048,6 +5048,8 @@ async function afterLogin(passedUser = null) {
         ? 'university_admin'
         : effectiveIntent === 'head'
         ? 'head'
+        : effectiveIntent === 'college_admin'
+        ? 'college_admin'
         : 'student';
 
     const deviceAllowed = await verifyAndBindDevice(user, preliminaryHint);
@@ -5138,6 +5140,24 @@ async function afterLogin(passedUser = null) {
     if (staffProfile?.role === 'college_admin') {
       if (!isActiveRecord(staffProfile) || !staffProfile.university_id || !staffProfile.college_id) {
         notify('حساب مدير الكلية غير نشط أو غير مرتبط بكلية معتمدة.', 'error');
+        await signOut(auth); return;
+      }
+      try {
+        const [collegeSnap, assignmentSnap, universitySnap] = await Promise.all([
+          getDoc(doc(db, 'colleges', staffProfile.college_id)),
+          getDoc(doc(db, 'college_manager_assignments', staffProfile.college_id)),
+          getDoc(doc(db, 'universities', staffProfile.university_id))
+        ]);
+        if (!collegeSnap.exists() || collegeSnap.data().is_active !== true || collegeSnap.data().is_archived !== false ||
+            collegeSnap.data().university_id !== staffProfile.university_id ||
+            !assignmentSnap.exists() || assignmentSnap.data().uid !== user.uid || assignmentSnap.data().is_active !== true ||
+            !universitySnap.exists() || universitySnap.data().is_active !== true || universitySnap.data().is_archived !== false) {
+          notify('تعيين مدير الكلية غير نشط أو لا يطابق سجل الكلية. راجع مدير الجامعة.', 'error');
+          await signOut(auth); return;
+        }
+      } catch (collegeAuthError) {
+        console.error('College manager authorization check failed:', collegeAuthError);
+        notify('تعذر التحقق من إسناد الكلية لهذا الحساب.', 'error');
         await signOut(auth); return;
       }
       profile = staffProfile; dualHeadProfile = null; studentRecord = null; headRequestRecord = null;
