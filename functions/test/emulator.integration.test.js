@@ -70,7 +70,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     user_id: maleHead.uid, full_name: "Male Head", email: maleHead.email,
     university_id: "uni_a", university_name: "جامعة بحري",
     college_id: "college_a", college_name: "كلية أ",
-    specialization_id: "spec_a", major: "علوم الحاسوب",
+    specialization_id: "spec_a", major: "علوم الحاسب",
     gender: "male", status: "pending", is_archived: false
   });
   await db.doc("universities/uni_a").set({ name: "جامعة بحري", is_active: true, is_archived: false });
