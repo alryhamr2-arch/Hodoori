@@ -711,6 +711,25 @@ test('university manager can deactivate only head appointments in their own univ
   await assertFails(foreignBatch.commit());
 });
 
+test('university manager can create a missing college and specialization in Bahri', async () => {
+  const db = env.authenticatedContext('university_manager_a', {
+    email: 'manager@example.test', email_verified: true
+  }).firestore();
+  await assertSucceeds(setDoc(doc(db, 'colleges/college_new_for_student'), {
+    university_id: 'uni_a', university_name: 'جامعة بحري',
+    name: 'كلية جديدة', is_active: true, is_archived: false,
+    created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(setDoc(doc(db, 'specializations/spec_new_for_student'), {
+    name: 'تخصص جديد', college_id: 'college_new_for_student',
+    college_name: 'كلية جديدة', university_id: 'uni_a',
+    university_name: 'جامعة بحري', is_active: true, is_archived: false,
+    created_by: 'university_manager_a',
+    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+});
+
 test('university manager can edit college and specialization records only inside their university', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
