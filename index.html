@@ -1804,14 +1804,6 @@ body{background:#f4f7f6;color:#19343a}
         <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
       </div>
 
-      <div id="headRequestsCard" class="card hidden">
-        <div class="section-title">
-          <h2>طلبات تعيين رؤساء التخصصات المعلقة</h2>
-          <button class="btn secondary small" data-action="show-page" data-page="heads">إدارة الرؤساء والطاقم</button>
-        </div>
-        <div id="headRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
-      </div>
-
       <div class="grid">
         <div class="card dashboard-recent">
           <div class="section-title">
@@ -2142,26 +2134,10 @@ body{background:#f4f7f6;color:#19343a}
           <button class="btn secondary small" data-action="refresh-heads">تحديث</button>
         </div>
         <div class="subtabs">
-          <button type="button" class="subtab-btn active" data-action="heads-subtab" data-tab="requests">طلبات التعيين</button>
-          <button type="button" class="subtab-btn" data-action="heads-subtab" data-tab="staff">الحسابات والصلاحيات الحالية</button>
+          <button type="button" class="subtab-btn active" data-action="heads-subtab" data-tab="staff">الحسابات والصلاحيات الحالية</button>
         </div>
 
-        <div id="headsRequestsPane">
-          <div class="filter-bar">
-            <input id="headReqSearch" type="search" placeholder="ابحث بالاسم أو البريد أو التخصص…">
-            <select id="headReqStatusFilter">
-              <option value="all">كل الحالات</option>
-              <option value="pending">بانتظار الجامعة</option>
-              <option value="university_approved">بانتظار الاعتماد النهائي</option>
-              <option value="approved">معتمدة</option>
-              <option value="rejected">مرفوضة</option>
-              <option value="archived">المؤرشفة</option>
-            </select>
-          </div>
-          <div id="headsPageRequestsList" class="empty">جارٍ التحميل…</div>
-        </div>
-
-        <div id="headsStaffPane" class="hidden">
+        <div id="headsStaffPane">
           <div id="staffEditModal" class="edit-panel hidden">
             <div class="section-title"><h3>تعديل صلاحيات وتخصص العضو</h3><button class="btn light small" type="button" data-action="close-edit" data-target="staffEditModal">إلغاء</button></div>
             <form id="staffEditForm">
@@ -3102,12 +3078,12 @@ function renderUniversityAdminHeads() {
   if (!roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const requestsEl = $('uniAdminHeadRequests');
   const headsEl = $('uniAdminHeadsList');
-  const pending = universityAdminCache.headRequests.filter(r => ['pending', 'university_approved'].includes(r.status) && !isArchived(r));
+  const pending = universityAdminCache.headRequests.filter(r => r.status === 'pending' && !isArchived(r));
   if (requestsEl) requestsEl.innerHTML = pending.length
     ? pending.map(r => {
         const spec = universityAdminCache.specializations.find(x => x.id === r.specialization_id || (x.name === r.major && x.university_id === profile.university_id));
         return '<div class="item"><div class="item-main"><strong>' + esc(r.full_name) + '</strong><small>' + esc(r.email) + ' · ' + esc(r.major || 'تخصص غير محدد') + ' · ' + (r.gender === 'female' ? 'رئيسة' : 'رئيس') + (spec ? ' · تخصص مطابق' : ' · يحتاج مطابقة تخصص') + '</small></div><div class="item-actions">' +
-          (r.status === 'university_approved' ? '<span class="pill">تمت الموافقة · بانتظار مدير النظام</span>' : (spec ? '<button class="btn small" data-action="uni-admin-approve-head" data-id="' + esc(r.id) + '">موافقة الجامعة</button>' : '<span class="pill warn">راجع التخصص</span>')) +
+          (spec ? '<button class="btn small" data-action="uni-admin-approve-head" data-id="' + esc(r.id) + '">اعتماد نهائي وتفعيل الرئيس</button>' : '<span class="pill warn">راجع التخصص</span>') +
           '<button class="btn danger small" data-action="uni-admin-reject-head" data-id="' + esc(r.id) + '">رفض</button></div></div>';
       }).join('')
     : '<div class="empty">لا توجد طلبات رئاسة تخصص معلقة لجامعتك.</div>';
@@ -3145,7 +3121,7 @@ async function reviewUniversityHeadRequest(id, status) {
     const review = httpsCallable(functions, 'reviewHeadAppointmentByUniversity');
     await review({ requestId: id, status, note: '' });
     await loadUniversityAdminData();
-    notify(status === 'university_approved' ? 'تمت موافقة الجامعة مبدئياً. أُحيل الطلب إلى مدير النظام للاعتماد النهائي.' : 'تم رفض طلب رئاسة التخصص.', 'good');
+    notify(status === 'university_approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته مباشرةً بنجاح.' : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
     console.error('University head request review failed:', error);
     notify('تعذرت مراجعة الطلب: ' + friendlyError(error), 'error');
@@ -4407,13 +4383,9 @@ async function showHeadApplicantPortal(user, reqDoc) {
         statusBox.className = 'notice warn';
         statusBox.textContent = `طلبك (${reqDoc.university_name ? reqDoc.university_name + ' - ' : ''}${reqDoc.major}) قيد مراجعة مدير الجامعة المختص. لن تُمنح صلاحيات رئيس التخصص ولن تُفتح بوابة رئيس التخصص إلا بعد الموافقة.`;
         if (badge) { badge.textContent = 'قيد المراجعة'; badge.className = 'pill warn'; }
-      } else if (reqDoc.status === 'university_approved') {
-        statusBox.className = 'notice warn';
-        statusBox.textContent = 'وافقت إدارة الجامعة على طلبك، وهو الآن بانتظار الاعتماد النهائي من مدير النظام.';
-        if (badge) { badge.textContent = 'بانتظار الاعتماد النهائي'; badge.className = 'pill warn'; }
-      } else if (reqDoc.status === 'approved') {
+      } else if (reqDoc.status === 'university_approved' || reqDoc.status === 'approved') {
         statusBox.className = 'notice good';
-        statusBox.textContent = 'تم اعتماد طلبك نهائياً من مدير النظام بعد توصية الجامعة. أعد تسجيل الدخول لتفعيل بوابة رئيس التخصص.';
+        statusBox.textContent = 'تم اعتماد طلبك من مدير الجامعة وتفعيل صلاحيات رئيس التخصص مباشرةً. أعد تسجيل الدخول لفتح بوابة التخصص.';
         if (badge) { badge.textContent = 'معتمد'; badge.className = 'pill'; }
       } else {
         statusBox.className = 'notice error';
@@ -7634,19 +7606,19 @@ async function reviewUniversityManagerRequest(id, status) {
 }
 
 async function loadHeadRequests() {
-  if (!db || !roleIsAdmin()) return;
+  // Appointment requests are exclusively managed in the university portal.
+  headRequests = [];
+  const dashboardCard = $('headRequestsCard');
+  if (dashboardCard) dashboardCard.classList.add('hidden');
+  if (!db || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   try {
-    const docs = await getAllDocsPaged('head_requests');
-    headRequests = docs.map(d => ({ id: d.id, ...d.data() }));
-    renderDashboardHeadRequests();
-    renderHeadsPageRequests();
-    updateDashboardStats();
+    const docs = await getAllDocsPaged('head_requests', [where('university_id', '==', profile.university_id)]);
+    universityAdminCache.headRequests = docs.map(d => ({ id: d.id, ...d.data() }));
+    renderUniversityAdminHeads();
   } catch (error) {
-    try { handleFirestoreError(error, OperationType.LIST, 'head_requests'); }
-    catch (e) {
-      $('headRequestsList').textContent = 'تعذر تحميل الطلبات: ' + friendlyError(e);
-      $('headsPageRequestsList').textContent = 'تعذر تحميل الطلبات: ' + friendlyError(e);
-    }
+    console.error('University head requests load failed:', error);
+    const target = $('uniAdminHeadRequests');
+    if (target) target.textContent = 'تعذر تحميل الطلبات: ' + friendlyError(error);
   }
 }
 
