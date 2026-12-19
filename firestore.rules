@@ -1749,7 +1749,7 @@ match /test/connection {
         ];
       allow create: if isValidId(logId) &&
         isVerifiedUser() &&
-        (isAdmin() || isHead() || isUniversityAdmin()) &&
+        (isAdmin() || isHead() || isUniversityAdmin() || isCollegeAdmin()) &&
         isValidAuditLog(incoming()) &&
         incoming().actor_uid == request.auth.uid &&
         incoming().created_at == request.time &&
