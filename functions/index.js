@@ -35,12 +35,12 @@ function assertString(v, name) {
 function active(d) { return d.is_active === true && d.is_archived !== true; }
 function normalizeAcademicName(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("ar")
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[إأآٱ]/g, "ا").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
     .replace(/ى/g, "ي").replace(/ة/g, "ه")
-    .replace(/[.,،؛:()\\[\\]{}"'\x60]/g, " ")
-    .replace(/[^\\u0600-\\u06FFa-z0-9\\s]/g, " ")
-    .replace(/\\s+/g, " ").trim()
+    .replace(/[.,،؛:()\[\]{}"'\x60]/g, " ")
+    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ").trim()
     .split(" ").map(token => token.startsWith("ال") && token.length > 2 ? token.slice(2) : token)
     .join(" ").trim();
 }
