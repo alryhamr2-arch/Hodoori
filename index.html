@@ -1303,13 +1303,26 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
         <div class="notice">جامعة بحري هي الجامعة المعتمدة على المنصة.</div>
-        <div class="notice">الدخول متاح للمسؤول المعتمد عن جامعة بحري فقط. لإنشاء صلاحية إدارية جديدة، تتم إضافتها من مدير النظام مباشرةً.</div>
+        <div class="notice">الدخول متاح لمدير الجامعة المعتمد. إذا لم تكن لديك صلاحية بعد، يمكنك تقديم طلب إدارة جامعة بحري ليُراجع ويُعتمد من مدير النظام.</div>
+        <div class="actions" style="margin:12px 0">
+          <button class="btn small" type="button" data-action="university-auth-tab" data-tab="login">دخول الحساب المعتمد</button>
+          <button class="btn secondary small" type="button" data-action="university-auth-tab" data-tab="request">طلب إدارة جامعة بحري</button>
+        </div>
         <div id="universityAuthLoginPane">
-          
           <form id="universityAdminLoginForm">
             <div class="field"><label>البريد الإلكتروني</label><input id="universityAdminEmail" type="email" autocomplete="username" required placeholder="البريد المعتمد لدى إدارة المنصة"></div>
             <div class="field"><label>كلمة المرور</label><input id="universityAdminPassword" type="password" autocomplete="current-password" required></div>
             <button class="btn full" type="submit">دخول إدارة جامعة بحري</button>
+          </form>
+        </div>
+        <div id="universityAuthRequestPane" class="hidden">
+          <div class="notice warn">يُنشأ حساب مقدم الطلب وتُرسل رسالة تحقق للبريد. لا تُمنح صلاحية مدير الجامعة إلا بعد مراجعة الطلب واعتماده من مدير النظام.</div>
+          <form id="universityManagerRequestForm">
+            <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required autocomplete="name"></div>
+            <div class="field"><label>رقم الهاتف</label><input id="uniManagerApplicantPhone" maxlength="30" required autocomplete="tel"></div>
+            <div class="field"><label>البريد الإلكتروني</label><input id="uniManagerApplicantEmail" type="email" maxlength="150" required autocomplete="email"></div>
+            <div class="field"><label>كلمة المرور</label><input id="uniManagerApplicantPassword" type="password" minlength="6" required autocomplete="new-password"></div>
+            <button class="btn full" type="submit">إرسال طلب إدارة جامعة بحري</button>
           </form>
         </div>
       </div>
