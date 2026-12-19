@@ -136,6 +136,7 @@ test('college manager can read own college records but not another college', asy
     email: 'college-a@example.com', email_verified: true
   }).firestore();
 
+  await assertSucceeds(getDoc(doc(db, 'college_manager_assignments/college_a')));
   await assertSucceeds(getDoc(doc(db, 'students/student_a')));
   await assertSucceeds(getDoc(doc(db, 'student_results/student_a')));
   await assertSucceeds(getDoc(doc(db, 'lectures/lecture_student_a')));
