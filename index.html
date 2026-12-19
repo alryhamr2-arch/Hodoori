@@ -1046,7 +1046,7 @@ body{background:#f4f7f6;color:#19343a}
         <small id="headerSubtitle">النظام الرقمي لجامعة بحري</small>
       </div>
     </div>
-    <button class="btn secondary small hidden" id="logoutTop" data-action="logout">خروج</button>
+    
   </div>
   <p id="welcomeLine">النظام الرقمي لإدارة الحضور والمتابعة الأكاديمية بجامعة بحري</p>
 </header>
@@ -1324,7 +1324,7 @@ body{background:#f4f7f6;color:#19343a}
       </div>
       <p class="hint">تقديم طلبات رئاسة التخصص متاح من داخل بوابة الطالب فقط، لضمان ارتباط الطلب بملف الطالب النشط.</p>
       <div id="headApplicantStatus" class="notice warn">إذا كنت طالباً نشطاً، سجّل الدخول إلى بوابة الطالب لتقديم الطلب.</div>
-      <button class="btn light full" data-action="logout" style="margin-top:10px">خروج</button>
+      
     </section>
   </template>
 
@@ -1337,7 +1337,7 @@ body{background:#f4f7f6;color:#19343a}
       <p id="unauthorizedMessage" class="notice error">هذا الحساب لا يملك صلاحيات الدخول إلى البوابة المطلوبة.</p>
       <div class="actions">
         <button class="btn hidden" id="returnOwnPortalBtn" type="button" data-action="return-to-own-portal">العودة إلى بوابتك المعتمدة</button>
-        <button class="btn light" type="button" data-action="logout">تسجيل الخروج والعودة إلى البوابات</button>
+        
       </div>
     </section>
   </template>
@@ -1359,7 +1359,7 @@ body{background:#f4f7f6;color:#19343a}
             </div>
           </div>
           <div class="staff-controls no-print">
-            <button class="btn light small" type="button" data-action="logout">تسجيل الخروج</button>
+            
           </div>
         </div>
         <div class="dashboard-hero" style="margin-top:18px">
@@ -2803,8 +2803,8 @@ function mountPortalTemplate(templateId, portalKey) {
   mount.innerHTML = '';
   mount.appendChild(tpl.content.cloneNode(true));
   currentPortal = portalKey;
-  if (portalKey === 'student') $('logoutTop')?.classList.add('hidden');
-  else $('logoutTop')?.classList.remove('hidden');
+  // All authenticated roles remain in their assigned portal; no in-portal logout control is rendered.
+  $('logoutTop')?.classList.add('hidden');
   return true;
 }
 
@@ -4730,7 +4730,7 @@ async function afterLogin(passedUser = null) {
         authorizedPortal = 'university_admin_applicant';
         setSavedIntent('auto');
         setRouteHash('university');
-        $('portalMount').innerHTML = `<section class="card portal-gateway-card"><div class="section-title"><h2>طلب مدير الجامعة</h2><span class="pill">${uniManagerReq.status === 'approved' ? 'معتمد' : uniManagerReq.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</span></div><p>${uniManagerReq.status === 'approved' ? 'تمت الموافقة على طلبك. إذا لم تُفعّل صلاحية الدخول بعد، تواصل مع مدير المنصة لإكمال ربط الحساب بالجامعة.' : uniManagerReq.status === 'rejected' ? 'لم تتم الموافقة على الطلب. يمكنك التواصل مع إدارة المنصة لمعرفة التفاصيل.' : 'استلمت المنصة طلبك وهو قيد مراجعة مدير المنصة المركزي. لن تُمنح صلاحيات الإدارة قبل الاعتماد.'}</p><p><b>الجامعة:</b> ${esc(uniManagerReq.university_name || '')}</p><p><b>البريد:</b> ${esc(uniManagerReq.email || '')}</p><button class="btn secondary" data-action="applicant-signout">تسجيل الخروج</button></section>`;
+        $('portalMount').innerHTML = `<section class="card portal-gateway-card"><div class="section-title"><h2>طلب مدير الجامعة</h2><span class="pill">${uniManagerReq.status === 'approved' ? 'معتمد' : uniManagerReq.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}</span></div><p>${uniManagerReq.status === 'approved' ? 'تمت الموافقة على طلبك. إذا لم تُفعّل صلاحية الدخول بعد، تواصل مع مدير المنصة لإكمال ربط الحساب بالجامعة.' : uniManagerReq.status === 'rejected' ? 'لم تتم الموافقة على الطلب. يمكنك التواصل مع إدارة المنصة لمعرفة التفاصيل.' : 'استلمت المنصة طلبك وهو قيد مراجعة مدير المنصة المركزي. لن تُمنح صلاحيات الإدارة قبل الاعتماد.'}</p><p><b>الجامعة:</b> ${esc(uniManagerReq.university_name || '')}</p><p><b>البريد:</b> ${esc(uniManagerReq.email || '')}</p></section>`;
         return;
       }
       if (requestedRoute === 'university' || effectiveIntent === 'university_admin') {
@@ -9944,7 +9944,6 @@ document.addEventListener('click', async e => {
       $('universityAuthLoginPane')?.classList.toggle('hidden', requestMode);
       document.querySelectorAll('#loginModeUniversity [data-action="university-auth-tab"]').forEach(x => x.classList.toggle('active', x === b));
     }
-    else if (a === 'applicant-signout') await signOut(auth);
     else if (a === 'check-verification') await checkEmailVerification();
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
@@ -10096,7 +10095,6 @@ document.addEventListener('click', async e => {
         ...auditLogs.map(l => [formatDateTime(l.created_at), ACTION_LABELS[l.action] || l.action, l.target_collection, l.target_label || '', l.details || '', l.actor_name, l.actor_email, l.actor_role])
       ]);
     }
-    else if (a === 'logout') await logout();
   } catch (err) {
     console.error(err);
     notify('حدث خطأ: ' + friendlyError(err), 'error');
