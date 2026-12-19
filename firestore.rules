@@ -171,10 +171,12 @@ service cloud.firestore {
         data.university_id == myProfile().university_id &&
         (
           (('college_id' in data) && data.college_id == myProfile().college_id) ||
-          (('college_name' in data) && data.college_name == get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.name) ||
-          (('specialization_id' in data) && data.specialization_id is string &&
-            exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
-            get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == myProfile().college_id)
+          (!('college_id' in data) && (
+            (('college_name' in data) && data.college_name == get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.name) ||
+            (('specialization_id' in data) && data.specialization_id is string &&
+              exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
+              get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == myProfile().college_id)
+          ))
         );
     }
 
