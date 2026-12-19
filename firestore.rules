@@ -1313,12 +1313,13 @@ match /test/connection {
           'is_archived', 'archived_at', 'archived_by', 'updated_at', 'note', 'status'
         ]) &&
         (
-          (isUniversityAdmin() && existing().university_id == myProfile().university_id &&
-            incoming().university_id == existing().university_id) ||
           (isCollegeAdmin() &&
-            collegeDataMatchesMyTenant(existing()) &&
-            collegeDataMatchesMyTenant(incoming()) &&
-            incoming().college_id == existing().college_id)
+            existing().university_id == myProfile().university_id &&
+            existing().college_id == myProfile().college_id &&
+            incoming().university_id == existing().university_id &&
+            incoming().college_id == existing().college_id) ||
+          (isUniversityAdmin() && existing().university_id == myProfile().university_id &&
+            incoming().university_id == existing().university_id)
         );
       allow delete: if false;
     }
