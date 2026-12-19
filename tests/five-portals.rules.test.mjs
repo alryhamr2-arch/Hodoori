@@ -65,6 +65,14 @@ beforeEach(async () => {
       uid: 'college_manager_a', university_id: 'uni_bahri', college_id: 'college_a',
       is_active: true, approved_by: 'uni_manager'
     });
+    await setDoc(doc(db, 'college_manager_requests/college_manager_a'), {
+      user_id: 'college_manager_a', full_name: 'مدير كلية أ',
+      email: 'college-a@example.com', phone: '0912345678',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      requested_college_name: 'كلية أ', college_id: 'college_a',
+      college_name: 'كلية أ', status: 'approved', is_archived: false,
+      created_at: now, updated_at: now
+    });
     await setDoc(doc(db, 'head_requests/head_applicant_a'), {
       user_id: 'head_applicant_a', full_name: 'مرشح كلية أ', email: 'head-a@example.com',
       university_id: 'uni_bahri', university_name: 'جامعة بحري',
@@ -328,6 +336,9 @@ test('platform administrator cannot read student, result, lecture or attendance 
 
   await assertFails(getDoc(doc(db, 'students/student_a')));
   await assertFails(getDoc(doc(db, 'profiles/student_a')));
+  await assertFails(getDoc(doc(db, 'college_manager_requests/college_manager_a')));
+  await assertFails(getDoc(doc(db, 'college_manager_assignments/college_a')));
+  await assertFails(getDocs(collection(db, 'college_manager_assignments')));
   await assertSucceeds(getDoc(doc(db, 'profiles/college_manager_a')));
   await assertSucceeds(updateDoc(doc(db, 'profiles/college_manager_a'), {
     roles: ['college_admin'], updated_at: serverTimestamp()
