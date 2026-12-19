@@ -967,12 +967,19 @@ service cloud.firestore {
            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
-           incoming().keys().hasAll(['university_name', 'department']) &&
+           incoming().keys().hasAll(['university_name']) &&
            !('university_id' in incoming()) &&
            !('college_id' in incoming()) &&
            !('specialization_id' in incoming()) &&
            incoming().university_name == 'جامعة بحري' &&
-           incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120 &&
+           (
+             (('department' in incoming()) && incoming().department is string &&
+               incoming().department.size() >= 1 && incoming().department.size() <= 120) ||
+             (('college_name' in incoming()) && incoming().college_name is string &&
+               incoming().college_name.size() >= 2 && incoming().college_name.size() <= 140 &&
+               ('batch' in incoming()) && incoming().batch is string &&
+               incoming().batch.size() >= 1 && incoming().batch.size() <= 40)
+           ) &&
            !('gender' in incoming()) &&
            !('gender_verified' in incoming()) &&
            !('gender_verified_by' in incoming()) &&
