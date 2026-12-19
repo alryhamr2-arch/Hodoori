@@ -2980,7 +2980,7 @@ async function lockStudentPortal() {
 }
 async function unlockStudentPortal() {
   const user = auth?.currentUser;
-  if (!user?.uid || !isStudentPortalLocked(user.uid)) return;
+  if (!user?.uid || (!isStudentPortalLocked(user.uid) && currentPortal !== 'student_locked')) return;
   try {
     await verifyStudentPasskey(user.uid);
     studentPasskeyUnlockedUid = user.uid;
