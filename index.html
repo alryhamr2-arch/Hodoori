@@ -1237,7 +1237,8 @@ body{background:#f4f7f6;color:#19343a}
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
             <button class="btn secondary small" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل الشاشة</button>
-            <button class="btn light small hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل وخروج</button>
+            <button class="btn light small hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بالبصمة</button>
+            <button class="btn secondary small" id="studentFullLogoutBtn" type="button" data-action="student-full-signout">خروج كامل</button>
             </div>
         </div>
         <div id="studentPortalDetails"></div>
@@ -2698,7 +2699,10 @@ async function lockStudentPortal() {
     notify('فعّل البصمة أو قفل الشاشة أولاً، ثم استخدم قفل البوابة.', 'warn');
     return;
   }
-  studentStorageWrite(studentLockKey(user.uid), '1');
+  if (!studentStorageWrite(studentLockKey(user.uid), '1')) {
+    notify('تعذر حفظ حالة القفل على هذا الجهاز. استخدم الخروج الكامل بدلاً من ذلك.', 'error');
+    return;
+  }
   showStudentLockScreen(user.uid);
 }
 async function unlockStudentPortal() {
