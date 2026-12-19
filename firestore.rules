@@ -172,12 +172,11 @@ service cloud.firestore {
       let ownCollegePath = /databases/$(database)/documents/colleges/$(p.college_id);
       let hasCollegeName = 'college_name' in data;
       let hasSpecialization = 'specialization_id' in data;
-      let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
       let specializationMatches = hasSpecialization &&
         data.specialization_id is string &&
-        exists(specializationPath) &&
-        get(specializationPath).data.university_id == p.university_id &&
-        get(specializationPath).data.college_id == p.college_id;
+        exists(/databases/$(database)/documents/specializations/$(data.specialization_id)) &&
+        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.university_id == p.university_id &&
+        get(/databases/$(database)/documents/specializations/$(data.specialization_id)).data.college_id == p.college_id;
       let nameMatches = hasCollegeName &&
         data.college_name == get(ownCollegePath).data.name;
       return data.university_id == p.university_id &&
