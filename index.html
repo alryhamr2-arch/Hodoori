@@ -1557,25 +1557,10 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       <div class="grid-3">
         <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات</span></div>
         <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>الطلاب المسجلون والمعتمدون في حضوري</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>عدد الطلاب المسجلين والمعتمدين في سجلات حضوري</span></div>
         <div class="card stat-card"><strong id="uniAdminStatHeads">—</strong><span>رؤساء التخصصات</span></div>
       </div>
 
-      <div class="card">
-        <div class="section-title"><h2>طلاب جامعتك</h2><span class="pill">إدارة ضمن جامعتك</span></div>
-        <div class="filter-bar">
-          <input id="uniAdminStudentSearch" type="search" placeholder="ابحث باسم الطالب أو رقمه أو تخصصه…">
-          <select id="uniAdminStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select>
-        </div>
-        <div id="uniAdminStudentsList" class="list"><div class="empty">جارٍ تحميل الطلاب…</div></div>
-        <div id="uniAdminStudentEditPanel" class="edit-panel hidden" style="margin-top:14px">
-          <div class="section-title"><h3>تعديل بيانات طالب</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniAdminStudentEditPanel">إلغاء</button></div>
-          <form id="uniAdminStudentEditForm"><input type="hidden" id="uniAdminEditStudentId">
-            <div class="grid"><div class="field"><label>اسم الطالب</label><input id="uniAdminEditStudentName" maxlength="120" required></div><div class="field"><label>الرقم الجامعي</label><input id="uniAdminEditStudentNumber" readonly></div></div>
-            <button class="btn" type="submit">حفظ بيانات الطالب</button>
-          </form>
-        </div>
-      </div>
       <section class="card" id="uniAdminResultsManager">
 <div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
 <p class="hint">ارفع كشف النتائج بصيغة PDF نصية قابلة لتحديد النص، ويجب أن يحتوي جدولاً واضحاً بأعمدة الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة. تتم المطابقة بالرقم الجامعي ثم التحقق من الاسم والكلية والتخصص والدفعة؛ وأي سجل غير مؤكد يُحال للمراجعة ولا تُنشر نتيجته.</p>
@@ -6093,7 +6078,7 @@ async function loadExams(student = studentRecord) {
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
     } else if (student?.university_name && student?.college_name) {
       const collegeDocs = student.college_id
-        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),orderBy('exam_date','asc'),limit(50)))
+        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)))
         : await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_name','==',student.university_name),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)));
       examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.is_start_countdown||String(x.batch||'')===resultStudentBatch(student));
       renderExamLists(); startExamCountdownTicker(); return;
