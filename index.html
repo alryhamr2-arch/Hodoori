@@ -1565,14 +1565,14 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
 <div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
 <p class="hint">ارفع كشف النتائج بصيغة PDF نصية قابلة لتحديد النص، ويجب أن يحتوي جدولاً واضحاً بأعمدة الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة. تتم المطابقة بالرقم الجامعي ثم التحقق من الاسم والكلية والتخصص والدفعة؛ وأي سجل غير مؤكد يُحال للمراجعة ولا تُنشر نتيجته.</p>
 <div class="form-grid">
-<div class="field"><label for="uniResultCollege">الكلية</label><select id="uniResultCollege"><option value="">اختر الكلية</option></select></div>
-<div class="field"><label for="uniResultBatch">الدفعة</label><select id="uniResultBatch" required><option value="">اختر الدفعة</option></select></div>
+<div class="field"><label for="uniResultCollege">اسم الكلية</label><input id="uniResultCollege" list="uniResultCollegeSuggestions" maxlength="140" required placeholder="اكتب اسم الكلية كما هو مسجل"><datalist id="uniResultCollegeSuggestions"></datalist></div>
+<div class="field"><label for="uniResultBatch">الدفعة</label><input id="uniResultBatch" inputmode="numeric" maxlength="20" required placeholder="اكتب سنة الدفعة، مثال 2023"></div>
 <div class="field"><label for="uniResultYear">العام الأكاديمي</label><input id="uniResultYear" value="2025-2026"></div>
 <div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
 <div class="field full"><label for="uniResultCsv">ملف النتائج PDF</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
 </div>
 <div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومعاينة المطابقة</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
-<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
+<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اكتب اسم الكلية والدفعة والعام ونوع النتيجة ثم ارفع ملف PDF.</div><div id="uniAdminResultsPreview" class="list"></div></section>
 <section class="card" id="uniAdminResultReview">
  <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
  <p class="hint">تظهر هنا النتائج التي لم تتأكد مطابقتها للرقم والاسم والكلية والتخصص والدفعة. لا تظهر هذه النتائج للطلاب قبل اعتماد الربط من مدير الجامعة.</p>
@@ -1915,15 +1915,15 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       <div class="card">
         <div class="section-title"><h2>إدارة نتائج الكلية</h2><span class="pill">PDF</span></div>
         <p class="hint">ارفع كشف النتائج الخاص بكليتك بصيغة PDF نصية قابلة لتحديد النص. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
-        <input id="uniResultCollege" type="hidden">
+        <input id="collegeResultCollege" type="hidden">
         <div class="grid">
-          <div class="field"><label>الدفعة</label><select id="uniResultBatch"><option value="all">كل الدفعات</option><option value="2023">2023</option><option value="2024">2024</option><option value="2025">2025</option></select></div>
-          <div class="field"><label>العام الأكاديمي</label><input id="uniResultYear" maxlength="20" placeholder="2026" required></div>
-          <div class="field"><label>نوع النتيجة</label><select id="uniResultType"><option value="final">نهائية</option><option value="supplementary">ملاحق</option><option value="repeat">إعادة</option></select></div>
+          <div class="field"><label>الدفعة</label><input id="collegeResultBatch" inputmode="numeric" maxlength="20" placeholder="اكتب سنة الدفعة أو اتركها فارغة لكل الدفعات"></div>
+          <div class="field"><label>العام الأكاديمي</label><input id="collegeResultYear" maxlength="20" placeholder="2026" required></div>
+          <div class="field"><label>نوع النتيجة</label><select id="collegeResultType"><option value="final">نهائية</option><option value="supplementary">ملاحق</option><option value="repeat">إعادة</option></select></div>
         </div>
-        <div class="field"><label>ملف النتائج (PDF)</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
+        <div class="field"><label>ملف النتائج (PDF)</label><input id="collegeResultCsv" type="file" accept=".pdf,application/pdf" required></div>
         <div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومطابقة النتائج</button><button class="btn danger small" type="button" data-action="uni-admin-clear-result-type">إزالة هذا النوع من النتائج</button></div>
-        <div id="uniAdminResultsStatus" class="notice hidden"></div><div id="uniAdminResultsPreview"></div>
+        <div id="collegeAdminResultsStatus" class="notice hidden"></div><div id="collegeAdminResultsPreview"></div>
       </div>
       <div class="card"><h2>النتائج المنشورة</h2><div id="collegeAdminResults" class="list">جارٍ التحميل…</div></div>
       <div class="card"><h2>محاضرات الكلية</h2><div id="collegeAdminLectures" class="list">جارٍ التحميل…</div></div>
@@ -3521,10 +3521,10 @@ function applyCollegeAdminPortal() {
   if (!roleIsCollegeAdmin() || currentPortal !== 'college') return;
   $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
   $('collegeAdminCollegeBadge').textContent = profile.college_name || 'الكلية المسندة';
-  if ($('uniResultCollege')) $('uniResultCollege').value = profile.college_id;
+  if ($('collegeResultCollege')) $('collegeResultCollege').value = profile.college_id;
   if ($('examUniversity')) $('examUniversity').value = profile.university_id;
   if ($('examCollege')) $('examCollege').value = profile.college_id;
-  if ($('uniAdminResultsStatus')) $('uniAdminResultsStatus').classList.remove('hidden');
+  if ($('collegeAdminResultsStatus')) $('collegeAdminResultsStatus').classList.remove('hidden');
   $('collegeAdminWelcome').textContent = 'هذه المساحة مخصصة لكلية ' + (profile.college_name || '') + ' فقط.';
   $('welcomeLine').textContent = 'أهلاً ' + (profile.full_name || '') + ' في بوابة مدير الكلية';
   loadCollegeAdminPortalData();
@@ -3936,13 +3936,11 @@ function downloadUniversityResultsTemplate(){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hodoori-results-template.csv';a.click();URL.revokeObjectURL(url);
 }
 function renderUniversityAdminResultControls(){
- const el=$('uniResultCollege'),batchEl=$('uniResultBatch');if(!el)return;
- const old=el.value,oldBatch=batchEl?.value,rows=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c));
- el.innerHTML='<option value="">اختر الكلية</option>'+rows.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
- if(rows.some(c=>c.id===old))el.value=old;
- if(batchEl){const college=rows.find(c=>c.id===el.value),batches=[...new Set(universityAdminCache.students.filter(s=>s.college_id===el.value||(!s.college_id&&college&&academicNamesEquivalent(s.college_name||'',college.name,'college'))).map(resultStudentBatch).filter(Boolean))].sort();
- batchEl.innerHTML='<option value="">اختر الدفعة</option>'+batches.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(batches.includes(oldBatch))batchEl.value=oldBatch;}
+ const el=$('uniResultCollege');if(!el||el.type==='hidden')return;
+ const names=[...new Set([...(universityAdminCache.colleges||[]).filter(x=>isActiveRecord(x)&&!isArchived(x)).map(x=>x.name),...(universityAdminCache.students||[]).filter(x=>isActiveRecord(x)&&!isArchived(x)).map(x=>x.college_name)].map(x=>String(x||'').trim()).filter(Boolean))].sort();
+ const hints=$('uniResultCollegeSuggestions');if(hints)hints.innerHTML=names.map(name=>'<option value="'+esc(name)+'"></option>').join('');
 }
+
 function parseResultsCsv(source){
  const lines=String(source||'') .replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());
  if(lines.length<2)throw new Error('ملف CSV فارغ.');
@@ -3983,10 +3981,12 @@ function resultNameMatches(a,b){return normalizeAcademicName(a)===normalizeAcade
 async function importUniversityResults(){
  const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
  if(!requireDb()||(!roleIsUniversityAdmin()&&!isCollegeManager)||(!isCollegeManager&&currentPortal!=='university'))return;
- const status=$('uniAdminResultsStatus'),preview=$('uniAdminResultsPreview');
- const college=isCollegeManager
-   ? {id:profile.college_id,name:profile.college_name}
-   : universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value);
+ const status=$(isCollegeManager?'collegeAdminResultsStatus':'uniAdminResultsStatus'),preview=$(isCollegeManager?'collegeAdminResultsPreview':'uniAdminResultsPreview');
+ const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
+ const equivalentCollege=universityAdminCache.colleges.filter(x=>isActiveRecord(x)&&!isArchived(x)&&academicNamesEquivalent(x.name,typedCollege,'college'));
+ const studentsForCollege=universityAdminCache.students.filter(x=>isActiveRecord(x)&&!isArchived(x)&&academicNamesEquivalent(x.college_name||'',typedCollege,'college'));
+ const linkedCollegeIds=[...new Set(studentsForCollege.map(x=>x.college_id).filter(Boolean))];
+ const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
  const studentsForResults = isCollegeManager
    ? await (async () => {
       const [byId, byName] = await Promise.all([
@@ -3996,8 +3996,9 @@ async function importUniversityResults(){
       return [...new Map([...byId,...byName].map(d=>[d.id,{id:d.id,...d.data()}])).values()];
      })()
    : universityAdminCache.students;
- const batch=$('uniResultBatch')?.value,year=String($('uniResultYear')?.value||'').trim(),type=$('uniResultType')?.value,file=$('uniResultCsv')?.files?.[0];
- if(!college||!batch||batch==='all'||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اختر الكلية والدفعة والعام ونوع النتيجة وحدد ملف PDF.','error');
+ const batch=String($(isCollegeManager?'collegeResultBatch':'uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),year=String($(isCollegeManager?'collegeResultYear':'uniResultYear')?.value||'').trim(),type=$(isCollegeManager?'collegeResultType':'uniResultType')?.value,file=$(isCollegeManager?'collegeResultCsv':'uniResultCsv')?.files?.[0];
+ if(!typedCollege||!college||(!batch&&!isCollegeManager)||(batch&&!/^20\\d{2}$/.test(batch))||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اكتب اسم الكلية والدفعة والعام ونوع النتيجة وحدد ملف PDF.','error');
+ if(!isCollegeManager&&(equivalentCollege.length>1||linkedCollegeIds.length>1))return notify('اسم الكلية يرتبط بأكثر من سجل؛ راجع توحيد اسم الكلية قبل رفع النتيجة.','error');
  try{
   status.textContent='جارٍ تحليل الملف ومطابقة الرقم والاسم والكلية والتخصص والدفعة…';
   const rows=await readUniversityResultsFile(file),identities=new Map(),numberIdentities=new Map(),matched=new Map(),reviewCases=[];
@@ -4012,7 +4013,7 @@ async function importUniversityResults(){
   for(const [identity,g] of identities){
    const duplicateSource=(numberIdentities.get(resultNumberKey(g.number))?.size||0)>1;
    const numberMatches=studentsForResults.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===resultNumberKey(g.number));
-   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&(batch==='all'||resultStudentBatch(s)===batch));
+   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&(!batch||batch==='all'||resultStudentBatch(s)===batch));
    const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name,g.name));
    if(!duplicateSource&&exact.length===1&&exact[0].user_id){
     const student=exact[0],uid=student.user_id;
@@ -4032,7 +4033,7 @@ async function importUniversityResults(){
   // When every source identity is verified, replace this result type for the selected college/batch.
   // If any row is ambiguous, preserve existing results and update only verified students.
   if(reviewCases.length===0){
-   const oldQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch));
+   const oldQuery=!batch?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch));
    const old=await getDocs(oldQuery),incomingIds=new Set([...matched.keys()]);
    old.docs.filter(d=>!!d.data()[field]&&!incomingIds.has(d.id)).forEach(d=>ops.push({kind:'clear',ref:d.ref}));
   }
@@ -4100,23 +4101,23 @@ async function keepUniversityResultReview(caseId){
  notify('ستظل الحالة معلّقة ولن تظهر نتيجتها للطالب.', 'good');
 }
 async function clearUniversityResultType(){
- const isCollegeManager = roleIsCollegeAdmin() && currentPortal === 'college';
+ const isCollegeManager=roleIsCollegeAdmin()&&currentPortal==='college';
  if(!requireDb()||(!roleIsUniversityAdmin()&&!isCollegeManager)||(!isCollegeManager&&currentPortal!=='university'))return;
- const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:universityAdminCache.colleges.find(c=>c.id===$('uniResultCollege')?.value),batch=$('uniResultBatch')?.value,type=$('uniResultType')?.value;
- if(!college||!['final','supplementary','repeat'].includes(type))return notify('اختر الكلية ونوع النتيجة أولاً.','error');
+ const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
+ const equivalent=universityAdminCache.colleges.filter(x=>isActiveRecord(x)&&!isArchived(x)&&academicNamesEquivalent(x.name,typedCollege,'college'));
+ const linkedIds=[...new Set(universityAdminCache.students.filter(x=>academicNamesEquivalent(x.college_name||'',typedCollege,'college')).map(x=>x.college_id).filter(Boolean))];
+ const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalent.length===1?equivalent[0]:linkedIds.length===1?{id:linkedIds[0],name:typedCollege}:null;
+ const batch=String($(isCollegeManager?'collegeResultBatch':'uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),type=$(isCollegeManager?'collegeResultType':'uniResultType')?.value;
+ if(!college||!typedCollege||!['final','supplementary','repeat'].includes(type)||(!isCollegeManager&&!batch)||(batch&&!/^20\\d{2}$/.test(batch)))return notify('اكتب اسم الكلية والدفعة وحدد نوع النتيجة أولاً.','error');
  const field=type+'_result',labels={final:'النتيجة النهائية',supplementary:'نتيجة الملاحق',repeat:'نتيجة الإعادة'};
- if(!confirm('هل تريد إزالة «'+labels[type]+'» لكلية '+college.name+' ودفعة '+batch+'؟ لن تتأثر أنواع النتائج الأخرى.'))return;
+ if(!confirm('هل تريد إزالة «'+labels[type]+'» لكلية '+college.name+(batch?' ودفعة '+batch:' ولكل الدفعات')+'؟ لن تتأثر أنواع النتائج الأخرى.'))return;
  try{
-  const clearQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch));
+  const clearQuery=batch?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id));
   const snap=await getDocs(clearQuery),docs=snap.docs.filter(d=>!!d.data()[field]);
-  for(let n=0;n<docs.length;n+=450){
-   const w=writeBatch(db);
-   docs.slice(n,n+450).forEach(d=>w.update(d.ref,{[field]:null,updated_at:serverTimestamp()}));
-   await w.commit();
-  }
-  $('uniAdminResultsStatus').textContent='تمت إزالة «'+labels[type]+'» من '+docs.length+' حساباً. لم تتغير أنواع النتائج الأخرى.';
-  $('uniAdminResultsStatus').className='notice good';
-  if(isCollegeManager) await loadCollegeAdminPortalData();
+  for(let n=0;n<docs.length;n+=450){const w=writeBatch(db);docs.slice(n,n+450).forEach(d=>w.update(d.ref,{[field]:null,updated_at:serverTimestamp()}));await w.commit();}
+  const status=$(isCollegeManager?'collegeAdminResultsStatus':'uniAdminResultsStatus');
+  if(status){status.textContent='تمت إزالة «'+labels[type]+'» من '+docs.length+' حساباً. لم تتغير أنواع النتائج الأخرى.';status.className='notice good';}
+  if(isCollegeManager)await loadCollegeAdminPortalData();
  }catch(e){notify('تعذر إزالة النتيجة: '+friendlyError(e),'error');}
 }
 
