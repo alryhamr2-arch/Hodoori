@@ -7844,16 +7844,11 @@ async function resolveCanonicalBahriUniversity() {
   const allUniversityRecords = universityDocs.map(d => ({ id: d.id, ...d.data() }));
   const namedBahriRecords = allUniversityRecords.filter(isBahriUniversityRecord);
 
-  // This live version is dedicated to Bahri. If the collection contains exactly
-  // one university document, treat that sole document as Bahri even when its
-  // display name is stored in an older/unexpected format.
-  // If multiple documents exist, keep the explicit Bahri-name match to avoid
-  // linking a manager to another university.
-  const bahriRecords = namedBahriRecords.length
-    ? namedBahriRecords
-    : allUniversityRecords.length === 1
-      ? allUniversityRecords
-      : [];
+  // Never infer that a sole university record is Bahri from cardinality alone.
+  // Only records whose stored name explicitly identifies Bahri may be candidates.
+  // This prevents granting a Bahri manager role against an unrelated or malformed
+  // legacy university document.
+  const bahriRecords = namedBahriRecords;
   universities = bahriRecords;
 
   // Firestore security rules require these exact boolean values.
