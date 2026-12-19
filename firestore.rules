@@ -670,7 +670,21 @@ service cloud.firestore {
           'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
-        data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}
+        data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
+        data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 120)) &&
+        (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
+        (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128 && exists(/databases/$(database)/documents/colleges/$(data.college_id)) && get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id)) &&
+        (!('is_active' in data) || data.is_active is bool) &&
+        (!('is_archived' in data) || data.is_archived is bool) &&
+        isValidId(data.created_by) &&
+        data.created_at is timestamp &&
+        (!('updated_at' in data) || data.updated_at is timestamp) &&
+        (!('archived_at' in data) || data.archived_at == null || data.archived_at is timestamp) &&
+        (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
+    }
 
     function isValidAttendance(data) {
       return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
@@ -789,8 +803,8 @@ service cloud.firestore {
         data.created_at is timestamp;
     }
 
-// College managers only edit mutable lecture fields; the existing tenant
-    // and specialization were validated when the lecture was created.
+    // College managers may change lecture details but cannot move a lecture
+    // across its assigned university, college, specialization, or creator.
     function isValidCollegeLectureUpdate(existingLecture, incomingLecture) {
       return incomingLecture.keys().hasAll([
           'title', 'lecture_date', 'major', 'specialization_id',
@@ -803,8 +817,24 @@ service cloud.firestore {
         ]) &&
         incomingLecture.title is string && incomingLecture.title.size() >= 1 && incomingLecture.title.size() <= 160 &&
         incomingLecture.lecture_date is string && incomingLecture.lecture_date.size() == 10 &&
-        incomingLecture.lecture_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
-    match /test/connection {
+        incomingLecture.lecture_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        incomingLecture.major == existingLecture.major &&
+        incomingLecture.specialization_id == existingLecture.specialization_id &&
+        incomingLecture.university_id == existingLecture.university_id &&
+        incomingLecture.university_name == existingLecture.university_name &&
+        incomingLecture.college_id == existingLecture.college_id &&
+        incomingLecture.created_by == existingLecture.created_by &&
+        incomingLecture.created_at == existingLecture.created_at &&
+        (!('department' in incomingLecture) || (incomingLecture.department is string && incomingLecture.department.size() <= 120)) &&
+        (!('is_active' in incomingLecture) || incomingLecture.is_active is bool) &&
+        (!('is_archived' in incomingLecture) || incomingLecture.is_archived is bool) &&
+        (!('updated_at' in incomingLecture) || incomingLecture.updated_at == request.time) &&
+        (!('archived_at' in incomingLecture) || incomingLecture.archived_at == null || incomingLecture.archived_at is timestamp) &&
+        (!('archived_by' in incomingLecture) || incomingLecture.archived_by == null ||
+          (incomingLecture.archived_by is string && incomingLecture.archived_by.size() <= 128));
+    }
+
+match /test/connection {
       allow get: if isSignedIn();
     }
 
