@@ -1348,8 +1348,10 @@ match /test/connection {
 
     // Counterpart head attendance is written only by trusted Cloud Functions.
     match /head_attendance/{attendanceId} {
-      allow get, list: if isAdmin() ||
-        (isHead() && headTenantMatches(resource.data));
+      allow get, list: if
+        (isHead() && headTenantMatches(resource.data)) ||
+        (isUniversityAdmin() && resource.data.university_id == myProfile().university_id) ||
+        (isCollegeAdmin() && collegeTenantMatches(resource.data));
       allow create, update, delete: if false;
     }
 
