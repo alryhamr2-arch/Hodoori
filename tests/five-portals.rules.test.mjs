@@ -25,6 +25,7 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
+    const now = new Date();
     await setDoc(doc(db, 'universities/uni_bahri'), {
       name: 'جامعة بحري', is_active: true, is_archived: false
     });
@@ -77,7 +78,6 @@ beforeEach(async () => {
       university_id: 'uni_bahri', status: 'pending'
     });
 
-    const now = new Date();
     await setDoc(doc(db, 'lectures/lecture_conflicting_college'), {
       title: 'محاضرة ببيانات كلية متعارضة', lecture_date: '2026-12-01',
       major: 'محاسبة', specialization_id: 'spec_a',
