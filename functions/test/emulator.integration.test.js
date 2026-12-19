@@ -95,59 +95,36 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
   assert.equal(crossUniversity.body.error?.status, "PERMISSION_DENIED", `another university manager must not review this request: ${JSON.stringify(crossUniversity.body)}`);
 
-  const prematureFinal = await callable(admin, "finalizeHeadAppointment", {
+  const centralAttemptBefore = await callable(admin, "finalizeHeadAppointment", {
     requestId: "male_head_request"
   });
-  assert.equal(prematureFinal.body.error?.status, "FAILED_PRECONDITION", `central approval must wait for the university stage: ${JSON.stringify(prematureFinal.body)}`);
+  assert.equal(centralAttemptBefore.body.error?.status, "PERMISSION_DENIED",
+    `central system admin must not approve head appointments: ${JSON.stringify(centralAttemptBefore.body)}`);
 
   const reviewed = await callable(manager, "reviewHeadAppointmentByUniversity", {
     requestId: "male_head_request", status: "university_approved"
   });
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body));
+  assert.equal(reviewed.body.result?.status, "approved",
+    `manager approval must be final: ${JSON.stringify(reviewed.body)}`);
 
-  const unverifiedFinalize = await callable(admin, "finalizeHeadAppointment", {
-    requestId: "male_head_request"
-  });
-  assert.equal(unverifiedFinalize.body.error?.status, "FAILED_PRECONDITION",
-    `central approval must reject an unverified student gender: ${JSON.stringify(unverifiedFinalize.body)}`);
-
-  const unauthorizedGender = await callable(manager, "verifyStudentGender", {
-    studentId: maleHead.uid, gender: "male"
-  });
-  assert.equal(unauthorizedGender.body.error?.status, "PERMISSION_DENIED",
-    `university managers must not perform central gender verification: ${JSON.stringify(unauthorizedGender.body)}`);
-
-  const wrongGender = await callable(admin, "verifyStudentGender", {
-    studentId: maleHead.uid, gender: "female"
-  });
-  assert.equal(wrongGender.status, 200, JSON.stringify(wrongGender.body));
-  const mismatchFinalize = await callable(admin, "finalizeHeadAppointment", {
-    requestId: "male_head_request"
-  });
-  assert.equal(mismatchFinalize.body.error?.status, "FAILED_PRECONDITION",
-    `head request gender must match the verified student gender: ${JSON.stringify(mismatchFinalize.body)}`);
-
-  const correctedGender = await callable(admin, "verifyStudentGender", {
-    studentId: maleHead.uid, gender: "male"
-  });
-  assert.equal(correctedGender.body.error?.status, "FAILED_PRECONDITION",
-    `a verified gender must not be silently overwritten: ${JSON.stringify(correctedGender.body)}`);
-  // Reset only the emulator fixture to represent an administrator's corrected source-record review.
-  await db.doc(`students/${maleHead.uid}`).update({ gender_verified: false, gender: "male" });
-  await db.doc("academic_submissions/" + maleHead.uid).update({ gender_verified: false, gender: "male" });
-  const verifiedGender = await callable(admin, "verifyStudentGender", {
-    studentId: maleHead.uid, gender: "male"
-  });
-  assert.equal(verifiedGender.status, 200, JSON.stringify(verifiedGender.body));
-
-  const finalized = await callable(admin, "finalizeHeadAppointment", {
-    requestId: "male_head_request"
-  });
-  assert.equal(finalized.status, 200, JSON.stringify(finalized.body));
   const promoted = (await db.doc(`profiles/${maleHead.uid}`).get()).data();
   assert.equal(promoted.role, "head");
   assert.deepEqual(promoted.roles, ["head", "student"]);
   assert.equal((await db.doc("head_requests/male_head_request").get()).data().status, "approved");
+  const approvedStudent = (await db.doc(`students/${maleHead.uid}`).get()).data();
+  assert.equal(approvedStudent.gender, "male");
+  assert.equal(approvedStudent.gender_verified, true);
+  assert.equal(approvedStudent.gender_verified_by, manager.uid);
+  const approvedSlot = (await db.doc("head_assignments/uni_a__spec_a__male").get()).data();
+  assert.equal(approvedSlot.uid, maleHead.uid);
+  assert.equal(approvedSlot.is_active, true);
+
+  const centralAttemptAfter = await callable(admin, "finalizeHeadAppointment", {
+    requestId: "male_head_request"
+  });
+  assert.equal(centralAttemptAfter.body.error?.status, "PERMISSION_DENIED",
+    `central system admin must remain outside the appointment workflow: ${JSON.stringify(centralAttemptAfter.body)}`);
 
   await db.doc(`head_assignments/uni_a__spec_a__male`).set({
     uid: maleHead.uid, gender: "male", university_id: "uni_a",
