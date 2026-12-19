@@ -1923,4 +1923,4 @@ match /test/connection {
       allow update, delete: if false;
     }
   }
-// End of repaired five-portal Firestore rules.
+}
