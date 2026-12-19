@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
   --green:#147348;--deep:#0d5736;--mint:#e9f5ed;--pale:#f4faf6;
@@ -1408,13 +1409,13 @@ body{background:#f4f7f6;color:#19343a}
       </div>
       <section class="card" id="uniAdminResultsManager">
 <div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
-<p class="hint">ارفع ملف CSV بالأعمدة: student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status. تتم المطابقة بالرقم الجامعي ثم التحقق من الكلية والتخصص والدفعة.</p>
+<p class="hint">ارفع ملف Excel أو CSV بالأعمدة: student_number,student_name,specialization,course_en,course_ar,grade,credit_hours,gpa,academic_status. تتم المطابقة بالرقم الجامعي ثم التحقق من الكلية والتخصص والدفعة.</p>
 <div class="form-grid">
 <div class="field"><label for="uniResultCollege">الكلية</label><select id="uniResultCollege"><option value="">اختر الكلية</option></select></div>
 <div class="field"><label for="uniResultBatch">الدفعة</label><select id="uniResultBatch"><option value="2023">2023</option><option value="2024">2024</option></select></div>
 <div class="field"><label for="uniResultYear">العام الأكاديمي</label><input id="uniResultYear" value="2025-2026"></div>
 <div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
-<div class="field full"><label for="uniResultCsv">ملف النتائج CSV</label><input id="uniResultCsv" type="file" accept=".csv,text/csv"></div>
+<div class="field full"><label for="uniResultCsv">ملف النتائج Excel أو CSV</label><input id="uniResultCsv" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div>
 </div>
 <div class="actions"><button class="btn light" type="button" data-action="uni-admin-download-results-template">تنزيل قالب CSV</button><button class="btn" type="button" data-action="uni-admin-import-results">معاينة واستيراد النتائج</button><button class="btn danger" type="button" data-action="uni-admin-clear-supplementary">إزالة نتائج الملاحق لهذه الكلية والدفعة</button></div>
 <div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة ونوع النتيجة ثم ارفع الملف.</div><div id="uniAdminResultsPreview" class="list"></div></section>
@@ -3264,6 +3265,20 @@ function parseResultsCsv(source){
  for(const h of ['student_number','student_name','specialization','course_en','grade'])if(!heads.includes(h))throw new Error('العمود المطلوب غير موجود: '+h);
  return lines.slice(1).map(line=>{let c=parse(line),r={};heads.forEach((h,i)=>r[h]=c[i]||'');return r;}).filter(r=>r.student_number&&r.course_en);
 }
+async function readUniversityResultsFile(file){
+ const name=String(file?.name||'').toLowerCase();
+ if(name.endsWith('.csv')) return parseResultsCsv(await file.text());
+ if(!/\.(xlsx|xls)$/.test(name)) throw new Error('صيغة الملف غير مدعومة. استخدم CSV أو Excel ‏(.xlsx/.xls).');
+ if(!window.XLSX) throw new Error('تعذر تحميل قارئ ملفات Excel. حدّث الصفحة وحاول مجدداً، أو استخدم CSV مؤقتاً.');
+ const workbook=window.XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+ const sheet=workbook.Sheets[workbook.SheetNames[0]];
+ if(!sheet) throw new Error('ملف Excel لا يحتوي على ورقة بيانات.');
+ const matrix=window.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+ if(matrix.length<2) throw new Error('ملف Excel فارغ.');
+ const heads=matrix[0].map(x=>String(x||'').trim().toLowerCase().replace(/^\ufeff/,''));
+ for(const h of ['student_number','student_name','specialization','course_en','grade']) if(!heads.includes(h)) throw new Error('العمود المطلوب غير موجود: '+h);
+ return matrix.slice(1).map(c=>{const row={};heads.forEach((h,i)=>row[h]=String(c[i]??'').trim());return row;}).filter(row=>row.student_number&&row.course_en);
+}
 function resultNumberKey(v){return String(v||'').replace(/[\s\-_/]/g,'').toLowerCase();}
 function resultReviewCaseId(parts){
  const raw=parts.map(x=>normalizeAcademicName(x)).join('|');
@@ -3271,7 +3286,7 @@ function resultReviewCaseId(parts){
  for(let i=0;i<raw.length;i++){const c=raw.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^(c+i),2246822519);}
  return 'rc_'+(h1>>>0).toString(36)+'_'+(h2>>>0).toString(36);
 }
-function resultStudentBatch(s){return String(s?.batch||s?.cohort||'').match(/20\\d{2}/)?.[0]||'';}
+function resultStudentBatch(s){return String(s?.batch||s?.cohort||'').match(/20\d{2}/)?.[0]||'';}
 function resultNameMatches(a,b){return normalizeAcademicName(a)===normalizeAcademicName(b)&&!!normalizeAcademicName(a);}
 async function importUniversityResults(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
@@ -3281,7 +3296,7 @@ async function importUniversityResults(){
  if(!college||!batch||!year||!['final','supplementary','repeat'].includes(type)||!file)return notify('اختر الكلية والدفعة والعام ونوع النتيجة وحدد ملف CSV.','error');
  try{
   status.textContent='جارٍ تحليل الملف ومطابقة الرقم والاسم والكلية والتخصص والدفعة…';
-  const rows=parseResultsCsv(await file.text()),identities=new Map(),numberIdentities=new Map(),matched=new Map(),reviewCases=[];
+  const rows=await readUniversityResultsFile(file),identities=new Map(),numberIdentities=new Map(),matched=new Map(),reviewCases=[];
   for(const row of rows){
    const number=resultNumberKey(row.student_number),name=normalizeAcademicName(row.student_name),spec=normalizeAcademicName(row.specialization);
    const identity=[number,name,spec].join('|');
