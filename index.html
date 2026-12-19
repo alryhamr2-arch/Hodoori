@@ -1401,10 +1401,13 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
-            <button class="btn secondary small" id="studentFullLogoutBtn" type="button" data-action="student-full-signout">خروج كامل</button>
             </div>
         </div>
         <div id="studentPortalDetails"></div>
+        <div class="actions" style="margin:12px 0">
+          <button class="btn" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل شاشة الهاتف</button>
+          <button class="btn secondary hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بوابة الطالب</button>
+        </div>
         <div class="notice good" id="studentLockNotice" style="margin-bottom:12px">
           بياناتك الأساسية ورمز QR الخاص بك مثبتة بشكل دائم ولا يمكن تعديلها من حساب الطالب. أي تصحيح لاحق يتم عبر إجراء إداري معتمد فقط.
         </div>
@@ -2933,8 +2936,7 @@ function showStudentLockScreen(uid) {
     '<h2>بوابة الطالب مقفلة</h2>' +
     '<p class="hint">بيانات الطالب محفوظة. افتح البوابة بتأكيد البصمة أو قفل الشاشة المسجل على هذا الجهاز.</p>' +
     '<div class="actions" style="justify-content:center;margin-top:18px">' +
-    '<button class="btn" type="button" data-action="student-passkey-unlock" id="studentPasskeyUnlockBtn">فتح بالبصمة أو قفل الشاشة</button>' +
-    '<button class="btn secondary" type="button" data-action="student-full-signout">خروج كامل</button></div>' +
+    '<button class="btn" type="button" data-action="student-passkey-unlock" id="studentPasskeyUnlockBtn">فتح بالبصمة أو قفل الشاشة</button></div>' +
     '<p class="hint" id="studentLockFallbackHint" style="margin-top:14px"></p></section>';
   currentPortal = 'student_locked';
   authorizedPortal = 'student';
@@ -2942,7 +2944,7 @@ function showStudentLockScreen(uid) {
   if (!getStudentPasskey(uid)) {
     $('studentPasskeyUnlockBtn')?.classList.add('hidden');
     const hint = $('studentLockFallbackHint');
-    if (hint) hint.textContent = 'لم تُفعّل وسيلة الفتح على هذا الجهاز. اختر «خروج كامل» ثم سجّل الدخول بالبريد وكلمة المرور؛ سيبقى ملف الطالب محفوظاً ولن تظهر استمارة تسجيل جديدة لهذا الحساب.';
+    if (hint) hint.textContent = 'لم تُفعّل وسيلة الفتح على هذا الجهاز. إذا فُقدت وسيلة التحقق على هذا الجهاز، تواصل مع دعم المنصة لاستعادة الوصول دون إنشاء حساب طالب جديد.';
   }
 }
 async function lockStudentPortal() {
@@ -5813,6 +5815,9 @@ function renderStudentPortal(st) {
   $('welcomeLine').textContent = 'أهلاً ' + (st.full_name || 'بك') + ' في بوابة الطالب';
   $('studentPortalName').textContent = st.full_name;
   $('studentReturnHeadBtn')?.classList.toggle('hidden', !dualHeadProfile);
+  const hasStudentPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
+  $('studentPasskeyEnrollBtn')?.classList.toggle('hidden', hasStudentPasskey);
+  $('studentLockBtn')?.classList.toggle('hidden', !hasStudentPasskey);
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -10765,6 +10770,7 @@ document.addEventListener('click', async e => {
     }
     else if (a === 'applicant-signout') await signOut(auth);
     else if (a === 'student-passkey-enroll') await registerStudentPasskey();
+    else if (a === 'student-lock') await lockStudentPortal();
     else if (a === 'student-lock') await lockStudentPortal();
     else if (a === 'student-passkey-unlock') await unlockStudentPortal();
     else if (a === 'student-full-signout') await studentFullSignOut();
