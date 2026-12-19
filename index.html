@@ -7338,6 +7338,75 @@ function resolveStudentSpecializationForUniversity(universityId, major, submitte
   return resolved[0];
 }
 
+async function ensureStudentAcademicCatalogForUniversity(university, submittedMajor, submittedCollegeName, specRows, collegeRows) {
+  const uid = auth?.currentUser?.uid;
+  const collegeInput = String(submittedCollegeName || '').trim().slice(0, 140);
+  const majorInput = String(submittedMajor || '').trim().slice(0, 120);
+  if (!uid || !collegeInput || !majorInput || !university?.id || !university?.name) {
+    throw new Error('بيانات الكلية أو التخصص غير مكتملة.');
+  }
+
+  let collegeMatches = collegeRows.filter(item => isActiveRecord(item) &&
+    item.university_id === university.id &&
+    academicNamesEquivalent(item.name, collegeInput, 'college'));
+  if (collegeMatches.length > 1) {
+    throw new Error('اسم الكلية يطابق أكثر من سجل. وحّد سجلات الكلية أولاً.');
+  }
+
+  let college = collegeMatches[0] || null;
+  if (!college) {
+    const canonicalCollege = String(prompt('الكلية غير موجودة في السجل. اكتب الاسم المعتمد للكلية قبل إضافتها:', collegeInput) || '').trim().slice(0, 140);
+    if (!canonicalCollege) throw new Error('تم إلغاء اعتماد طلب الطالب دون تغيير بياناته.');
+    collegeMatches = collegeRows.filter(item => isActiveRecord(item) &&
+      item.university_id === university.id &&
+      academicNamesEquivalent(item.name, canonicalCollege, 'college'));
+    if (collegeMatches.length > 1) throw new Error('الاسم المصحح يطابق أكثر من كلية. راجع السجلات أولاً.');
+    college = collegeMatches[0] || null;
+    if (!college) {
+      const collegeRef = doc(collection(db, 'colleges'));
+      const collegeData = {
+        university_id: university.id, university_name: university.name,
+        name: canonicalCollege, is_active: true, is_archived: false,
+        created_by: uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
+      };
+      await setDoc(collegeRef, collegeData);
+      college = { id: collegeRef.id, ...collegeData };
+    }
+  }
+
+  let specMatches = specRows.filter(item => isActiveRecord(item) &&
+    item.university_id === university.id && item.college_id === college.id &&
+    academicNamesEquivalent(item.name, majorInput, 'specialization'));
+  if (specMatches.length > 1) {
+    throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية. وحّد السجلات أولاً.');
+  }
+
+  let specialization = specMatches[0] || null;
+  if (!specialization) {
+    const canonicalMajor = String(prompt('التخصص غير موجود داخل هذه الكلية. اكتب الاسم المعتمد للتخصص قبل إضافته:', majorInput) || '').trim().slice(0, 120);
+    if (!canonicalMajor) throw new Error('تم إلغاء اعتماد طلب الطالب دون تغيير بياناته.');
+    specMatches = specRows.filter(item => isActiveRecord(item) &&
+      item.university_id === university.id && item.college_id === college.id &&
+      academicNamesEquivalent(item.name, canonicalMajor, 'specialization'));
+    if (specMatches.length > 1) throw new Error('الاسم المصحح يطابق أكثر من تخصص. راجع السجلات أولاً.');
+    specialization = specMatches[0] || null;
+    if (!specialization) {
+      const specializationRef = doc(collection(db, 'specializations'));
+      const specializationData = {
+        name: canonicalMajor, college_id: college.id,
+        ...(String(college.name || '').length <= 120 ? { college_name: college.name } : {}),
+        university_id: university.id, university_name: university.name,
+        is_active: true, is_archived: false,
+        created_by: uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
+      };
+      await setDoc(specializationRef, specializationData);
+      specialization = { id: specializationRef.id, ...specializationData };
+    }
+  }
+
+  return { college, specialization };
+}
+
 function renderUniversityAdminAcademicSubmissions() {
   const el = $('uniAdminAcademicSubmissions');
   if (!el) return;
@@ -7370,8 +7439,8 @@ async function reviewUniversityAcademicSubmission(id, status) {
       return;
     }
     if (!isActiveRecord(university)) throw new Error('سجل الجامعة غير نشط.');
-    const resolved = resolveStudentSpecializationForUniversity(
-      university.id, row.major, row.college_name || '',
+    const resolved = await ensureStudentAcademicCatalogForUniversity(
+      university, row.major, row.college_name || '',
       universityAdminCache.specializations, universityAdminCache.colleges
     );
     const specialization = resolved.specialization;
