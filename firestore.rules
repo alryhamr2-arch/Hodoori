@@ -207,11 +207,18 @@ service cloud.firestore {
     // expression counts bounded while preserving strict university/major scope.
     function canManageStudentUpdate(existingStudent, incomingStudent) {
       let manager = isUniversityAdmin();
-      let head = !manager && isHead();
+      let collegeManager = !manager && isCollegeAdmin();
+      let head = !manager && !collegeManager && isHead();
       return (
         manager &&
         existingStudent.university_id == myProfile().university_id &&
         incomingStudent.university_id == existingStudent.university_id
+      ) || (
+        collegeManager &&
+        existingStudent.university_id == myProfile().university_id &&
+        existingStudent.college_id == myProfile().college_id &&
+        incomingStudent.university_id == existingStudent.university_id &&
+        incomingStudent.college_id == existingStudent.college_id
       ) || (
         head &&
         existingStudent.university_id == myProfile().university_id &&
@@ -1175,6 +1182,19 @@ service cloud.firestore {
             get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
             get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
             get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+          ) ||
+          (
+            isCollegeAdmin() &&
+            incoming().university_id == myProfile().university_id &&
+            incoming().college_id == myProfile().college_id &&
+            incoming().university_name == myProfile().university_name &&
+            incoming().specialization_id is string &&
+            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == myProfile().college_id &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
           )
         );
       allow update: if isValidId(lectureId) &&
@@ -1190,6 +1210,9 @@ service cloud.firestore {
         ]) && (
           isAdmin() ||
           (headTenantMatches(existing()) && headTenantMatches(incoming())) ||
+          (collegeTenantMatches(existing()) && collegeTenantMatches(incoming()) &&
+            existing().specialization_id == incoming().specialization_id &&
+            existing().major == incoming().major) ||
           (
             isUniversityAdmin() &&
             existing().university_id == myProfile().university_id &&
