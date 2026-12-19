@@ -3612,7 +3612,7 @@ async function readUniversityResultsFile(file){
  for(const h of ['student_number','student_name','specialization','course_en','grade']) if(!heads.includes(h)) throw new Error('العمود المطلوب غير موجود: '+h);
  return matrix.slice(1).map(c=>{const row={};heads.forEach((h,i)=>row[h]=String(c[i]??'').trim());return row;}).filter(row=>row.student_number&&row.course_en);
 }
-function resultNumberKey(v){return String(v||'').replace(/[\s\-_/]/g,'').toLowerCase();}
+function resultNumberKey(v){return normalizeUniversityNumber(v);}
 function resultReviewCaseId(parts){
  const raw=parts.map(x=>normalizeAcademicName(x)).join('|');
  let h1=2166136261,h2=0x9e3779b9;
@@ -4169,10 +4169,22 @@ async function sha256HexFromBytes(bytes) {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0') + bytesToHex(bytes.slice(0, 16));
 }
 
+function normalizeUniversityNumber(value) {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  return String(value ?? '')
+    .trim()
+    .replace(/[٠-٩]/g, digit => String(arabicDigits.indexOf(digit)))
+    .replace(/[۰-۹]/g, digit => String(persianDigits.indexOf(digit)))
+    .normalize('NFKC')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toLowerCase();
+}
+
 async function computeStudentLockId(universityNumber) {
-  const normalized = String(universityNumber || '').trim().toLowerCase();
-  if (!/^[a-z0-9_-]{1,40}$/.test(normalized)) {
-    throw new Error('يجب أن يتكون الرقم الجامعي من حروف إنجليزية أو أرقام أو شرطة أو شرطة سفلية فقط.');
+  const normalized = normalizeUniversityNumber(universityNumber);
+  if (!/^[a-z0-9]{1,40}$/.test(normalized)) {
+    throw new Error('يجب أن يحتوي الرقم الجامعي على حروف أو أرقام صحيحة.');
   }
   return 'sl_' + normalized;
 }
@@ -4608,7 +4620,7 @@ async function flushPendingRegistrations(user) {
         const existingLockSnap = await getDoc(lockRef);
         if (existingLockSnap.exists() && (
           existingLockSnap.data().user_id !== user.uid ||
-          String(existingLockSnap.data().university_number || '').toLowerCase() !== universityNumber.toLowerCase() ||
+          normalizeUniversityNumber(existingLockSnap.data().university_number) !== normalizeUniversityNumber(universityNumber) ||
           existingLockSnap.data().is_archived === true
         )) {
           throw new Error('الرقم الجامعي مرتبط بحساب آخر أو بقفل غير نشط ولا يمكن تكرار التسجيل به.');
@@ -4617,7 +4629,7 @@ async function flushPendingRegistrations(user) {
         if (!existingLockSnap.exists()) {
           batch.set(lockRef, {
             user_id: user.uid,
-            university_number: universityNumber.toLowerCase(),
+            university_number: normalizeUniversityNumber(universityNumber),
             is_archived: false,
             created_at: serverTimestamp(),
             updated_at: serverTimestamp()
@@ -5945,7 +5957,7 @@ async function completeStudentProfile(e) {
     const existingLockSnap = await getDoc(lockRef);
     if (existingLockSnap.exists() && (
       existingLockSnap.data().user_id !== user.uid ||
-      String(existingLockSnap.data().university_number || '').toLowerCase() !== universityNumber.toLowerCase() ||
+      normalizeUniversityNumber(existingLockSnap.data().university_number) !== normalizeUniversityNumber(universityNumber) ||
       existingLockSnap.data().is_archived === true
     )) {
       notify('هذا الرقم الجامعي مرتبط بتسجيل سابق أو بقفل غير نشط. راجع الرقم أو تواصل مع إدارة المنصة.', 'error');
@@ -5954,7 +5966,7 @@ async function completeStudentProfile(e) {
     const batch = writeBatch(db);
     if (!existingLockSnap.exists()) {
       batch.set(lockRef, {
-        user_id: user.uid, university_number: universityNumber.toLowerCase(),
+        user_id: user.uid, university_number: normalizeUniversityNumber(universityNumber),
         is_archived: false, created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
     }
@@ -7367,8 +7379,8 @@ async function addStudent(e) {
       notify('هذا الرقم الجامعي مسجل أو محجوز مسبقاً على مستوى المنصة.', 'error');
       return;
     }
-    const normalizedNumber = universityNumber.toLowerCase();
-    if (studentsCache.some(student => String(student.university_number || '').trim().toLowerCase() === normalizedNumber)) {
+    const normalizedNumber = normalizeUniversityNumber(universityNumber);
+    if (studentsCache.some(student => normalizeUniversityNumber(student.university_number) === normalizedNumber)) {
       notify('هذا الرقم الجامعي مسجل بالفعل ضمن سجلات طلاب جامعة بحري.', 'error');
       return;
     }
@@ -7381,7 +7393,7 @@ async function addStudent(e) {
     const batch = writeBatch(db);
     batch.set(lockRef, {
       user_id: studentRef.id,
-      university_number: universityNumber.toLowerCase(),
+      university_number: normalizeUniversityNumber(universityNumber),
       is_archived: false,
       created_at: serverTimestamp(),
       updated_at: serverTimestamp()
@@ -7456,7 +7468,7 @@ async function saveEditStudent(e) {
     if (lockSnap.exists() && lockSnap.data().user_id !== id) {
       throw new Error('الرقم الجامعي الجديد محجوز لطالب آخر.');
     }
-    if (studentsCache.some(student => student.id !== id && String(student.university_number || '').trim().toLowerCase() === universityNumber.toLowerCase())) {
+    if (studentsCache.some(student => student.id !== id && normalizeUniversityNumber(student.university_number) === normalizeUniversityNumber(universityNumber))) {
       throw new Error('الرقم الجامعي الجديد مستخدم في سجل طالب آخر.');
     }
     const duplicateSnap = await getDocs(query(collection(db, 'students'), where('university_number', '==', universityNumber), limit(2)));
@@ -7468,7 +7480,7 @@ async function saveEditStudent(e) {
     if (!lockSnap.exists()) {
       batch.set(lockRef, {
         user_id: id,
-        university_number: universityNumber.toLowerCase(),
+        university_number: normalizeUniversityNumber(universityNumber),
         is_archived: archived,
         created_at: serverTimestamp(),
         updated_at: serverTimestamp()
