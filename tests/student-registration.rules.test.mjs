@@ -778,6 +778,60 @@ test('university manager can edit college and specialization records only inside
   }));
 });
 
+
+test('central admin cannot create or modify college and specialization records outside Bahri', async () => {
+  const db = env.authenticatedContext('central_admin', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  const updateDoc = (await import('firebase/firestore')).updateDoc;
+
+  await assertFails(updateDoc(doc(db, 'colleges/manager_college_b'), {
+    name: 'محاولة تعديل إداري خارج بحري', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(db, 'specializations/manager_spec_b'), {
+    name: 'محاولة تعديل إداري خارج بحري', updated_at: serverTimestamp()
+  }));
+
+  const stamp = serverTimestamp();
+  await assertFails(setDoc(doc(db, 'colleges/admin_foreign_college'), {
+    university_id: 'uni_b', university_name: 'جامعة أخرى',
+    name: 'كلية خارج بحري', code: 'X1', description: '',
+    is_active: true, is_archived: false,
+    created_by: 'central_admin', created_at: stamp, updated_at: stamp
+  }));
+  await assertFails(setDoc(doc(db, 'specializations/admin_foreign_spec'), {
+    name: 'تخصص خارج بحري', code: 'X1', college_id: 'college_b',
+    college_name: 'كلية ب', university_id: 'uni_b',
+    university_name: 'جامعة أخرى', is_active: true, is_archived: false,
+    created_by: 'central_admin', created_at: stamp, updated_at: stamp
+  }));
+});
+
+test('Bahri university name aliases remain accepted for head requests', async () => {
+  const aliases = ['جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحرى'];
+  for (let i = 0; i < aliases.length; i++) {
+    const alias = aliases[i];
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), 'universities/uni_a'), {
+        name: alias, is_active: true, is_archived: false
+      });
+    });
+    const uid = 'bahri_alias_' + i;
+    const db = env.authenticatedContext(uid, {
+      email: 'alias-' + i + '@example.test', email_verified: true
+    }).firestore();
+    await assertSucceeds(setDoc(doc(db, 'head_requests/' + uid), {
+      user_id: uid, full_name: 'Bahri Alias Applicant',
+      email: 'alias-' + i + '@example.test',
+      university_id: 'uni_a', university_name: alias,
+      college_id: '', college_name: 'كلية جديدة',
+      specialization_id: '', major: 'تخصص جديد',
+      gender: 'male', status: 'pending', is_archived: false,
+      created_at: serverTimestamp(), updated_at: serverTimestamp()
+    }));
+  }
+});
+
 test('university manager can create and manage lecture schedules only in their university', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();

@@ -1,6 +1,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { isBahriUniversityName } from "./bahri-tenant.js";
 
 initializeApp();
 const db = getFirestore(undefined, "ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641");
@@ -32,10 +33,6 @@ function assertString(v, name) {
   return v.trim();
 }
 function active(d) { return d.is_active === true && d.is_archived !== true; }
-function isBahriUniversityName(value) {
-  const name = String(value || "").trim().toLowerCase();
-  return name === "جامعة بحري" || name === "university of bahri" || name === "bahri university";
-}
 async function requireBahriTenant(universityId) {
   if (typeof universityId !== "string" || !universityId.trim()) {
     throw new HttpsError("permission-denied", "الحساب غير مرتبط بجامعة بحري.");
