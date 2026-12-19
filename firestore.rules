@@ -1536,6 +1536,20 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // One student identity per browser installation (random IndexedDB-backed device ID).
+    // The opaque document ID is not listable; only a verified account may claim it once.
+    match /device_claims/{deviceId} {
+      allow get: if isValidId(deviceId) && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidId(deviceId) &&
+        isVerifiedUser() &&
+        incoming().keys().hasOnly(['user_id', 'device_id', 'created_at']) &&
+        incoming().user_id == request.auth.uid &&
+        incoming().device_id == deviceId &&
+        incoming().created_at == request.time;
+      allow update, delete: if false;
+    }
+
     // Single-device binding per account (user cannot overwrite active device_id; only admin can reset/block)
     match /user_devices/{uid} {
       allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
