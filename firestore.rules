@@ -184,6 +184,24 @@ service cloud.firestore {
       return isCollegeAdmin() && collegeDataMatchesMyTenant(data);
     }
 
+    function resultMatchesStudent(resultData, studentUid) {
+      let studentPath = /databases/$(database)/documents/students/$(studentUid);
+      let student = get(studentPath);
+      return isValidId(studentUid) &&
+        resultData.student_uid == studentUid &&
+        exists(studentPath) &&
+        student.data.user_id == studentUid &&
+        student.data.is_active == true &&
+        student.data.is_archived == false &&
+        resultData.university_id == student.data.university_id &&
+        resultData.college_id == student.data.college_id &&
+        resultData.college_name == student.data.college_name &&
+        resultData.university_number == student.data.university_number &&
+        resultData.student_name == student.data.full_name &&
+        resultData.specialization == student.data.major &&
+        resultData.batch == student.data.batch;
+    }
+
     function managesUniversity(universityId) {
       return isUniversityAdmin() && universityId == myProfile().university_id;
     }
@@ -1452,18 +1470,18 @@ service cloud.firestore {
         (isCollegeAdmin() && collegeTenantMatches(resource.data));
       allow create, update: if
         (isCollegeAdmin() &&
-          request.resource.data.student_uid == studentUid &&
           (resource == null || collegeDataMatchesMyTenant(resource.data)) &&
           collegeDataMatchesMyTenant(request.resource.data) &&
           request.resource.data.college_id == myProfile().college_id &&
+          resultMatchesStudent(request.resource.data, studentUid) &&
           request.resource.data.student_name is string &&
           request.resource.data.specialization is string &&
           request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
           request.resource.data.subjects is list &&
           request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
         (isUniversityAdmin() &&
-          request.resource.data.student_uid == studentUid &&
           request.resource.data.university_id == myProfile().university_id &&
+          resultMatchesStudent(request.resource.data, studentUid) &&
           request.resource.data.student_name is string &&
           request.resource.data.specialization is string &&
           request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
