@@ -1129,7 +1129,7 @@ body{background:#f4f7f6;color:#19343a}
               <div class="field"><label>الكلية</label><input id="signupStudentCollege" maxlength="140" list="collegesDatalist" required placeholder="اكتب اسم الكلية كما تعرفها"></div>
               <div class="grid">
                 <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required placeholder="اكتب اسم التخصص"></div>
-                <div class="field"><label>القسم</label><input id="signupStudentDepartment" maxlength="120" list="departmentsDatalist" required placeholder="اكتب اسم القسم"></div>
+                <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2023 أو 2024"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
@@ -1236,7 +1236,7 @@ body{background:#f4f7f6;color:#19343a}
           <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"><small class="hint" id="collegeSpellcheckHint">اختلاف ة و ه لا ينشئ كلية جديدة.</small></div>
           <div class="grid">
             <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما تعرفه؛ ستراجعه الجامعة.</small></div>
-            <div class="field"><label>القسم</label><input id="completeStudentDepartment" maxlength="120" list="departmentsDatalist" autocomplete="off" required placeholder="اكتب اسم القسم"></div>
+            <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" autocomplete="off" required placeholder="مثال: 2023 أو 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ البيانات وإنشاء رمز QR</button>
         </form>
@@ -4780,7 +4780,7 @@ async function afterLogin(passedUser = null) {
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
     if ($('completeStudentCollege')) $('completeStudentCollege').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
-    if ($('completeStudentDepartment')) $('completeStudentDepartment').value = pendingStudent?.department || '';
+    if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
     await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
   };
 
