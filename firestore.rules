@@ -94,6 +94,16 @@ service cloud.firestore {
         university.data.is_archived == false;
     }
 
+    function isActiveBahriUniversityId(universityId) {
+      let universityPath = /databases/$(database)/documents/universities/$(universityId);
+      return universityId is string &&
+        universityId.size() >= 1 &&
+        exists(universityPath) &&
+        isBahriUniversity(get(universityPath).data) &&
+        get(universityPath).data.is_active == true &&
+        get(universityPath).data.is_archived == false;
+    }
+
     function isActiveHeadSpecialization(specId, universityId, major) {
       let specialization = get(/databases/$(database)/documents/specializations/$(specId));
       return specialization.data.university_id == universityId &&
@@ -737,6 +747,7 @@ service cloud.firestore {
       allow list: if isAdmin() || universityTenantMatches(resource.data) || (resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(collegeId) &&
         (isAdmin() || managesUniversity(incoming().university_id)) &&
+        isActiveBahriUniversityId(incoming().university_id) &&
         incoming().keys().hasAll([
           'university_id', 'university_name', 'name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at'
@@ -766,8 +777,10 @@ service cloud.firestore {
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
       allow update: if isValidId(collegeId) &&
-        (isAdmin() || (universityTenantMatches(existing()) && managesUniversity(incoming().university_id) &&
-          incoming().university_id == existing().university_id)) &&
+        (isAdmin() || (universityTenantMatches(existing()) && managesUniversity(incoming().university_id))) &&
+        isActiveBahriUniversityId(existing().university_id) &&
+        incoming().university_id == existing().university_id &&
+        isActiveBahriUniversityId(incoming().university_id) &&
         incoming().keys().hasAll([
           'university_id', 'university_name', 'name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at'
@@ -872,6 +885,7 @@ service cloud.firestore {
       allow list: if isAdmin() || universityTenantMatches(resource.data) || (resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(specId) &&
         (isAdmin() || managesUniversity(incoming().university_id)) &&
+        isActiveBahriUniversityId(incoming().university_id) &&
         isValidSpecialization(incoming()) &&
         incoming().keys().hasAll(['college_id', 'university_id']) &&
         exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
@@ -881,7 +895,10 @@ service cloud.firestore {
         (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time;
-      allow update: if isValidId(specId) && (
+      allow update: if isValidId(specId) &&
+        isActiveBahriUniversityId(existing().university_id) &&
+        incoming().university_id == existing().university_id &&
+        isActiveBahriUniversityId(incoming().university_id) && (
         (
           isAdmin() &&
           isValidSpecialization(incoming()) &&
@@ -967,12 +984,19 @@ service cloud.firestore {
            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false) ||
           (studentId == request.auth.uid &&
            incoming().user_id == request.auth.uid &&
-           incoming().keys().hasAll(['university_name', 'department']) &&
+           incoming().keys().hasAll(['university_name']) &&
            !('university_id' in incoming()) &&
            !('college_id' in incoming()) &&
            !('specialization_id' in incoming()) &&
            incoming().university_name == 'جامعة بحري' &&
-           incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120 &&
+           (
+             (('department' in incoming()) && incoming().department is string &&
+               incoming().department.size() >= 1 && incoming().department.size() <= 120) ||
+             (('college_name' in incoming()) && incoming().college_name is string &&
+               incoming().college_name.size() >= 2 && incoming().college_name.size() <= 140 &&
+               ('batch' in incoming()) && incoming().batch is string &&
+               incoming().batch.size() >= 1 && incoming().batch.size() <= 40)
+           ) &&
            !('gender' in incoming()) &&
            !('gender_verified' in incoming()) &&
            !('gender_verified_by' in incoming()) &&
@@ -1603,10 +1627,10 @@ service cloud.firestore {
       allow get: if isValidId(submissionId) && (
         isAdmin() ||
         (isVerifiedUser() && request.auth.uid == submissionId) ||
-        (isUniversityAdmin() && resource.data.university_name == myProfile().university_name)
+        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'])
       );
       allow list: if isAdmin() ||
-        (isUniversityAdmin() && resource.data.university_name == myProfile().university_name) ||
+        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university']) ||
         (isVerifiedUser() && resource.data.user_id == request.auth.uid);
       allow create: if isValidId(submissionId) &&
         isVerifiedUser() &&
@@ -1648,7 +1672,8 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
         ) || (
           isUniversityAdmin() &&
-          existing().university_name == myProfile().university_name &&
+          isActiveBahriUniversityId(myProfile().university_id) &&
+          existing().university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'] &&
           existing().status == 'pending' &&
           incoming().user_id == existing().user_id &&
           incoming().student_id == existing().student_id &&

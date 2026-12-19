@@ -495,8 +495,7 @@ th{background:#f0f7f2;color:#385b45;font-weight:800}
 
 
 /* Bahri-only product scope: retire university onboarding while keeping Bahri admin login */
-#page-universities,[data-page="universities"],
-/* Keep central-admin review card visible; hide university catalog management only. */
+/* Hide legacy university catalog management; keep Bahri academic review available. */
 #uniFormWrap{display:none!important}
 /* Bahri University student extras */
 .bahri-emblem{width:170px;height:170px;padding:8px;border-radius:22px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)}
@@ -1121,7 +1120,7 @@ body{background:#f4f7f6;color:#19343a}
         <div id="studentAuthSignupPane" class="hidden">
           <div id="studentSelfSignupWrap">
             <div class="notice warn">
-              <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والقسم. ستراجع إدارة الجامعة البيانات الأكاديمية قبل اعتمادها.
+              <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والدفعة. ستراجع إدارة الجامعة البيانات الأكاديمية قبل ربطها بالسجلات.
             </div>
             <form id="studentSignupForm">
               <div class="field"><label>الاسم</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
@@ -1129,7 +1128,7 @@ body{background:#f4f7f6;color:#19343a}
               <div class="field"><label>الكلية</label><input id="signupStudentCollege" maxlength="140" list="collegesDatalist" required placeholder="اكتب اسم الكلية كما تعرفها"></div>
               <div class="grid">
                 <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required placeholder="اكتب اسم التخصص"></div>
-                <div class="field"><label>القسم</label><input id="signupStudentDepartment" maxlength="120" list="departmentsDatalist" required placeholder="اكتب اسم القسم"></div>
+                <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2023 أو 2024"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
               <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="signupStudentPassword" type="password" minlength="6" required></div>
@@ -1178,23 +1177,9 @@ body{background:#f4f7f6;color:#19343a}
           <h2>إدارة جامعة بحري</h2>
           <span class="pill">إدارة الجامعة المعتمدة</span>
         </div>
-        <div class="notice">هذه البوابة مخصصة للمسؤول المعتمد عن جامعة بحري. لا توجد طلبات تسجيل لجامعات أخرى.</div>
-        <div class="auth-tabs" style="margin-bottom:14px">
-          <button class="auth-tab-btn" type="button" data-action="university-auth-tab" data-tab="request">طلب حساب مدير جامعة</button>
-          <button class="auth-tab-btn active" type="button" data-action="university-auth-tab" data-tab="login">دخول المسؤول المعتمد</button>
-        </div>
-        <div id="universityAuthRequestPane" class="hidden">
-          <form id="universityManagerRequestForm">
-            <div class="field"><label>الاسم الكامل</label><input id="uniManagerApplicantName" maxlength="120" required></div>
-            <div class="field"><label>الجامعة</label><input id="uniManagerApplicantUniversity" maxlength="140" value="جامعة بحري" readonly aria-readonly="true"><small class="hint">التقديم مخصص لجامعة بحري فقط.</small></div>
-            <div class="field"><label>رقم الهاتف</label><input id="uniManagerApplicantPhone" type="tel" maxlength="30" required></div>
-            <div class="field"><label>البريد الإلكتروني</label><input id="uniManagerApplicantEmail" type="email" maxlength="150" autocomplete="email" required></div>
-            <div class="field"><label>كلمة المرور (6 أحرف على الأقل)</label><input id="uniManagerApplicantPassword" type="password" minlength="6" autocomplete="new-password" required></div>
-            <button class="btn full" type="submit">إنشاء الحساب وإرسال طلب الاعتماد</button>
-          </form>
-          <p class="hint">ستحتاج إلى تأكيد بريدك الإلكتروني. بعد ذلك يصل الطلب إلى مدير المنصة للمراجعة، ولن تفتح لوحة الجامعة قبل الاعتماد.</p>
-        </div>
-        <div id="universityAuthLoginPane" class="hidden">
+        <div class="notice">جامعة بحري هي الجامعة المعتمدة على المنصة.</div>
+        <div class="notice">الدخول متاح للمسؤول المعتمد عن جامعة بحري فقط. لإنشاء صلاحية إدارية جديدة، تتم إضافتها من مدير النظام مباشرةً.</div>
+        <div id="universityAuthLoginPane">
           
           <form id="universityAdminLoginForm">
             <div class="field"><label>البريد الإلكتروني</label><input id="universityAdminEmail" type="email" autocomplete="username" required placeholder="البريد المعتمد لدى إدارة المنصة"></div>
@@ -1228,7 +1213,7 @@ body{background:#f4f7f6;color:#19343a}
           <div><div class="muted">إكمال تسجيل الطالب</div><h2>بيانات الطالب</h2></div>
         </div>
         <div class="notice warn">
-          <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والقسم. ستراجع إدارة الجامعة الأسماء وتربطها بالسجلات المعتمدة.
+          <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والدفعة. ستراجع إدارة الجامعة الأسماء وتربطها بالسجلات المعتمدة.
         </div>
         <form id="completeStudentForm">
           <div class="field"><label>الاسم</label><input id="completeStudentName" maxlength="120" required></div>
@@ -1236,7 +1221,7 @@ body{background:#f4f7f6;color:#19343a}
           <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"><small class="hint" id="collegeSpellcheckHint">اختلاف ة و ه لا ينشئ كلية جديدة.</small></div>
           <div class="grid">
             <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما تعرفه؛ ستراجعه الجامعة.</small></div>
-            <div class="field"><label>القسم</label><input id="completeStudentDepartment" maxlength="120" list="departmentsDatalist" autocomplete="off" required placeholder="اكتب اسم القسم"></div>
+            <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" autocomplete="off" required placeholder="مثال: 2023 أو 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ البيانات وإنشاء رمز QR</button>
         </form>
@@ -1250,6 +1235,9 @@ body{background:#f4f7f6;color:#19343a}
           <div class="actions">
             <span class="pill" id="studentPortalStatusBadge">نشط</span>
             <button class="btn secondary small hidden" id="studentReturnHeadBtn" data-action="return-to-own-portal">العودة لبوابة رئيس التخصص</button>
+            <button class="btn secondary small" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل الشاشة</button>
+            <button class="btn light small hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بالبصمة</button>
+            <button class="btn secondary small" id="studentFullLogoutBtn" type="button" data-action="student-full-signout">خروج كامل</button>
             </div>
         </div>
         <div id="studentPortalDetails"></div>
@@ -1752,6 +1740,7 @@ body{background:#f4f7f6;color:#19343a}
     <nav class="nav admin-nav no-print" id="mainNav">
       <button class="active" data-action="show-page" data-page="dashboard"><span>🏠</span>الرئيسية</button>
       
+      <button data-action="show-page" data-page="universities" data-admin-only="1"><span>📝</span>مراجعة البيانات الأكاديمية</button>
       <button data-action="show-page" data-page="colleges" data-admin-only="1"><span>🏢</span>الكليات</button>
       <button data-action="show-page" data-page="specializations" data-admin-only="1"><span>🏫</span>التخصصات</button>
       <button data-action="show-page" data-page="departments" data-admin-only="1"><span>🗂️</span>الأقسام</button>
@@ -1800,11 +1789,6 @@ body{background:#f4f7f6;color:#19343a}
         </button>
       </div>
 
-      <div id="universityManagerRequestsCard" class="card hidden" aria-hidden="true">
-        <div class="section-title"><h2>طلبات مدير جامعة بحري المعلقة</h2><button class="btn secondary small" data-action="show-page" data-page="universities">إدارة الجامعات</button></div>
-        <div id="universityManagerRequestsList" class="empty">جارٍ تحميل الطلبات…</div>
-      </div>
-
       <div class="grid">
         <div class="card dashboard-recent">
           <div class="section-title">
@@ -1823,71 +1807,23 @@ body{background:#f4f7f6;color:#19343a}
       </div>
     </section>
 
-    <!-- 2. Universities (Admin only) -->
-    <section class="page hidden" id="page-universities" hidden aria-hidden="true">
-      <div class="card">
-        <div class="section-title"><h2>طلبات مدير جامعة بحري</h2><button class="btn secondary small" data-action="refresh-university-manager-requests">تحديث</button></div>
-        <p class="hint">تُراجع طلبات إدارة جامعة بحري هنا، ويُربط الحساب تلقائياً بسجل الجامعة المعتمد دون اختيار جامعة يدوياً.</p>
-        <div id="universityManagerRequestsPageList" class="empty">جارٍ تحميل الطلبات…</div>
-      </div>
+    <!-- 2. Student academic submissions (Bahri only) -->
+    <section class="page hidden" id="page-universities">
       <div class="card">
         <div class="section-title">
           <h2>بيانات أكاديمية مقترحة من الطلاب</h2>
           <button class="btn secondary small" type="button" data-action="refresh-academic-submissions">تحديث</button>
         </div>
-        <p class="hint">تُجمع اقتراحات الطلاب حسب الجامعة والكلية والتخصص. لا تتحول هذه البيانات إلى سجلات أكاديمية معتمدة ولا تمنح صلاحيات مدير جامعة إلا بعد مراجعة الإدارة.</p>
+        <p class="hint">تُراجع أسماء الكليات والتخصصات التي يقترحها الطلاب، وتُربط بالسجلات المعتمدة أو تُنشأ عند اعتمادها من المسؤول الجامعي.</p>
         <div id="academicSubmissionsList" class="list"><div class="empty">جارٍ تحميل اقتراحات الطلاب…</div></div>
       </div>
       <div class="card">
         <div class="section-title">
-          <h2>إضافة جامعة</h2>
-          <button class="btn secondary small" data-action="toggle-form" data-target="uniFormWrap">إظهار / إخفاء</button>
+          <h2>طلبات صلاحية مدير جامعة بحري</h2>
+          <button class="btn secondary small" type="button" data-action="refresh-university-manager-requests">تحديث</button>
         </div>
-        <div id="uniFormWrap">
-          <form id="uniForm">
-            <div class="grid">
-              <div class="field"><label>اسم الجامعة</label><input id="uniName" maxlength="140" required placeholder="أدخل اسم الجامعة"></div>
-              <div class="field"><label>رمز الجامعة</label><input id="uniCode" maxlength="30" placeholder="اختياري — يُنشأ رمز تلقائي إذا تركته فارغاً"></div>
-            </div>
-            <div class="grid">
-              <div class="field"><label>المدينة / الموقع</label><input id="uniCity" maxlength="100" placeholder="مثال: الخرطوم"></div>
-              <div class="field"><label>ملاحظات</label><input id="uniNotes" maxlength="300" placeholder="وصف مختصر أو ملاحظة إدارية"></div>
-            </div>
-            <button class="btn full" type="submit">حفظ الجامعة</button>
-          </form>
-        </div>
-      </div>
-
-      <div id="uniEditModal" class="edit-panel hidden">
-        <div class="section-title"><h3>تعديل بيانات الجامعة</h3><button class="btn light small" type="button" data-action="close-edit" data-target="uniEditModal">إلغاء</button></div>
-        <form id="uniEditForm">
-          <input type="hidden" id="editUniId">
-          <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editUniName" maxlength="140" required></div>
-            <div class="field"><label>رمز الجامعة</label><input id="editUniCode" maxlength="30" required></div>
-          </div>
-          <div class="grid">
-            <div class="field"><label>المدينة</label><input id="editUniCity" maxlength="100"></div>
-            <div class="field"><label>ملاحظات</label><input id="editUniNotes" maxlength="300"></div>
-          </div>
-          <button class="btn full" type="submit">حفظ التعديلات</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <div class="section-title">
-          <h2>الجامعات المسجلة</h2>
-          <button class="btn secondary small" data-action="refresh-universities">تحديث</button>
-        </div>
-        <div class="filter-bar">
-          <input id="uniSearch" type="search" placeholder="ابحث باسم الجامعة أو الرمز…">
-          <select id="uniArchiveFilter">
-            <option value="active">النشطة فقط</option>
-            <option value="archived">المؤرشفة فقط</option>
-            <option value="all">الكل</option>
-          </select>
-        </div>
-        <div id="uniList" class="empty">جارٍ التحميل…</div>
+        <p class="hint">هذا القسم لمراجعة الطلبات السابقة أو المعلقة الخاصة بصلاحية إدارة جامعة بحري فقط. لا يتيح إضافة جامعات أخرى أو تقديم طلبات جديدة.</p>
+        <div id="universityManagerRequestsPageList" class="list"><div class="empty">جارٍ تحميل الطلبات…</div></div>
       </div>
     </section>
 
@@ -1917,7 +1853,7 @@ body{background:#f4f7f6;color:#19343a}
         <form id="collegeEditForm">
           <input type="hidden" id="editCollegeId">
           <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editCollegeUniversityName" maxlength="140" value="جامعة بحري" readonly aria-readonly="true" required></div>
             <div class="field"><label>اسم الكلية</label><input id="editCollegeName" maxlength="140" required></div>
           </div>
           <div class="grid">
@@ -1930,8 +1866,8 @@ body{background:#f4f7f6;color:#19343a}
       <div class="card">
         <div class="section-title"><h2>الكليات المسجلة</h2><button class="btn secondary small" data-action="refresh-colleges">تحديث</button></div>
         <div class="filter-bar">
-          <input id="collegeSearch" type="search" placeholder="ابحث باسم الكلية أو الرمز أو الجامعة">
-          <select id="collegeUniFilter"><option value="">كل الجامعات</option></select>
+          <input id="collegeSearch" type="search" placeholder="ابحث باسم الكلية أو الرمز">
+          <select id="collegeUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="collegeArchiveFilter"><option value="active">النشطة فقط</option><option value="archived">المؤرشفة فقط</option><option value="all">الكل</option></select>
         </div>
         <div id="collegeList" class="empty">جارٍ التحميل…</div>
@@ -1952,7 +1888,7 @@ body{background:#f4f7f6;color:#19343a}
               <div class="field"><label>رمز التخصص (اختياري)</label><input id="specCode" maxlength="30" placeholder="مثال: CS"></div>
             </div>
             <div class="grid">
-              <div class="field"><label>اسم الجامعة</label><input id="specUniversityName" maxlength="140" required placeholder="اكتب اسم الجامعة"></div>
+              <div class="field"><label>اسم الجامعة</label><input id="specUniversityName" maxlength="140" value="جامعة بحري" readonly aria-readonly="true" required></div>
               <div class="field"><label>اسم الكلية</label><input id="specCollegeName" maxlength="140" required placeholder="اكتب اسم الكلية كما سُجلت"></div>
             </div>
             <button class="btn full" type="submit">إضافة التخصص</button>
@@ -1969,7 +1905,7 @@ body{background:#f4f7f6;color:#19343a}
             <div class="field"><label>رمز التخصص</label><input id="editSpecCode" maxlength="30"></div>
           </div>
           <div class="grid">
-            <div class="field"><label>اسم الجامعة</label><input id="editSpecUniversityName" maxlength="140" required></div>
+            <div class="field"><label>اسم الجامعة</label><input id="editSpecUniversityName" maxlength="140" readonly aria-readonly="true" required></div>
             <div class="field"><label>اسم الكلية</label><input id="editSpecCollegeName" maxlength="140" required></div>
           </div>
           <button class="btn full" type="submit">حفظ التعديلات</button>
@@ -1983,7 +1919,7 @@ body{background:#f4f7f6;color:#19343a}
         </div>
         <div class="filter-bar">
           <input id="specSearch" type="search" placeholder="ابحث باسم التخصص أو الكلية…">
-          <select id="specUniFilter"><option value="">كل الجامعات</option></select>
+          <select id="specUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="specArchiveFilter">
             <option value="active">النشطة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
@@ -2039,7 +1975,7 @@ body{background:#f4f7f6;color:#19343a}
         </div>
         <div class="filter-bar">
           <input id="deptSearch" type="search" placeholder="ابحث بالاسم أو الرمز أو التخصص…">
-          <select id="deptUniFilter"><option value="">كل الجامعات</option></select>
+          <select id="deptUniFilter"><option value="">كل سجلات جامعة بحري</option></select>
           <select id="deptArchiveFilter">
             <option value="active">النشطة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
@@ -2212,7 +2148,7 @@ body{background:#f4f7f6;color:#19343a}
         <p class="hint">حدد الجامعة والكلية المستهدفتين؛ لن يظهر الموعد إلا لطلاب هذه الكلية. إذا تشاركت كليات في الموعد نفسه، أضف الموعد لكل كلية على حدة.</p>
         <form id="examForm">
           <div class="grid">
-            <div class="field"><label>الجامعة</label><select id="examUniversity" required><option value="">جارٍ تحميل الجامعات…</option></select></div>
+            <div class="field"><label>الجامعة</label><select id="examUniversity" required><option value="">جارٍ تحميل بيانات جامعة بحري…</option></select></div>
             <div class="field"><label>الكلية</label><select id="examCollege" required disabled><option value="">اختر الجامعة أولاً</option></select></div>
           </div>
           <div class="grid">
@@ -2524,6 +2460,278 @@ let authorizedPortal = null;
 let currentPortal = null;
 let suppressAuthListener = false;
 let afterLoginLock = Promise.resolve();
+
+const STUDENT_LOCK_PREFIX = 'hodoori_student_lock_v1_';
+const STUDENT_PASSKEY_PREFIX = 'hodoori_student_passkey_v1_';
+const KNOWN_STUDENT_ACCOUNT_KEY = 'hodoori_known_student_account_v1';
+
+function studentStorageRead(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function studentStorageWrite(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+function studentStorageRemove(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+function studentLockKey(uid) { return STUDENT_LOCK_PREFIX + String(uid || ''); }
+function studentPasskeyKey(uid) { return STUDENT_PASSKEY_PREFIX + String(uid || ''); }
+function isStudentPortalLocked(uid) { return studentStorageRead(studentLockKey(uid)) === '1'; }
+function getStudentPasskey(uid) {
+  try {
+    const value = JSON.parse(studentStorageRead(studentPasskeyKey(uid)) || 'null');
+    return value && value.credentialId && value.publicKeyB64 && [-7, -257].includes(Number(value.algorithm)) ? value : null;
+  } catch { return null; }
+}
+function rememberKnownStudentAccount(user) {
+  if (!user?.uid) return;
+  studentStorageWrite(KNOWN_STUDENT_ACCOUNT_KEY, JSON.stringify({
+    uid: user.uid,
+    email: String(user.email || '').trim().toLowerCase()
+  }));
+}
+function applyKnownStudentAccountRestriction() {
+  let known = null;
+  try { known = JSON.parse(studentStorageRead(KNOWN_STUDENT_ACCOUNT_KEY) || 'null'); } catch {}
+  const signupTab = $('studentSignupTabBtn');
+  const tabs = $('studentAuthTabs');
+  const signupPane = $('studentAuthSignupPane');
+  const loginPane = $('studentAuthLoginPane');
+  if (!known?.uid) {
+    signupTab?.classList.remove('hidden');
+    tabs?.classList.remove('hidden');
+    return;
+  }
+  signupTab?.classList.add('hidden');
+  signupPane?.classList.add('hidden');
+  loginPane?.classList.remove('hidden');
+  tabs?.classList.add('hidden');
+  const email = $('loginEmail');
+  if (email && known.email) email.value = known.email;
+}
+function studentBytesToBase64Url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function studentBase64UrlToBytes(value) {
+  const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function studentConcatBytes(first, second) {
+  const output = new Uint8Array(first.length + second.length);
+  output.set(first, 0);
+  output.set(second, first.length);
+  return output;
+}
+async function studentCheckWebAuthnResponse(response, expectedType, expectedChallenge, rpId) {
+  const clientDataBytes = new Uint8Array(response.clientDataJSON);
+  const clientData = JSON.parse(new TextDecoder().decode(clientDataBytes));
+  if (clientData.type !== expectedType || clientData.challenge !== expectedChallenge ||
+      clientData.origin !== window.location.origin) {
+    throw new Error('تعذر التحقق من مصدر طلب البصمة.');
+  }
+  const authenticatorData = new Uint8Array(response.authenticatorData || []);
+  if (authenticatorData.length < 37) throw new Error('استجابة جهاز التحقق غير مكتملة.');
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rpId)));
+  for (let i = 0; i < 32; i++) {
+    if (authenticatorData[i] !== rpHash[i]) throw new Error('مفتاح التحقق لا يتبع نطاق حضوري.');
+  }
+  const flags = authenticatorData[32];
+  if (!(flags & 0x01) || !(flags & 0x04)) throw new Error('يجب تأكيد الهوية بالبصمة أو قفل الشاشة.');
+  return { authenticatorData, clientDataBytes };
+}
+function studentDerEcdsaToRaw(signature) {
+  const bytes = new Uint8Array(signature);
+  if (bytes.length === 64 || bytes[0] !== 0x30) return bytes;
+  let offset = 2;
+  if (bytes[offset++] !== 0x02) throw new Error('توقيع البصمة غير صالح.');
+  const rLength = bytes[offset++];
+  const r = bytes.slice(offset, offset + rLength);
+  offset += rLength;
+  if (bytes[offset++] !== 0x02) throw new Error('توقيع البصمة غير صالح.');
+  const sLength = bytes[offset++];
+  const s = bytes.slice(offset, offset + sLength);
+  const raw = new Uint8Array(64);
+  const rr = r[0] === 0 ? r.slice(1) : r;
+  const ss = s[0] === 0 ? s.slice(1) : s;
+  if (rr.length > 32 || ss.length > 32) throw new Error('طول توقيع البصمة غير صالح.');
+  raw.set(rr, 32 - rr.length);
+  raw.set(ss, 64 - ss.length);
+  return raw;
+}
+async function registerStudentPasskey() {
+  const user = auth?.currentUser;
+  if (!user?.uid || authorizedPortal !== 'student' || !studentRecord) {
+    notify('يجب فتح بوابة الطالب أولاً لتفعيل الدخول بالبصمة.', 'error');
+    return;
+  }
+  if (!window.isSecureContext || !navigator.credentials?.create || !window.PublicKeyCredential || !crypto?.subtle) {
+    notify('هذا المتصفح لا يدعم التحقق المحلي الآمن. استخدم تسجيل الدخول المعتاد.', 'error');
+    return;
+  }
+  if (getStudentPasskey(user.uid)) {
+    notify('تم تفعيل وسيلة فتح البوابة لهذا الجهاز بالفعل.', 'good');
+    return;
+  }
+  const rpId = window.location.hostname;
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const challengeText = studentBytesToBase64Url(challenge);
+  const userId = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.uid)));
+  try {
+    const credential = await navigator.credentials.create({ publicKey: {
+      challenge,
+      rp: { id: rpId, name: 'حضوري - جامعة بحري' },
+      user: {
+        id: userId,
+        name: String(user.email || user.uid).slice(0, 240),
+        displayName: String(studentRecord.full_name || 'طالب جامعة بحري').slice(0, 240)
+      },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        residentKey: 'preferred',
+        userVerification: 'required'
+      },
+      timeout: 60000,
+      attestation: 'none'
+    }});
+    if (!credential?.response?.getPublicKey || !credential.response.getPublicKey()) {
+      throw new Error('المتصفح لا يتيح قراءة المفتاح العام للتحقق المحلي. استخدم تسجيل الدخول المعتاد.');
+    }
+    const registrationClientData = JSON.parse(new TextDecoder().decode(credential.response.clientDataJSON));
+    if (registrationClientData.type !== 'webauthn.create' ||
+        registrationClientData.challenge !== challengeText ||
+        registrationClientData.origin !== window.location.origin) {
+      throw new Error('تعذر التحقق من مصدر طلب تفعيل البصمة.');
+    }
+    const publicKey = new Uint8Array(credential.response.getPublicKey());
+    const algorithm = Number(credential.response.getPublicKeyAlgorithm());
+    if (![-7, -257].includes(algorithm)) throw new Error('نوع مفتاح التحقق غير مدعوم على هذا الجهاز.');
+    const saved = {
+      credentialId: studentBytesToBase64Url(new Uint8Array(credential.rawId)),
+      publicKeyB64: studentBytesToBase64Url(publicKey),
+      algorithm,
+      rpId,
+      signCount: 0,
+      createdAt: Date.now()
+    };
+    if (!studentStorageWrite(studentPasskeyKey(user.uid), JSON.stringify(saved))) {
+      throw new Error('تعذر حفظ إعداد البصمة على هذا الجهاز.');
+    }
+    notify('تم تفعيل فتح بوابة الطالب بالبصمة أو قفل الشاشة على هذا الجهاز.', 'good');
+    const button = $('studentPasskeyEnrollBtn');
+    if (button) { button.textContent = 'تم تفعيل وسيلة فتح البوابة'; button.disabled = true; }
+    $('studentLockBtn')?.classList.remove('hidden');
+  } catch (error) {
+    console.warn('Student passkey enrollment failed:', error);
+    notify(error?.name === 'NotAllowedError' ? 'ألغيت عملية التفعيل أو لم يكتمل تأكيد الجهاز.' :
+      (error?.message || 'تعذر تفعيل وسيلة الفتح على هذا الجهاز.'), 'error');
+  }
+}
+async function verifyStudentPasskey(uid) {
+  const saved = getStudentPasskey(uid);
+  if (!saved || !navigator.credentials?.get || !crypto?.subtle) {
+    throw new Error('لا توجد وسيلة فتح مفعلة لهذا الحساب على هذا الجهاز.');
+  }
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const challengeText = studentBytesToBase64Url(challenge);
+  const credential = await navigator.credentials.get({ publicKey: {
+    challenge,
+    rpId: saved.rpId || window.location.hostname,
+    allowCredentials: [{ type: 'public-key', id: studentBase64UrlToBytes(saved.credentialId) }],
+    userVerification: 'required',
+    timeout: 60000
+  }});
+  if (!credential?.response) throw new Error('لم تكتمل عملية التحقق.');
+  const result = await studentCheckWebAuthnResponse(
+    credential.response, 'webauthn.get', challengeText, saved.rpId || window.location.hostname
+  );
+  const authData = result.authenticatorData;
+  const counter = new DataView(authData.buffer, authData.byteOffset, authData.byteLength).getUint32(33);
+  const previous = Number(saved.signCount || 0);
+  if (counter > 0 && previous > 0 && counter <= previous) throw new Error('تم رفض استجابة تحقق قديمة أو مكررة.');
+  const clientHash = new Uint8Array(await crypto.subtle.digest('SHA-256', result.clientDataBytes));
+  const signedData = studentConcatBytes(authData, clientHash);
+  const keyBytes = studentBase64UrlToBytes(saved.publicKeyB64);
+  let importAlgorithm, verifyAlgorithm, signature = new Uint8Array(credential.response.signature);
+  if (Number(saved.algorithm) === -7) {
+    importAlgorithm = { name: 'ECDSA', namedCurve: 'P-256' };
+    verifyAlgorithm = { name: 'ECDSA', hash: 'SHA-256' };
+    signature = studentDerEcdsaToRaw(signature);
+  } else {
+    importAlgorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    verifyAlgorithm = { name: 'RSASSA-PKCS1-v1_5' };
+  }
+  const publicKey = await crypto.subtle.importKey('spki', keyBytes, importAlgorithm, false, ['verify']);
+  if (!await crypto.subtle.verify(verifyAlgorithm, publicKey, signature, signedData)) {
+    throw new Error('فشل التحقق من توقيع جهازك.');
+  }
+  if (counter > 0) {
+    saved.signCount = counter;
+    studentStorageWrite(studentPasskeyKey(uid), JSON.stringify(saved));
+  }
+  return true;
+}
+function showStudentLockScreen(uid) {
+  const mount = $('portalMount');
+  if (!mount) return;
+  $('loginView')?.classList.add('hidden');
+  $('logoutTop')?.classList.add('hidden');
+  mount.innerHTML = '<section class="card" id="studentLocalLockCard" style="max-width:520px;margin:28px auto;text-align:center">' +
+    '<div style="font-size:42px;margin-bottom:10px" aria-hidden="true">🔒</div>' +
+    '<h2>بوابة الطالب مقفلة</h2>' +
+    '<p class="hint">بيانات الطالب محفوظة. افتح البوابة بتأكيد البصمة أو قفل الشاشة المسجل على هذا الجهاز.</p>' +
+    '<div class="actions" style="justify-content:center;margin-top:18px">' +
+    '<button class="btn" type="button" data-action="student-passkey-unlock" id="studentPasskeyUnlockBtn">فتح بالبصمة أو قفل الشاشة</button>' +
+    '<button class="btn secondary" type="button" data-action="student-full-signout">خروج كامل</button></div>' +
+    '<p class="hint" id="studentLockFallbackHint" style="margin-top:14px"></p></section>';
+  currentPortal = 'student_locked';
+  authorizedPortal = 'student';
+  setRouteHash('student');
+  if (!getStudentPasskey(uid)) {
+    $('studentPasskeyUnlockBtn')?.classList.add('hidden');
+    const hint = $('studentLockFallbackHint');
+    if (hint) hint.textContent = 'لم تُفعّل وسيلة الفتح على هذا الجهاز. اختر «خروج كامل» ثم سجّل الدخول بالبريد وكلمة المرور؛ سيبقى ملف الطالب محفوظاً ولن تظهر استمارة تسجيل جديدة لهذا الحساب.';
+  }
+}
+async function lockStudentPortal() {
+  const user = auth?.currentUser;
+  if (!user?.uid || authorizedPortal !== 'student' || !studentRecord) {
+    notify('قفل البوابة متاح من حساب الطالب فقط.', 'error');
+    return;
+  }
+  if (!getStudentPasskey(user.uid)) {
+    notify('فعّل البصمة أو قفل الشاشة أولاً، ثم استخدم قفل البوابة.', 'warn');
+    return;
+  }
+  if (!studentStorageWrite(studentLockKey(user.uid), '1')) {
+    notify('تعذر حفظ حالة القفل على هذا الجهاز. استخدم الخروج الكامل بدلاً من ذلك.', 'error');
+    return;
+  }
+  showStudentLockScreen(user.uid);
+}
+async function unlockStudentPortal() {
+  const user = auth?.currentUser;
+  if (!user?.uid || !isStudentPortalLocked(user.uid)) return;
+  try {
+    await verifyStudentPasskey(user.uid);
+    studentStorageRemove(studentLockKey(user.uid));
+    if ($('portalMount')) $('portalMount').innerHTML = '';
+    await afterLogin(user);
+  } catch (error) {
+    console.warn('Student passkey unlock failed:', error);
+    notify(error?.name === 'NotAllowedError' ? 'لم يكتمل تأكيد البصمة. حاول مرة أخرى.' :
+      (error?.message || 'تعذر فتح بوابة الطالب.'), 'error');
+  }
+}
+async function studentFullSignOut() {
+  const uid = auth?.currentUser?.uid;
+  if (uid) studentStorageRemove(studentLockKey(uid));
+  await logout();
+}
 
 const $ = id => document.getElementById(id);
 
@@ -3032,7 +3240,7 @@ async function loadUniversityAdminData() {
       namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
       namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
       namedRead('head_requests', () => getAllDocsPaged('head_requests', [universityConstraint])),
-      namedRead('academic_submissions', () => getAllDocsPaged('academic_submissions', [where('university_name', '==', String(profile.university_name || ''))]))
+      namedRead('academic_submissions', () => getBahriAcademicSubmissionDocs())
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -3750,6 +3958,10 @@ async function initDb() {
     onAuthStateChanged(auth, async user => {
       if (suppressAuthListener) return;
       if (user) {
+        if (isStudentPortalLocked(user.uid)) {
+          showStudentLockScreen(user.uid);
+          return;
+        }
         try {
           await afterLogin(user);
         } catch (e) {
@@ -4293,7 +4505,8 @@ async function flushPendingRegistrations(user) {
           major: String(pendingStudent.major || '').trim().slice(0, 120),
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
-          department: String(pendingStudent.department || '').trim().slice(0, 120),
+          ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
+           ...(pendingStudent.batch ? { batch: String(pendingStudent.batch).trim().slice(0, 40) } : {}),
           qr_token: crypto.randomUUID(),
           lock_id: lockId,
           is_active: true,
@@ -4315,7 +4528,8 @@ async function flushPendingRegistrations(user) {
           university_name: String(pendingStudent.university_name || INSTITUTIONAL_TITLE).trim().slice(0, 140),
           college_name: String(pendingStudent.college_name || '').trim().slice(0, 140),
           major: String(pendingStudent.major || '').trim().slice(0, 120),
-          department: String(pendingStudent.department || '').trim().slice(0, 120),
+          ...(pendingStudent.department ? { department: String(pendingStudent.department).trim().slice(0, 120) } : {}),
+           ...(pendingStudent.batch ? { batch: String(pendingStudent.batch).trim().slice(0, 40) } : {}),
           status: 'pending', created_at: serverTimestamp(), updated_at: serverTimestamp()
         });
       }
@@ -4679,6 +4893,7 @@ async function afterLogin(passedUser = null) {
     }
 
     if (st) {
+      rememberKnownStudentAccount(user);
       if (isArchived(st) || st.is_active === false) {
         notify('تمت أرشفة ملف الطالب الخاص بك مؤقتاً. تواصل مع الإدارة لاستعادته.', 'error');
         await signOut(auth);
@@ -4778,7 +4993,7 @@ async function afterLogin(passedUser = null) {
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
     if ($('completeStudentCollege')) $('completeStudentCollege').value = pendingStudent?.college_name || '';
     if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
-    if ($('completeStudentDepartment')) $('completeStudentDepartment').value = pendingStudent?.department || '';
+    if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
     await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
   };
 
@@ -5037,6 +5252,13 @@ function renderStudentPortal(st) {
   $('welcomeLine').textContent = 'أهلاً ' + (st.full_name || 'بك') + ' في بوابة الطالب';
   $('studentPortalName').textContent = st.full_name;
   $('studentReturnHeadBtn')?.classList.toggle('hidden', !dualHeadProfile);
+  const passkeyButton = $('studentPasskeyEnrollBtn');
+  const hasPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
+  if (passkeyButton) {
+    passkeyButton.textContent = hasPasskey ? 'تم تفعيل وسيلة فتح البوابة' : 'تفعيل البصمة أو قفل الشاشة';
+    passkeyButton.disabled = hasPasskey;
+  }
+  $('studentLockBtn')?.classList.toggle('hidden', !hasPasskey);
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
@@ -5047,6 +5269,7 @@ function renderStudentPortal(st) {
     '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
     '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
     (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
+    (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
     (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
     (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
     '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
@@ -5529,11 +5752,11 @@ async function studentSignup(e) {
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
   const collegeName = $('signupStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const department = $('signupStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-  if (!fullName || !universityNumber || !collegeName || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
     return;
   }
   studentSignupInFlight = true;
@@ -5545,7 +5768,7 @@ async function studentSignup(e) {
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName, university_number: universityNumber,
-      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, department
+      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, batch: batchName
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم أكد حسابك لتثبيت بياناتك.', 'good');
@@ -5571,10 +5794,10 @@ async function completeStudentProfile(e) {
   const universityName = INSTITUTIONAL_TITLE;
   const collegeName = $('completeStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
   const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-  const department = $('completeStudentDepartment').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
 
-  if (!fullName || !universityNumber || !collegeName || !major || !department) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والقسم.', 'error');
+  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
+    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
     return;
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\s\-_/().]*$/u.test(universityNumber)) {
@@ -5612,7 +5835,7 @@ async function completeStudentProfile(e) {
     }
     batch.set(doc(db, 'students', user.uid), {
       user_id: user.uid, full_name: fullName, university_number: universityNumber,
-      university_name: universityName, college_name: collegeName, major, department,
+      university_name: universityName, college_name: collegeName, major, batch: batchName,
       qr_token: crypto.randomUUID(), lock_id: lockId,
       is_active: true, is_archived: false, created_by: user.uid,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -5622,7 +5845,7 @@ async function completeStudentProfile(e) {
       await setDoc(doc(db, 'academic_submissions', user.uid), {
         user_id: user.uid, student_id: user.uid, full_name: fullName,
         university_number: universityNumber, university_name: universityName,
-        college_name: collegeName, major, department, status: 'pending',
+        college_name: collegeName, major, batch: batchName, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
       notify('تم حفظ البيانات الخمسة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
@@ -5630,7 +5853,7 @@ async function completeStudentProfile(e) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
         full_name: fullName, university_number: universityNumber,
-        university_name: universityName, college_name: collegeName, major, department
+        university_name: universityName, college_name: collegeName, major, batch: batchName
       });
       notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال طلب المراجعة حالياً. سنعيد المحاولة عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
     }
@@ -5951,13 +6174,13 @@ function populateUniversitySelects() {
       if (prev) el.value = prev;
     });
 
-  const filterOpts = '<option value="">كل الجامعات</option>' +
+  const filterOpts = '<option value="">كل سجلات جامعة بحري</option>' +
     allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
   ['globalUniFilter', 'specUniFilter', 'deptUniFilter'].forEach(id => {
     const el = $(id);
     if (!el) return;
     const prev = el.value;
-    el.innerHTML = id === 'globalUniFilter' ? '<option value="">جميع الجامعات</option>' + allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') : filterOpts;
+    el.innerHTML = id === 'globalUniFilter' ? '<option value="">جامعة بحري</option>' + allUnis.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('') : filterOpts;
     if (prev) el.value = prev;
   });
 }
@@ -6371,7 +6594,7 @@ function populateCollegeUniversitySelects() {
   const filter = $('collegeUniFilter');
   if (filter) {
     const prev = filter.value;
-    filter.innerHTML = '<option value="">كل الجامعات</option>' + universities
+    filter.innerHTML = '<option value="">كل سجلات جامعة بحري</option>' + universities
       .filter(u => !isArchived(u))
       .map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
     if (prev) filter.value = prev;
@@ -7239,6 +7462,17 @@ async function viewStudentDetailHistory(id) {
 }
 
 // ==================== HEAD REQUESTS & STAFF PROFILES ====================
+const BAHRI_ACADEMIC_SUBMISSION_NAMES = ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'];
+
+async function getBahriAcademicSubmissionDocs() {
+  const results = await Promise.all(BAHRI_ACADEMIC_SUBMISSION_NAMES.map(name =>
+    getAllDocsPaged('academic_submissions', [where('university_name', '==', name)])
+  ));
+  const unique = new Map();
+  results.flat().forEach(item => unique.set(item.id, item));
+  return [...unique.values()];
+}
+
 async function loadAcademicSubmissions() {
   if (!db) return;
   try {
@@ -7247,9 +7481,7 @@ async function loadAcademicSubmissions() {
       academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderAcademicSubmissions();
     } else if (roleIsUniversityAdmin() && currentPortal === 'university') {
-      const docs = await getAllDocsPaged('academic_submissions', [
-        where('university_name', '==', String(profile.university_name || ''))
-      ]);
+      const docs = await getBahriAcademicSubmissionDocs();
       universityAdminCache.academicSubmissions = docs.map(d => ({ id: d.id, ...d.data() }));
       renderUniversityAdminAcademicSubmissions();
     }
@@ -7268,7 +7500,8 @@ function renderAcademicSubmissionRows(rows, allowReview, allowGenderVerification
     const cls = s.status === 'pending' ? 'warn' : s.status === 'rejected' ? 'danger' : 'neutral';
     return '<div class="item"><div class="item-main"><strong>' + esc(s.full_name) + '</strong><small>' +
       esc(s.university_name) + ' · الكلية المقترحة: ' + esc(s.college_name || 'غير محددة') +
-      ' · التخصص: ' + esc(s.major) + ' · القسم: ' + esc(s.department || 'غير محدد') +
+      ' · التخصص: ' + esc(s.major) + ' · الدفعة: ' + esc(s.batch || 'غير محددة') +
+      (s.department ? ' · القسم: ' + esc(s.department) : '') +
       ' · الرقم الجامعي: ' + esc(s.university_number) +
       '</small></div><div class="item-actions"><span class="pill ' + cls + '">' + label + '</span>' +
       (allowReview && s.status === 'pending'
@@ -7334,6 +7567,73 @@ function resolveStudentSpecializationForUniversity(universityId, major, submitte
   return resolved[0];
 }
 
+async function ensureStudentAcademicCatalogForUniversity(university, submittedMajor, submittedCollegeName, specRows, collegeRows) {
+  const uid = auth?.currentUser?.uid;
+  const collegeInput = String(submittedCollegeName || '').trim().slice(0, 140);
+  const majorInput = String(submittedMajor || '').trim().slice(0, 120);
+  if (!uid || !collegeInput || !majorInput || !university?.id || !university?.name) {
+    throw new Error('بيانات الكلية أو التخصص غير مكتملة.');
+  }
+
+  let collegeMatches = collegeRows.filter(item => isActiveRecord(item) &&
+    item.university_id === university.id &&
+    academicNamesEquivalent(item.name, collegeInput, 'college'));
+  if (collegeMatches.length > 1) {
+    throw new Error('اسم الكلية يطابق أكثر من سجل. وحّد سجلات الكلية أولاً.');
+  }
+
+  let college = collegeMatches[0] || null;
+  if (!college) {
+    const canonicalCollege = collegeInput;
+    collegeMatches = collegeRows.filter(item => isActiveRecord(item) &&
+      item.university_id === university.id &&
+      academicNamesEquivalent(item.name, canonicalCollege, 'college'));
+    if (collegeMatches.length > 1) throw new Error('الاسم المصحح يطابق أكثر من كلية. راجع السجلات أولاً.');
+    college = collegeMatches[0] || null;
+    if (!college) {
+      const collegeRef = doc(collection(db, 'colleges'));
+      const collegeData = {
+        university_id: university.id, university_name: university.name,
+        name: canonicalCollege, is_active: true, is_archived: false,
+        created_by: uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
+      };
+      await setDoc(collegeRef, collegeData);
+      college = { id: collegeRef.id, ...collegeData };
+    }
+  }
+
+  let specMatches = specRows.filter(item => isActiveRecord(item) &&
+    item.university_id === university.id && item.college_id === college.id &&
+    academicNamesEquivalent(item.name, majorInput, 'specialization'));
+  if (specMatches.length > 1) {
+    throw new Error('اسم التخصص يطابق أكثر من سجل داخل الكلية. وحّد السجلات أولاً.');
+  }
+
+  let specialization = specMatches[0] || null;
+  if (!specialization) {
+    const canonicalMajor = majorInput;
+    specMatches = specRows.filter(item => isActiveRecord(item) &&
+      item.university_id === university.id && item.college_id === college.id &&
+      academicNamesEquivalent(item.name, canonicalMajor, 'specialization'));
+    if (specMatches.length > 1) throw new Error('الاسم المصحح يطابق أكثر من تخصص. راجع السجلات أولاً.');
+    specialization = specMatches[0] || null;
+    if (!specialization) {
+      const specializationRef = doc(collection(db, 'specializations'));
+      const specializationData = {
+        name: canonicalMajor, college_id: college.id,
+        ...(String(college.name || '').length <= 120 ? { college_name: college.name } : {}),
+        university_id: university.id, university_name: university.name,
+        is_active: true, is_archived: false,
+        created_by: uid, created_at: serverTimestamp(), updated_at: serverTimestamp()
+      };
+      await setDoc(specializationRef, specializationData);
+      specialization = { id: specializationRef.id, ...specializationData };
+    }
+  }
+
+  return { college, specialization };
+}
+
 function renderUniversityAdminAcademicSubmissions() {
   const el = $('uniAdminAcademicSubmissions');
   if (!el) return;
@@ -7348,7 +7648,7 @@ async function reviewUniversityAcademicSubmission(id, status) {
   const row = (universityAdminCache.academicSubmissions || []).find(item => item.id === id);
   const university = universityAdminCache.university;
   if (!row || row.status !== 'pending' || !university ||
-      row.university_name !== profile.university_name ||
+      !isBahriUniversityRecord({ name: row.university_name }) ||
       university.id !== profile.university_id) {
     notify('طلب الطالب غير صالح أو لا يتبع جامعتك.', 'error');
     return;
@@ -7366,8 +7666,8 @@ async function reviewUniversityAcademicSubmission(id, status) {
       return;
     }
     if (!isActiveRecord(university)) throw new Error('سجل الجامعة غير نشط.');
-    const resolved = resolveStudentSpecializationForUniversity(
-      university.id, row.major, row.college_name || '',
+    const resolved = await ensureStudentAcademicCatalogForUniversity(
+      university, row.major, row.college_name || '',
       universityAdminCache.specializations, universityAdminCache.colleges
     );
     const specialization = resolved.specialization;
@@ -7553,16 +7853,11 @@ async function resolveCanonicalBahriUniversity() {
   const allUniversityRecords = universityDocs.map(d => ({ id: d.id, ...d.data() }));
   const namedBahriRecords = allUniversityRecords.filter(isBahriUniversityRecord);
 
-  // This live version is dedicated to Bahri. If the collection contains exactly
-  // one university document, treat that sole document as Bahri even when its
-  // display name is stored in an older/unexpected format.
-  // If multiple documents exist, keep the explicit Bahri-name match to avoid
-  // linking a manager to another university.
-  const bahriRecords = namedBahriRecords.length
-    ? namedBahriRecords
-    : allUniversityRecords.length === 1
-      ? allUniversityRecords
-      : [];
+  // Never infer that a sole university record is Bahri from cardinality alone.
+  // Only records whose stored name explicitly identifies Bahri may be candidates.
+  // This prevents granting a Bahri manager role against an unrelated or malformed
+  // legacy university document.
+  const bahriRecords = namedBahriRecords;
   universities = bahriRecords;
 
   // Firestore security rules require these exact boolean values.
@@ -9851,6 +10146,10 @@ function showLoginMode(mode) {
   // panel is shown. This prevents registered students from briefly landing on signup
   // while their Firestore student record is still being restored.
   if (auth?.currentUser) {
+    if (isStudentPortalLocked(auth.currentUser.uid)) {
+      showStudentLockScreen(auth.currentUser.uid);
+      return;
+    }
     if (authorizedPortal === 'student' && studentRecord) {
       setRouteHash('student');
       renderStudentPortal(studentRecord);
@@ -9888,7 +10187,10 @@ function showLoginMode(mode) {
   Object.entries(panels).forEach(([key, el]) => {
     if (el) el.classList.toggle('hidden', key !== mode);
   });
-  if (mode === 'student') switchStudentAuthTab('login');
+  if (mode === 'student') {
+    switchStudentAuthTab('login');
+    applyKnownStudentAccountRestriction();
+  }
   if (mode === 'university') {
     $('universityAuthRequestPane')?.classList.add('hidden');
     $('universityAuthLoginPane')?.classList.remove('hidden');
@@ -9945,6 +10247,10 @@ document.addEventListener('click', async e => {
       document.querySelectorAll('#loginModeUniversity [data-action="university-auth-tab"]').forEach(x => x.classList.toggle('active', x === b));
     }
     else if (a === 'applicant-signout') await signOut(auth);
+    else if (a === 'student-passkey-enroll') await registerStudentPasskey();
+    else if (a === 'student-lock') await lockStudentPortal();
+    else if (a === 'student-passkey-unlock') await unlockStudentPortal();
+    else if (a === 'student-full-signout') await studentFullSignOut();
     else if (a === 'check-verification') await checkEmailVerification();
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
