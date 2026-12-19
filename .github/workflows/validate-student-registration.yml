@@ -112,7 +112,8 @@ jobs:
               'lecture records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /lectures/{lectureId}'):rules.index('// Attendance records')],
               'attendance records are not readable by platform admin': 'isAdmin()' not in rules[rules.index('match /attendance/{attendanceId}'):rules.index('// Counterpart head attendance')],
               'results are scoped to university and college managers': 'match /student_results/{studentUid}' in rules and 'collegeTenantMatches(resource.data)' in rules[rules.index('match /student_results/{studentUid}'):rules.index('// Major Head requests')],
-              'head appointment is approved from university portal': "reviewUniversityHeadRequest(b.dataset.id, 'university_approved')" in html,
+              'specialization-head approval is handled by the college portal': "reviewCollegeHeadRequest(b.dataset.id, b.dataset.status)" in html and "reviewHeadAppointmentByCollege" in html,
+              'university portal does not approve specialization-head requests': 'طلبات رئاسة التخصص تُراجع وتعتمد من مدير الكلية المسندة' in html,
               'college admin device role is accepted by rules': "'college_admin'" in rules[rules.index('function isValidUserDevice'):rules.index('function isValidStudentLock')],
               'platform admin dashboard is platform-only': "async function loadAllWorkspaceData()" in html and "loadUniversityManagerRequests()" in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")] and "loadStudents()" not in html[html.index("async function loadAllWorkspaceData()"):html.index("async function renderHeadAdminSciencesCourses()")],
           }
