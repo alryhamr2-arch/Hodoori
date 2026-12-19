@@ -453,7 +453,7 @@ service cloud.firestore {
         data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
         data.role in ['admin', 'head', 'university_admin', 'college_admin', 'student'] &&
         (!('gender' in data) || data.gender in ['male', 'female']) &&
-        (!('roles' in data) || (data.roles is list && data.roles.hasAll([data.role]) && data.roles.hasOnly(['head', 'student', 'college_admin']) && (data.role != 'college_admin' || data.roles.hasOnly(['college_admin'])))) &&
+        (!('roles' in data) || (data.roles is list && data.roles.hasAll([data.role]) && ((data.role == 'college_admin' && data.roles.hasOnly(['college_admin'])) || (data.role != 'college_admin' && data.roles.hasOnly(['head', 'student']))))) &&
         (data.role != 'university_admin' ||
           (data.university_id is string && data.university_id.size() >= 1 &&
            data.university_name is string && data.university_name.size() >= 1 &&
