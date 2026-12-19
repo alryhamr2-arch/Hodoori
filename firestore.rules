@@ -2377,7 +2377,8 @@ service cloud.firestore {
             (
               incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'department', 'updated_at']) &&
               incoming().full_name is string && incoming().full_name.size() >= 1 && incoming().full_name.size() <= 120 &&
-              incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120
+              (!('department' in incoming()) ||
+                (incoming().department is string && incoming().department.size() >= 1 && incoming().department.size() <= 120))
             ) ||
             (
               incoming().diff(existing()).affectedKeys().hasOnly([
