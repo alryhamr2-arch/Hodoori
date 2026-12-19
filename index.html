@@ -1869,6 +1869,15 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
   </section>
   </template>
 
+  <template id="tpl-college-manager-applicant">
+    <section class="card" id="collegeManagerApplicantPortal" style="max-width:620px;margin:28px auto">
+      <div class="section-title"><h2>طلب إدارة الكلية</h2><span class="pill warn" id="collegeManagerApplicantBadge">قيد المراجعة</span></div>
+      <p id="collegeManagerApplicantStatus" class="notice warn">طلبك محفوظ وينتظر مراجعة مدير جامعة بحري وتحديد الكلية المسندة.</p>
+      <p class="hint">لن تُفتح بوابة إدارة الكلية إلا بعد اعتماد الطلب وإسناد كلية محددة لهذا الحساب.</p>
+      <button class="btn light full" type="button" data-action="logout">تسجيل الخروج</button>
+    </section>
+  </template>
+
   <template id="tpl-college-admin-portal">
     <section id="collegeAdminPortal">
       <div class="card staff-header-card">
@@ -3287,7 +3296,7 @@ function handleRouteNavigation() {
     showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الجامعة المعتمد فقط.', true);
     return;
   }
-  if (requested === 'college' && authorizedPortal !== 'college_admin') {
+  if (requested === 'college' && authorizedPortal !== 'college_admin' && authorizedPortal !== 'college_applicant') {
     showUnauthorizedAccess('تم رفض الوصول: هذه البوابة مخصصة لمدير الكلية المعتمد فقط.', true);
     return;
   }
@@ -5164,6 +5173,22 @@ async function afterLogin(passedUser = null) {
       authorizedPortal = 'college_admin'; setSavedIntent('auto'); setRouteHash('college');
       if (mountPortalTemplate('tpl-college-admin-portal', 'college')) applyCollegeAdminPortal();
       else showUnauthorizedAccess('تعذر فتح بوابة الكلية المسندة لهذا الحساب.', false);
+      return;
+    }
+
+    const collegeRequestSnap = await getDoc(doc(db, 'college_manager_requests', user.uid)).catch(() => null);
+    if (collegeRequestSnap?.exists() && ['pending','rejected'].includes(collegeRequestSnap.data().status)) {
+      const requestData = collegeRequestSnap.data();
+      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
+      authorizedPortal = 'college_applicant';
+      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
+      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
+      if (requestData.status === 'rejected') {
+        if (badge) { badge.textContent = 'مرفوض'; badge.className = 'pill danger'; }
+        if (status) { status.textContent = 'تم رفض طلب إدارة الكلية. تواصل مع إدارة جامعة بحري لمعرفة التفاصيل.'; status.className = 'notice error'; }
+      }
+      $('welcomeLine').textContent = 'حالة طلب إدارة الكلية';
+      setRouteHash('college');
       return;
     }
 
