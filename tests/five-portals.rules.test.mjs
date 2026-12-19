@@ -53,7 +53,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'profiles/college_manager_a'), {
       id: 'college_manager_a', full_name: 'مدير كلية أ', email: 'college-a@example.com',
       role: 'college_admin', university_id: 'uni_bahri', university_name: 'جامعة بحري',
-      college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false
+      college_id: 'college_a', college_name: 'كلية أ', is_active: true, is_archived: false,
+      created_at: now, updated_at: now
     });
     await setDoc(doc(db, 'profiles/student_a'), {
       id: 'student_a', full_name: 'طالب أ', email: 'student-a@example.com',
