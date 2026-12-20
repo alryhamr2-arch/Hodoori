@@ -158,6 +158,13 @@ service cloud.firestore {
         profile.university_id.size() >= 1 &&
         profile.specialization_id is string &&
         profile.specialization_id.size() >= 1 &&
+        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch is string &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch.size() >= 1 &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id == profile.university_id &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id == profile.specialization_id &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == profile.major &&
+        (!('batch' in profile) || profile.batch == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch) &&
         isActiveUniversityRecord(profile.university_id) &&
         isActiveHeadSpecialization(
           profile.specialization_id,
@@ -423,6 +430,8 @@ service cloud.firestore {
         approvedRequest.data.college_name == data.college_name &&
         approvedRequest.data.specialization_id == data.specialization_id &&
         approvedRequest.data.major == data.major &&
+        approvedRequest.data.batch == data.batch &&
+        data.batch is string && data.batch.size() >= 1 &&
         approvedRequest.data.gender == data.gender &&
         data.id == uid &&
         data.role == 'head' &&
@@ -471,7 +480,7 @@ service cloud.firestore {
         existingAssignment.is_active == true &&
         existingAssignment.university_id == myProfile().university_id &&
         slotId == existingAssignment.university_id + '__' +
-          existingAssignment.specialization_id + '__' + existingAssignment.gender &&
+          existingAssignment.specialization_id + '__' + existingAssignment.batch + '__' + existingAssignment.gender &&
         incomingAssignment.uid == existingAssignment.uid &&
         incomingAssignment.gender == existingAssignment.gender &&
         incomingAssignment.university_id == existingAssignment.university_id &&
@@ -483,11 +492,27 @@ service cloud.firestore {
         getAfter(profilePath).data.role == 'head' &&
         getAfter(profilePath).data.is_active == false &&
         getAfter(profilePath).data.university_id == existingAssignment.university_id &&
-        getAfter(profilePath).data.specialization_id == existingAssignment.specialization_id;
+        getAfter(profilePath).data.specialization_id == existingAssignment.specialization_id &&
+        getAfter(profilePath).data.batch == existingAssignment.batch;
     }
 
     function headMajor() {
       return myProfile().major;
+    }
+
+    function headBatch() {
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return ('batch' in myProfile() && myProfile().batch is string)
+        ? myProfile().batch
+        : get(studentPath).data.batch;
+    }
+
+    function headStudentTenantMatches(data) {
+      return headTenantMatches(data) && ('batch' in data) && data.batch is string && data.batch == headBatch();
+    }
+
+    function headAttendanceReadTenantMatches(data) {
+      return headTenantMatches(data) && ('batch' in data) && data.batch is string && data.batch == headBatch();
     }
 
     function studentTenantMatches(data) {
@@ -818,9 +843,9 @@ service cloud.firestore {
     }
 
     function isValidAttendance(data) {
-      return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
+      return data.keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'batch', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
         data.keys().hasOnly([
-          'student_id', 'student_uid', 'student_name', 'university_number', 'major',
+          'student_id', 'student_uid', 'student_name', 'university_number', 'major', 'batch',
           'university_id', 'university_name', 'specialization_id', 'college_id', 'lecture_id', 'lecture_title', 'lecture_date',
           'source', 'note', 'status', 'is_archived', 'recorded_by', 'attended_at',
           'updated_at', 'archived_at', 'archived_by'
@@ -830,6 +855,7 @@ service cloud.firestore {
         data.student_name is string && data.student_name.size() >= 1 && data.student_name.size() <= 120 &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
+        data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40 &&
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
@@ -854,6 +880,8 @@ service cloud.firestore {
         data.university_id == profile.university_id &&
         data.specialization_id == profile.specialization_id &&
         data.major == profile.major &&
+        ('batch' in data) && data.batch == headBatch() &&
+        studentData.batch == headBatch() &&
         lectureData.university_id == profile.university_id &&
         lectureData.specialization_id == profile.specialization_id &&
         lectureData.major == profile.major &&
@@ -877,10 +905,10 @@ service cloud.firestore {
     }
 
     function isValidHeadRequest(data) {
-      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'status', 'created_at', 'updated_at']) &&
+      return data.keys().hasAll(['user_id', 'full_name', 'email', 'major', 'batch', 'status', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
           'user_id', 'full_name', 'email', 'university_id', 'university_name',
-          'college_id', 'college_name', 'specialization_id', 'major', 'status', 'is_archived',
+          'college_id', 'college_name', 'specialization_id', 'major', 'batch', 'status', 'is_archived',
           'gender', 'reviewed_by', 'review_note', 'university_reviewed_by', 'university_reviewed_at', 'university_review_note', 'approved_by', 'approved_at', 'final_approved_by', 'final_approved_at', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         isValidId(data.user_id) &&
@@ -892,6 +920,7 @@ service cloud.firestore {
         (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
+        data.batch is string && data.batch.size() >= 1 && data.batch.size() <= 40 &&
         (!('gender' in data) || data.gender in ['male', 'female']) &&
         data.status in ['pending', 'university_approved', 'approved', 'rejected'] &&
         (!('is_archived' in data) || data.is_archived is bool) &&
@@ -1253,13 +1282,13 @@ match /test/connection {
       allow get: if isValidId(studentId) && (
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
-        (headTenantMatches(existing()) && isNotArchived(existing())) ||
+        (headStudentTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
-        headTenantMatches(existing()) ||
+        headStudentTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
       allow create: if isValidId(studentId) &&
         isVerifiedUser() &&
@@ -1426,13 +1455,13 @@ match /test/connection {
       allow get: if isValidId(attendanceId) && (
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
-        (isHead() && resource == null) || (headTenantMatches(existing()) && isNotArchived(existing())) ||
+        (isHead() && resource == null) || (headAttendanceReadTenantMatches(existing()) && isNotArchived(existing())) ||
         (isVerifiedUser() && resource != null && existing().student_uid == request.auth.uid && isNotArchived(existing()))
       );
       allow list: if
         universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
-        headTenantMatches(existing()) ||
+        headAttendanceReadTenantMatches(existing()) ||
         (isVerifiedUser() && existing().student_uid == request.auth.uid);
       allow create: if isValidId(attendanceId) &&
         isVerifiedUser() &&
@@ -1469,7 +1498,7 @@ match /test/connection {
         ) &&
         incoming().keys().hasAll(['student_id', 'student_name', 'university_number', 'major', 'lecture_id', 'lecture_title', 'lecture_date', 'recorded_by', 'attended_at']) &&
         incoming().keys().hasOnly([
-          'student_id', 'student_uid', 'student_name', 'university_number', 'major',
+          'student_id', 'student_uid', 'student_name', 'university_number', 'major', 'batch',
           'university_id', 'university_name', 'specialization_id', 'college_id',
           'lecture_id', 'lecture_title', 'lecture_date', 'source', 'note', 'status',
           'is_archived', 'recorded_by', 'attended_at', 'updated_at', 'archived_at', 'archived_by'
@@ -1479,6 +1508,7 @@ match /test/connection {
         (!('is_archived' in incoming()) || incoming().is_archived is bool) &&
         (!('archived_by' in incoming()) || incoming().archived_by is string) &&
         incoming().student_id == existing().student_id &&
+        incoming().batch == existing().batch &&
         incoming().lecture_id == existing().lecture_id &&
         incoming().recorded_by == existing().recorded_by &&
         incoming().attended_at == existing().attended_at &&
@@ -1492,7 +1522,7 @@ match /test/connection {
     // Counterpart head attendance is written only by trusted Cloud Functions.
     match /head_attendance/{attendanceId} {
       allow get, list: if
-        (isHead() && headTenantMatches(resource.data)) ||
+        (isHead() && headAttendanceReadTenantMatches(resource.data)) ||
         (isUniversityAdmin() && resource.data.university_id == myProfile().university_id) ||
         (isCollegeAdmin() && collegeTenantMatches(resource.data));
       allow create, update, delete: if false;
@@ -1647,29 +1677,32 @@ match /test/connection {
     match /head_assignments/{slotId} {
       allow get: if
         (isHead() && (
-          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__male' ||
-          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__female'
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__' + headBatch() + '__male' ||
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__' + headBatch() + '__female'
         )) ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id)) ||
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           (slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__male' ||
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__' +
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch + '__male' ||
            slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__female'));
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__' +
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch + '__female));
       allow list: if universityTenantMatches(resource.data);
       allow create: if approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data) &&
-        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
-        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
         incoming().is_active == true && incoming().approved_by == request.auth.uid &&
         incoming().approved_at == request.time &&
-        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().batch + '__' + incoming().gender &&
         existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.user_id == incoming().uid &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.university_id == incoming().university_id &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.specialization_id == incoming().specialization_id &&
+        getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.batch == incoming().batch &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.gender == incoming().gender &&
         existsAfter(/databases/$(database)/documents/profiles/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
@@ -1791,6 +1824,9 @@ match /test/connection {
         incoming().college_name is string && incoming().college_name.size() >= 1 &&
         incoming().specialization_id is string &&
         incoming().major is string && incoming().major.size() >= 1 &&
+        incoming().batch is string && incoming().batch.size() >= 1 &&
+        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch == incoming().batch &&
         isNotArchived(incoming()) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
