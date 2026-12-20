@@ -7544,20 +7544,34 @@ async function loadPublicAcademicCatalogs() {
       where('is_active', '==', true),
       where('is_archived', '==', false)
     ];
-    const [collegeResult, specializationResult] = await Promise.allSettled([
-      getAllDocsPaged('colleges', publicCatalogConstraints),
-      getAllDocsPaged('specializations', publicCatalogConstraints)
-    ]);
+    const collegeResult = await getAllDocsPaged('colleges', publicCatalogConstraints);
+    if (collegeResult.length === 0) throw new Error('لم تُرجع قاعدة البيانات كليات جامعة بحري.');
 
-    if (collegeResult.status === 'rejected') throw collegeResult.reason;
-    colleges = collegeResult.value
+    colleges = collegeResult
       .map(d => ({ id: d.id, ...d.data() }))
       .filter(c => c.university_id === bahri.id && isActiveRecord(c));
 
-    specializations = specializationResult.status === 'fulfilled'
-      ? specializationResult.value.map(d => ({ id: d.id, ...d.data() }))
-          .filter(sp => sp.university_id === bahri.id && isActiveRecord(sp))
-      : [];
+    // Specialization records across older colleges are not all guaranteed
+    // to carry the same university_id / active flags. Read each college's
+    // catalog by its stable college_id, then apply the shared active rule.
+    const specializationResults = await Promise.allSettled(
+      colleges.map(c => getAllDocsPaged('specializations', [where('college_id', '==', c.id)]))
+    );
+    const specializationMap = new Map();
+    specializationResults.forEach((result, index) => {
+      if (result.status !== 'fulfilled') {
+        console.error('Specializations load failed for college:', colleges[index]?.id, result.reason);
+        return;
+      }
+      result.value.forEach(d => {
+        const item = { id: d.id, ...d.data() };
+        if (item.college_id === colleges[index].id && isActiveRecord(item)) {
+          if (!item.university_id) item.university_id = bahri.id;
+          specializationMap.set(item.id, item);
+        }
+      });
+    });
+    specializations = [...specializationMap.values()];
 
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
     const collegeDatalist = $('collegesDatalist');
