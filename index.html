@@ -9896,8 +9896,8 @@ async function stopScan() {
 
 let lastScanned = '';
 async function recordAttendance(token, lectureId) {
-  if (!roleIsAdmin() && !roleIsHead()) {
-    notify('غير مصرح للطالب بتسجيل حضوره بنفسه.', 'error');
+  if (!roleIsHead()) {
+    notify('تسجيل الحضور عبر QR متاح لرئيس التخصص المعتمد فقط.', 'error');
     return;
   }
   if (token === lastScanned) return;
@@ -9914,9 +9914,11 @@ async function recordAttendance(token, lectureId) {
   }
 
   try {
-    const sq = roleIsHead()
-      ? query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
-      : query(collection(db, 'students'), where('qr_token', '==', token), limit(1));
+    const sq = query(collection(db, 'students'),
+      where('university_id', '==', profile.university_id),
+      where('specialization_id', '==', profile.specialization_id),
+      where('major', '==', profile.major),
+      where('qr_token', '==', token), limit(1));
 
     let studentSnap;
     try {
