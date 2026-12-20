@@ -908,19 +908,21 @@ service cloud.firestore {
 
     function headAttendanceTenantMatches(data, lectureData, studentData) {
       let profile = myProfile();
-      let batch = headBatch();
-      return isHeadAttendanceActor() &&
+      return profile.role == 'head' &&
+        profile.is_active == true &&
+        profile.is_archived == false &&
+        profile.batch is string &&
         data.university_id == profile.university_id &&
         data.specialization_id == profile.specialization_id &&
         data.major == profile.major &&
-        ('batch' in data) && data.batch == batch &&
-        studentData.batch == batch &&
-        lectureData.university_id == profile.university_id &&
-        lectureData.specialization_id == profile.specialization_id &&
-        lectureData.major == profile.major &&
+        ('batch' in data) && data.batch == profile.batch &&
+        studentData.batch == profile.batch &&
         studentData.university_id == profile.university_id &&
         studentData.specialization_id == profile.specialization_id &&
-        studentData.major == profile.major;
+        studentData.major == profile.major &&
+        lectureData.university_id == profile.university_id &&
+        lectureData.specialization_id == profile.specialization_id &&
+        lectureData.major == profile.major;
     }
 
     function isValidUniversityManagerRequest(data) {
