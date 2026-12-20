@@ -148,7 +148,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
 
   await db.doc(`head_assignments/uni_a__spec_a__2026__male`).set({
     uid: maleHead.uid, gender: "male", university_id: "uni_a",
-    college_id: "college_a", specialization_id: "spec_a", is_active: true
+    college_id: "college_a", specialization_id: "spec_a", batch: "2026", is_active: true
   });
   await db.doc(`head_assignments/uni_a__spec_a__2026__female`).set({
     uid: femaleHead.uid, gender: "female", university_id: "uni_a",
