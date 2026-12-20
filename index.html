@@ -7530,13 +7530,17 @@ async function loadPublicAcademicCatalogs() {
     const bahri = universities.length === 1 ? universities[0] : null;
     if (!bahri) throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد.');
 
-    // Match the same university_id query already used successfully by the
-    // university-admin portal. Do not require explicit is_active/is_archived
-    // fields in Firestore: older valid catalog rows may omit either field.
-    const universityConstraint = [where('university_id', '==', bahri.id)];
+    // Public Firestore list rules permit only active, non-archived catalog
+    // documents. Include every rule condition in the query; rules are not
+    // post-query filters, so university_id alone is denied for public users.
+    const publicCatalogConstraints = [
+      where('university_id', '==', bahri.id),
+      where('is_active', '==', true),
+      where('is_archived', '==', false)
+    ];
     const [collegeResult, specializationResult] = await Promise.allSettled([
-      getAllDocsPaged('colleges', universityConstraint),
-      getAllDocsPaged('specializations', universityConstraint)
+      getAllDocsPaged('colleges', publicCatalogConstraints),
+      getAllDocsPaged('specializations', publicCatalogConstraints)
     ]);
 
     if (collegeResult.status === 'rejected') throw collegeResult.reason;
@@ -11078,8 +11082,6 @@ async function switchStudentAuthTab(tab) {
       collegeSelect.innerHTML = '<option value="">جارٍ تحميل كليات جامعة بحري...</option>';
     }
     await loadPublicAcademicCatalogs();
-    const universityId = $('signupStudentUniversityId')?.value || '';
-    populateStudentCollegeSelect('signupStudent', universityId);
   }
 }
 
