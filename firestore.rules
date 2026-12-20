@@ -391,9 +391,11 @@ service cloud.firestore {
         existingStudent.university_id == myProfile().university_id &&
         existingStudent.specialization_id == myProfile().specialization_id &&
         existingStudent.major == myProfile().major &&
+        existingStudent.batch == headBatch() &&
         incomingStudent.university_id == existingStudent.university_id &&
         incomingStudent.specialization_id == existingStudent.specialization_id &&
-        incomingStudent.major == existingStudent.major
+        incomingStudent.major == existingStudent.major &&
+        incomingStudent.batch == existingStudent.batch
       );
     }
 
