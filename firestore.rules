@@ -1178,6 +1178,7 @@ match /test/connection {
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
+        universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
