@@ -1645,7 +1645,11 @@ match /test/connection {
     // Approved head assignments: only central admins can create or change these records,
     // and each write must be atomic with the matching final approval and head profile.
     match /head_assignments/{slotId} {
-      allow get: if isHead() ||
+      allow get: if
+        (isHead() && (
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__male' ||
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__female'
+        )) ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id)) ||
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
@@ -1653,7 +1657,7 @@ match /test/connection {
             get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__male' ||
            slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
             get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__female'));
-      allow list: if isHead() || universityTenantMatches(resource.data);
+      allow list: if universityTenantMatches(resource.data);
       allow create: if approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
