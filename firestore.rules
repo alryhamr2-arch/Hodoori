@@ -1933,7 +1933,8 @@ match /test/connection {
     // One student identity per browser installation (random IndexedDB-backed device ID).
     // The opaque document ID is not listable; only a verified account may claim it once.
     match /device_claims/{deviceId} {
-      allow get: if isValidId(deviceId) && isVerifiedUser();
+      allow get: if isValidId(deviceId) && isVerifiedUser() &&
+        (resource == null || resource.data.user_id == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidId(deviceId) &&
         isVerifiedUser() &&
