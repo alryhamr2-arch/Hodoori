@@ -1543,19 +1543,6 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         </div>
       </div>
 
-      <section class="card exam-start-admin-card">
-        <div class="section-title"><h2>العدّ التنازلي لبداية الامتحانات</h2><span class="pill">حسب الكلية والدفعة</span></div>
-        <p class="hint">لكل كلية ودفعة موعد مستقل، ويظهر العدّ التنازلي للطلاب المطابقين فقط.</p>
-        <form id="uniExamStartForm" class="form-grid">
-          <div class="field"><label for="uniExamStartCollege">اسم الكلية</label><input id="uniExamStartCollege" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
-          <div class="field"><label for="uniExamStartBatch">الدفعة</label><input id="uniExamStartBatch" inputmode="numeric" maxlength="4" required placeholder="اكتب سنة الدفعة، مثال 2023"></div>
-          <div class="field"><label for="uniExamStartSpecialization">التخصص (اختياري)</label><input id="uniExamStartSpecialization" maxlength="120" placeholder="اتركه فارغاً لجميع تخصصات الدفعة"></div>
-          <div class="field"><label for="uniExamStartDate">تاريخ ووقت بداية الامتحانات</label><input id="uniExamStartDate" type="datetime-local" required></div>
-          <div class="field"><label for="uniExamStartNote">ملاحظة للطلاب (اختياري)</label><input id="uniExamStartNote" maxlength="240" placeholder="بداية امتحانات الفصل الدراسي"></div>
-          <button class="btn full" type="submit">حفظ موعد الكلية والدفعة</button>
-        </form>
-        <div id="uniExamStartStatus" class="notice" style="margin-top:12px">اختر الكلية والدفعة لعرض الموعد.</div>
-      </section>
       <div class="grid-3">
         <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات</span></div>
         <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات</span></div>
@@ -1563,24 +1550,6 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div class="card stat-card"><strong id="uniAdminStatHeads">—</strong><span>رؤساء التخصصات</span></div>
       </div>
 
-      <section class="card" id="uniAdminResultsManager">
-<div class="section-title"><h2>إدارة النتائج الأكاديمية</h2><span class="pill">حسب الكلية والدفعة</span></div>
-<p class="hint">ارفع كشف النتائج بصيغة PDF نصية قابلة لتحديد النص، ويجب أن يحتوي جدولاً واضحاً بأعمدة الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة. تتم المطابقة بالرقم الجامعي ثم التحقق من الاسم والكلية والتخصص والدفعة؛ وأي سجل غير مؤكد يُحال للمراجعة ولا تُنشر نتيجته.</p>
-<div class="form-grid">
-<div class="field"><label for="uniResultCollege">اسم الكلية</label><input id="uniResultCollege" list="uniResultCollegeSuggestions" maxlength="140" required placeholder="اكتب اسم الكلية"><datalist id="uniResultCollegeSuggestions"></datalist></div>
-<div class="field"><label for="uniResultBatch">الدفعة</label><input id="uniResultBatch" inputmode="numeric" maxlength="4" required placeholder="اكتب سنة الدفعة، مثال 2023"></div>
-<div class="field"><label for="uniResultYear">العام الأكاديمي</label><input id="uniResultYear" value="2025-2026"></div>
-<div class="field"><label for="uniResultType">نوع النتيجة</label><select id="uniResultType"><option value="final">النتيجة النهائية</option><option value="supplementary">نتيجة الملاحق</option><option value="repeat">نتيجة الإعادة</option></select></div>
-<div class="field full"><label for="uniResultCsv">ملف النتائج PDF</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
-</div>
-<div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومعاينة المطابقة</button><button class="btn danger" type="button" data-action="uni-admin-clear-result-type">إزالة نوع النتيجة المحدد لهذه الكلية والدفعة</button></div>
-<div id="uniAdminResultsStatus" class="notice" style="margin-top:12px">اكتب اسم الكلية والدفعة ونوع النتيجة ثم ارفع ملف PDF.</div><div id="uniAdminResultsPreview" class="list"></div></section>
-<section class="card" id="uniAdminResultReview">
- <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
- <p class="hint">تظهر هنا النتائج التي لم تتأكد مطابقتها للرقم والاسم والكلية والتخصص والدفعة. لا تظهر هذه النتائج للطلاب قبل اعتماد الربط من مدير الجامعة.</p>
- <div class="actions"><button class="btn secondary small" type="button" data-action="uni-admin-refresh-result-review">تحديث الحالات</button></div>
- <div id="uniAdminResultReviewList" class="list"><div class="empty">جارٍ تحميل الحالات…</div></div>
-</section>
 
       <div class="card">
         <div class="section-title"><h2>إدارة الكليات</h2><span class="pill">جامعتك فقط</span></div>
@@ -1604,29 +1573,6 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
       </div>
 
-      <div class="card">
-        <div class="section-title"><h2>المقررات والجداول</h2><span class="pill">جامعتك فقط</span></div>
-        <form id="uniAdminLectureForm" class="form-grid">
-          <div class="field"><label for="uniAdminLectureTitle">اسم المحاضرة / المقرر</label><input id="uniAdminLectureTitle" maxlength="160" required placeholder="اكتب اسم المقرر أو المحاضرة"></div>
-          <div class="field"><label for="uniAdminLectureDate">التاريخ</label><input id="uniAdminLectureDate" type="date" required></div>
-          <div class="field"><label for="uniAdminLectureYear">السنة الدراسية</label><input id="uniAdminLectureYear" inputmode="numeric" maxlength="1" required placeholder="مثال 2"></div>
-          <div class="field"><label for="uniAdminLectureSpecialization">التخصص</label><select id="uniAdminLectureSpecialization" required><option value="">اختر التخصص</option></select></div>
-          <div class="field"><label for="uniAdminLectureDepartment">القسم (اختياري)</label><input id="uniAdminLectureDepartment" maxlength="120" placeholder="الكل أو اسم القسم"></div>
-          <button class="btn" type="submit">إضافة مقرر / محاضرة</button>
-        </form>
-        <div id="uniAdminLectureList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل المقررات والجداول...</div></div>
-      </div>
-
-      <div class="card">
-        <div class="section-title"><h2>طلبات رؤساء التخصصات</h2><span class="pill">طلبات جامعتك فقط</span></div>
-        <p class="hint">اعتمادك يفعّل رئيس التخصص مباشرة، وإدارة حسابات رؤساء التخصصات تتم من داخل جامعتك.</p>
-        <div id="uniAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل الطلبات...</div></div>
-      </div>
-
-      <div class="card">
-        <div class="section-title"><h2>رؤساء التخصصات المعتمدون</h2><span class="pill">جامعتك فقط</span></div>
-        <div id="uniAdminHeadsList" class="list"><div class="empty">جارٍ تحميل الحسابات...</div></div>
-      </div>
 
       <div id="uniAdminDataNotice" class="hidden" aria-hidden="true"></div>
     </section>
@@ -1888,10 +1834,26 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         </div>
         <div class="actions"><button class="btn secondary" type="button" data-action="refresh-college-portal">تحديث بيانات الكلية</button></div>
       </div>
+      <div class="card exam-start-admin-card">
+        <div class="section-title"><h2>العدّ التنازلي لامتحانات الكلية</h2><span class="pill">كلية حسابك فقط</span></div>
+        <p class="hint">حدد الدفعة والتخصص (اختياري) وموعد بداية الامتحانات. سيظهر العداد للطلاب المطابقين فقط.</p>
+        <form id="collegeExamStartForm" class="form-grid">
+          <div class="field"><label for="collegeExamStartBatch">الدفعة</label><input id="collegeExamStartBatch" inputmode="numeric" maxlength="4" required placeholder="مثال 2023"></div>
+          <div class="field"><label for="collegeExamStartSpecialization">التخصص (اختياري)</label><input id="collegeExamStartSpecialization" maxlength="120" placeholder="اتركه فارغاً لكل تخصصات الدفعة"></div>
+          <div class="field"><label for="collegeExamStartDate">تاريخ ووقت بداية الامتحانات</label><input id="collegeExamStartDate" type="datetime-local" required></div>
+          <div class="field"><label for="collegeExamStartNote">ملاحظة للطلاب (اختياري)</label><input id="collegeExamStartNote" maxlength="240"></div>
+          <button class="btn full" type="submit">حفظ موعد الامتحانات</button>
+        </form>
+        <div id="collegeExamStartStatus" class="notice" style="margin-top:12px">اكتب الدفعة لعرض الموعد المحفوظ.</div>
+      </div>
       <div class="card">
         <div class="section-title"><h2>طلبات رئاسة التخصص</h2><span class="pill">اعتماد مدير الكلية</span></div>
         <p class="hint">راجع طلبات الطلاب في تخصصات كليتك فقط. عند الاعتماد تُفعّل صلاحيات رئيس التخصص مباشرة.</p>
         <div id="collegeAdminHeadRequests" class="list"><div class="empty">جارٍ تحميل طلبات الرئاسة…</div></div>
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>رؤساء التخصصات المعتمدون</h2><span class="pill">داخل كليتك</span></div>
+        <div id="collegeAdminApprovedHeads" class="list">جارٍ تحميل الرؤساء المعتمدين…</div>
       </div>
       <div class="grid-3">
         <div class="card stat-card"><strong id="collegeAdminStudentCount">—</strong><span>الطلاب</span></div>
@@ -1904,6 +1866,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <form id="lectureForm">
           <div class="grid"><div class="field"><label>اسم المحاضرة</label><input id="lectureTitle" maxlength="160" required></div><div class="field"><label>التاريخ</label><input id="lectureDate" type="date" required></div></div>
           <div class="grid"><div class="field"><label>التخصص</label><input id="lectureMajorInput" maxlength="120" list="collegeSpecializations" required></div><div class="field"><label>القسم</label><input id="lectureDeptInput" maxlength="120" placeholder="اختياري"></div></div>
+          <div class="field"><label for="collegeLectureStudyYear">السنة الدراسية</label><input id="collegeLectureStudyYear" inputmode="numeric" maxlength="2" required placeholder="مثال 2"></div>
           <datalist id="collegeSpecializations"></datalist>
           <button class="btn full" type="submit">حفظ المحاضرة</button>
         </form>
@@ -1916,13 +1879,19 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <p class="hint">ارفع كشف النتائج الخاص بكليتك بصيغة PDF نصية قابلة لتحديد النص. يطابق النظام الرقم الجامعي والاسم والتخصص والدفعة، ولا ينشر السجلات غير المحسومة.</p>
         <input id="uniResultCollege" type="hidden">
         <div class="grid">
-          <div class="field"><label>الدفعة</label><select id="uniResultBatch"><option value="all">كل الدفعات</option><option value="2023">2023</option><option value="2024">2024</option><option value="2025">2025</option></select></div>
+          <div class="field"><label>الدفعة</label><input id="uniResultBatch" inputmode="numeric" maxlength="4" placeholder="اكتب سنة الدفعة" required></div>
           <div class="field"><label>العام الأكاديمي</label><input id="uniResultYear" maxlength="20" placeholder="2026" required></div>
           <div class="field"><label>نوع النتيجة</label><select id="uniResultType"><option value="final">نهائية</option><option value="supplementary">ملاحق</option><option value="repeat">إعادة</option></select></div>
         </div>
         <div class="field"><label>ملف النتائج (PDF)</label><input id="uniResultCsv" type="file" accept=".pdf,application/pdf" required></div>
         <div class="actions"><button class="btn" type="button" data-action="uni-admin-import-results">قراءة PDF ومطابقة النتائج</button><button class="btn danger small" type="button" data-action="uni-admin-clear-result-type">إزالة هذا النوع من النتائج</button></div>
         <div id="uniAdminResultsStatus" class="notice hidden"></div><div id="uniAdminResultsPreview"></div>
+      </div>
+      <div class="card" id="collegeAdminResultReview">
+        <div class="section-title"><h2>مراجعة حالات مطابقة النتائج</h2><span id="uniResultReviewCount" class="pill neutral">0 حالة معلّقة</span></div>
+        <p class="hint">راجع السجلات التي لم تتأكد مطابقتها، واختر الطالب الصحيح من طلاب كليتك قبل ربط النتيجة به.</p>
+        <div class="actions"><button class="btn secondary small" type="button" data-action="uni-admin-refresh-result-review">تحديث الحالات</button></div>
+        <div id="uniAdminResultReviewList" class="list"><div class="empty">جارٍ تحميل الحالات…</div></div>
       </div>
       <div class="card"><h2>النتائج المنشورة</h2><div id="collegeAdminResults" class="list">جارٍ التحميل…</div></div>
       <div class="card"><h2>محاضرات الكلية</h2><div id="collegeAdminLectures" class="list">جارٍ التحميل…</div></div>
