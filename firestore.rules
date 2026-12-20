@@ -1274,6 +1274,7 @@ match /test/connection {
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
+        universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
