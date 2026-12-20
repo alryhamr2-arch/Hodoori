@@ -8986,8 +8986,9 @@ async function addLecture(e) {
   const lectureDate = $('lectureDate').value;
   const major = roleIsHead() ? String(profile.major || '').trim() : $('lectureMajorInput').value.trim().slice(0, 120);
   const department = $('lectureDeptInput').value.trim().slice(0, 120);
+  const studyYear = roleIsCollegeAdmin() && currentPortal === 'college' ? String($('collegeLectureStudyYear')?.value||'').trim() : '';
   const uni = roleIsAdmin() ? findUniversityById($('lectureUniId').value) : null;
-  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(lectureDate) || !major) {
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(lectureDate) || !major || (roleIsCollegeAdmin() && !/^\d{1,2}$/.test(studyYear))) {
     notify('أدخل اسم المحاضرة والتاريخ والتخصص.', 'error');
     return;
   }
@@ -9001,7 +9002,7 @@ async function addLecture(e) {
       specialization_id: matchedSpec?.id || '',
       major,
       department,
-      ...(isCollegeManager ? { college_id: profile.college_id } : {}),
+      ...(isCollegeManager ? { college_id: profile.college_id, study_year: studyYear } : {}),
       university_id: uni?.id || matchedSpec?.university_id || profile.university_id || '',
       university_name: uni?.name || matchedSpec?.university_name || profile.university_name || '',
       is_active: true,
