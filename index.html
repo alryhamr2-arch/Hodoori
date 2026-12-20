@@ -2417,17 +2417,12 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
     <!-- 8. Attendance (QR Scanner + Admin Manual Attendance & Archiving) -->
     <section class="page hidden" id="page-attendance">
       <div class="card">
-        <h2>تسجيل الحضور بالـ QR</h2>
-        <p class="hint">اختر المحاضرة ثم شغّل الكاميرا لمسح رمز كل طالب. الطالب الذي لم يُمسح رمزه يظهر غائباً في التقرير.</p>
+        <h2>سجل الحضور والغياب</h2>
+        <p class="hint">اختر المحاضرة لعرض سجلات الحضور وإدارتها. تسجيل الحضور بمسح QR متاح من بوابة رئيس التخصص المعتمد فقط.</p>
         <div class="field"><label>المحاضرة</label><select id="scanLecture"><option value="">اختر المحاضرة</option></select></div>
         <div class="actions">
-          <button class="btn" type="button" data-action="start-scan">تشغيل الكاميرا</button>
-          <button class="btn danger" type="button" data-action="stop-scan">إيقاف الكاميرا</button>
           <button class="btn secondary" type="button" data-action="load-lecture-attendance">عرض سجل حضور المحاضرة</button>
         </div>
-        <div id="reader" class="scanarea"></div>
-        <div id="scanResult" class="notice hidden"></div>
-        <div class="hint">يجب السماح للمتصفح باستخدام الكاميرا، وفتح الصفحة عبر اتصال آمن أو localhost.</div>
       </div>
 
       <div class="card" id="lectureAttendanceCard">
