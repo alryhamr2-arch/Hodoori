@@ -499,14 +499,16 @@ test('head student list query must include university, specialization and major 
 });
 
 
-test('public specialization catalog exposes only active non-archived Bahri records', async () => {
+test('public specialization catalog query is scoped to one Bahri college and excludes archived records', async () => {
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDocs(query(
     collection(db, 'specializations'),
-    where('is_active', '==', true)
+    where('is_active', '==', true),
+    where('is_archived', '==', false)
   )));
   const visible = await assertSucceeds(getDocs(query(
     collection(db, 'specializations'),
+    where('college_id', '==', 'college_a'),
     where('is_active', '==', true),
     where('is_archived', '==', false)
   )));
