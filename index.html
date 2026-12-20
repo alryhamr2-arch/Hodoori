@@ -12178,6 +12178,14 @@ html[data-theme="dark"] .dashboard-hero{background:linear-gradient(115deg,#102a3
 html[data-theme="dark"] .shortcut-icon,html[data-theme="dark"] .role-symbol{background:#23483f;color:#9ce1c9}
 html[data-theme="dark"] a{color:#83d7bd}
 @media(max-width:600px){html[data-theme="dark"] .welcome-copy{background:linear-gradient(145deg,#142c31,#1b3e3d)}}
+
+/* Dark-mode text contrast: cover legacy portal labels and copy that used fixed light-theme colors. */
+html[data-theme="dark"] body :where(h1,h2,h3,h4,h5,p,label,strong,small,li,dt,dd,legend,summary,figcaption,blockquote,td,th,.field,.form-group,.form-label,.section-title,.page-title,.subtitle,.description,.empty,.item,.stat,.card,.panel,.info,.help-text,.form-hint){color:var(--ink)}
+html[data-theme="dark"] body :where(.muted,.hint,.shortcut-note,.stat small,.footer,.text-muted,.secondary-text){color:var(--muted)}
+html[data-theme="dark"] body :where(a){color:#83d7bd}
+html[data-theme="dark"] body :where(button,.btn,[role="button"]){color:inherit}
+html[data-theme="dark"] body :where(input,select,textarea){color:#e7f0ef}
+html[data-theme="dark"] body :where(input,select,textarea)::placeholder{color:#a6b9b8}
 </style>
 <script id="hodoori-theme-controller">
 (function(){
