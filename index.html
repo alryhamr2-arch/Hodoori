@@ -12119,7 +12119,7 @@ input,select,textarea{max-width:100%;min-width:0}
 textarea{resize:vertical}
 .card,.page,.head-page,.staff-header-card,.dashboard-hero,.welcome-panel,.portal-gateway-card{min-width:0;max-width:100%}
 .card :where(h1,h2,h3,p,small,strong,label,span,td,th){overflow-wrap:anywhere}
-.grid,.grid-2,.grid-3,.form-grid,.statgrid,.dashboard-shortcuts,.admin-nav,.head-nav,.welcome-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+/* Preserve each portal's original desktop grid; mobile rules below only collapse form layouts. */
 .nav{min-width:0}
 .nav button{min-width:0;overflow-wrap:anywhere}
 .tablewrap,.table-wrap,.table-responsive,.data-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
