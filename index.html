@@ -3621,10 +3621,11 @@ async function importOfficialSpecializationsForAllColleges(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const colleges=(universityAdminCache.colleges||[]).filter(c=>c.university_id===profile.university_id&&isActiveRecord(c));
  if(!colleges.length)return notify('لا توجد كليات نشطة لاستيراد تخصصاتها.','warn');
+ let added=0;
  try{
   const all=await getAllDocsPaged('specializations',[where('university_id','==',profile.university_id)]);
   const existing=all.map(d=>({id:d.id,...d.data()}));
-  let added=0,skipped=0,unlisted=0;
+  let skipped=0,unlisted=0;
   for(const college of colleges){
    const key=collegeSpecializationNameKey(college.name);
    const group=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(g=>g.keys.some(k=>key===collegeSpecializationNameKey(k)));
