@@ -1166,6 +1166,44 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
 </style>
 
 <!-- Five-portal college tenant isolation and results matching are validated in the emulator. -->
+
+<style id="hodoori-hero-showcase-refresh-2026">
+/* Visual-only hero showcase. Existing portal IDs, exam logic, and actions remain untouched. */
+.hodoori-showcase{position:relative;isolation:isolate;display:grid;place-items:center;gap:12px;width:min(100%,560px);margin:0 auto 22px;padding:20px 18px 17px;overflow:hidden;text-align:center;border:1px solid transparent;border-radius:25px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(237,248,242,.82)) padding-box,linear-gradient(125deg,rgba(20,126,82,.55),rgba(207,174,105,.75),rgba(18,139,119,.52)) border-box;box-shadow:0 18px 44px rgba(9,74,49,.12),inset 0 1px rgba(255,255,255,.9);transform:translateZ(0)}
+.hodoori-showcase:before,.hodoori-showcase:after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(1px)}
+.hodoori-showcase:before{width:230px;height:230px;top:-145px;right:calc(50% - 115px);background:radial-gradient(circle,rgba(32,163,111,.19),transparent 68%)}
+.hodoori-showcase:after{inset:auto 12% 9px;height:1px;background:linear-gradient(90deg,transparent,rgba(196,158,83,.65),transparent)}
+.hodoori-showcase-art{position:relative;display:grid;place-items:center;width:146px;height:146px;perspective:700px}
+.hodoori-showcase-orbit{position:absolute;inset:5px;border:1px solid rgba(24,139,94,.24);border-radius:50%;box-shadow:0 0 24px rgba(24,139,94,.12),inset 0 0 20px rgba(24,139,94,.07);animation:hodoori-orbit 13s linear infinite}
+.hodoori-showcase-orbit:before,.hodoori-showcase-orbit:after{content:"";position:absolute;inset:12px;border:1px dashed rgba(190,151,79,.42);border-radius:50%}
+.hodoori-showcase-orbit:after{inset:-8px;border-color:rgba(18,123,83,.12);border-style:solid}
+.hodoori-showcase-logo-shell{position:relative;display:grid;place-items:center;width:108px;height:108px;padding:9px;border:1px solid rgba(255,255,255,.9);border-radius:29px;background:linear-gradient(145deg,#fff,#e9f5ed);box-shadow:0 14px 30px rgba(10,77,50,.18),0 0 30px rgba(29,151,101,.13);animation:hodoori-logo-float 4.8s ease-in-out infinite;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s}
+.hodoori-showcase-logo-shell img{display:block;width:100%;height:100%;object-fit:contain;border-radius:19px}
+.hodoori-showcase:hover .hodoori-showcase-logo-shell,.hodoori-showcase:focus-within .hodoori-showcase-logo-shell{transform:rotateY(-9deg) rotateX(7deg) scale(1.045);box-shadow:0 20px 38px rgba(10,77,50,.23),0 0 36px rgba(29,151,101,.2)}
+.hodoori-showcase-kicker{color:#14734b;font-size:10px;font-weight:900;letter-spacing:1.1px}
+.hodoori-showcase-title{margin:0;color:#173d31;font-size:17px;font-weight:900;line-height:1.5}
+.hodoori-showcase-caption{max-width:410px;margin:0;color:#63786d;font-size:11px;line-height:1.8}
+.hodoori-exam-chip{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;padding:7px 13px;border:1px solid rgba(190,151,79,.4);border-radius:999px;background:linear-gradient(110deg,rgba(255,249,231,.95),rgba(237,248,241,.96));color:#73551b;font-size:10px;font-weight:900;line-height:1.6}
+.hodoori-exam-chip:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#b58a3d;box-shadow:0 0 0 4px rgba(181,138,61,.13)}
+.welcome-role{position:relative;isolation:isolate;overflow:hidden;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.welcome-role:after{content:"";position:absolute;z-index:-1;top:-60%;left:-75%;width:42%;height:220%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.68),transparent);transition:left .65s ease;pointer-events:none}
+.welcome-role:hover:after,.welcome-role:focus-visible:after{left:140%}
+.welcome-role:hover,.welcome-role:focus-visible{transform:translateY(-4px);box-shadow:0 16px 30px rgba(10,94,78,.12);border-color:#9acdb9;outline:none}
+.welcome-role .role-symbol{transition:transform .3s ease,box-shadow .3s ease}
+.welcome-role:hover .role-symbol,.welcome-role:focus-visible .role-symbol{transform:translateY(-2px) rotate(-5deg);box-shadow:0 7px 16px rgba(10,94,78,.12)}
+.welcome-role{animation:hodoori-card-enter .55s both}
+.welcome-role:nth-child(1){animation-delay:.05s}.welcome-role:nth-child(2){animation-delay:.11s}.welcome-role:nth-child(3){animation-delay:.17s}.welcome-role:nth-child(4){animation-delay:.23s}.welcome-role:nth-child(5){animation-delay:.29s}
+@keyframes hodoori-logo-float{0%,100%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-7px) rotateX(3deg)}}
+@keyframes hodoori-orbit{to{transform:rotate(360deg)}}
+@keyframes hodoori-card-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){.hodoori-showcase{width:100%;margin-bottom:18px;padding:16px 12px 14px;border-radius:21px}.hodoori-showcase-art{width:124px;height:124px}.hodoori-showcase-logo-shell{width:92px;height:92px;border-radius:25px}.hodoori-showcase-title{font-size:15px}.hodoori-showcase-caption{font-size:10px}.hodoori-exam-chip{font-size:9px;padding:6px 10px}.welcome-role:hover,.welcome-role:focus-visible{transform:translateY(-2px)}}
+@media(max-width:360px){.hodoori-showcase-art{width:112px;height:112px}.hodoori-showcase-logo-shell{width:84px;height:84px}.hodoori-exam-chip{white-space:normal}}
+html[data-theme="dark"] .hodoori-showcase{background:linear-gradient(145deg,rgba(24,43,42,.97),rgba(18,37,39,.95)) padding-box,linear-gradient(125deg,rgba(52,174,123,.6),rgba(201,166,96,.72),rgba(37,156,134,.55)) border-box;box-shadow:0 18px 44px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06)}
+html[data-theme="dark"] .hodoori-showcase-title{color:#e5f3ed}html[data-theme="dark"] .hodoori-showcase-caption{color:#b2c7bd}html[data-theme="dark"] .hodoori-showcase-kicker{color:#83d6b2}
+html[data-theme="dark"] .hodoori-showcase-logo-shell{background:linear-gradient(145deg,#eaf5ef,#cfe6d9);border-color:rgba(255,255,255,.55)}
+html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d3524,#203a32);border-color:#806c3f;color:#f1d99f}
+@media(prefers-reduced-motion:reduce){.hodoori-showcase-orbit,.hodoori-showcase-logo-shell,.welcome-role{animation:none!important}.welcome-role,.welcome-role:after,.hodoori-showcase-logo-shell{transition:none!important}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -1199,7 +1237,17 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <p class="welcome-description">منصة جامعة بحري لتنظيم الهوية الطلابية والحضور والخدمات الأكاديمية في مكان واحد.</p>
         </div>
         <div class="welcome-choice">
-          <div class="welcome-choice-heading"><strong>ابدأ من بوابتك</strong><span>اختر نوع حسابك للمتابعة</span></div>
+          <section class="hodoori-showcase" aria-label="شاشة عرض شعار جامعة بحري وحالة الاختبارات النهائية">
+  <div class="hodoori-showcase-art" aria-hidden="true">
+    <span class="hodoori-showcase-orbit"></span>
+    <div class="hodoori-showcase-logo-shell"><img id="hodooriShowcaseLogo" alt="شعار جامعة بحري"></div>
+  </div>
+  <span class="hodoori-showcase-kicker">جامعة بحري · HODOORI</span>
+  <h2 class="hodoori-showcase-title">حضوري — هويتك الجامعية في مكان واحد</h2>
+  <p class="hodoori-showcase-caption">منصة موحدة لمتابعة الحضور والخدمات الأكاديمية لطلاب جامعة بحري.</p>
+  <div class="hodoori-exam-chip">الاختبارات النهائية · تابع المواعيد والإعلانات والنتائج من بوابتك</div>
+</section>
+<div class="welcome-choice-heading"><strong>ابدأ من بوابتك</strong><span>اختر نوع حسابك للمتابعة</span></div>
           <div class="welcome-actions">
             <button class="welcome-role student-role" type="button" data-action="login-mode" data-mode="student">
               <span class="role-symbol">🎓</span><span class="role-copy"><strong>بوابة الطالب</strong><small>تسجيل طالب جديد، عرض رمز QR، وسجل الحضور</small></span><span class="role-arrow">←</span>
@@ -12238,6 +12286,17 @@ html[data-theme="dark"] body :where(input,select,textarea)::placeholder{color:#a
   const next=root.getAttribute('data-theme')==='dark'?'light':'dark';
   apply(next);try{localStorage.setItem('hodoori-theme',next);}catch(_){}
  });
+})();
+</script>
+<script id="hodoori-showcase-logo-init">
+(function(){
+  function setShowcaseLogo(){
+    var source=document.querySelector('.bahri-university-logo');
+    var target=document.getElementById('hodooriShowcaseLogo');
+    if(source&&target&&source.src)target.src=source.src;
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setShowcaseLogo,{once:true});
+  else setShowcaseLogo();
 })();
 </script>
 <!-- Hodoori security readiness audit checkpoint -->
