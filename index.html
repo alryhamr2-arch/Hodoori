@@ -3699,10 +3699,10 @@ function populateUniversityAdminExamOptions(){ loadUniversityExamStart(); }
 async function loadUniversityExamStart(){
  const status=$('uniExamStartStatus'),collegeName=String($('uniExamStartCollege')?.value||'').trim(),batch=String($('uniExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('uniExamStartSpecialization')?.value||'').trim();
  if(!status||!db||!roleIsUniversityAdmin())return;
- if(!collegeName||!/^20\\d{2}$/.test(batch)){status.textContent='اكتب اسم الكلية وسنة الدفعة لعرض الموعد المحفوظ.';return;}
+ if(!collegeName||!/^20\d{2}$/.test(batch)){status.textContent='اكتب اسم الكلية وسنة الدفعة لعرض الموعد المحفوظ.';return;}
  try{
   const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id)));
-  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&academicNamesEquivalent(x.specialization_name||'',specialization,'specialization');});
+  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&(!specialization ? !String(x.specialization_name||'').trim() : academicNamesEquivalent(x.specialization_name||'',specialization,'specialization'));});
   if(!match){$('uniExamStartDate').value='';$('uniExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الكلية والدفعة والتخصص.';return;}
   const x=match.data(),date=new Date(x.exam_date);if(!Number.isNaN(date.getTime()))$('uniExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
   $('uniExamStartNote').value=x.note||'';status.textContent='الموعد الحالي: '+x.college_name+' · دفعة '+batch+(x.specialization_name?' · '+x.specialization_name:'')+' · '+formatExamDate(x.exam_date);
@@ -3711,11 +3711,11 @@ async function loadUniversityExamStart(){
 async function saveUniversityExamStart(e){
  e.preventDefault();if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const collegeName=String($('uniExamStartCollege')?.value||'').trim().slice(0,140),batch=String($('uniExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('uniExamStartSpecialization')?.value||'').trim().slice(0,120),raw=$('uniExamStartDate')?.value,date=new Date(raw);
- if(!collegeName||!/^20\\d{2}$/.test(batch))return notify('اكتب اسم الكلية وسنة الدفعة بصورة صحيحة.','error');
+ if(!collegeName||!/^20\d{2}$/.test(batch))return notify('اكتب اسم الكلية وسنة الدفعة بصورة صحيحة.','error');
  if(!raw||Number.isNaN(date.getTime())||date.getTime()<=Date.now())return notify('اختر موعداً مستقبلياً صحيحاً.','error');
  try{
   const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id)));
-  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&academicNamesEquivalent(x.specialization_name||'',specialization,'specialization');});
+  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&(!specialization ? !String(x.specialization_name||'').trim() : academicNamesEquivalent(x.specialization_name||'',specialization,'specialization'));});
   const college=universityAdminCache.colleges.find(x=>isActiveRecord(x)&&academicNamesEquivalent(x.name,collegeName,'college'));
   const data={title:'بداية امتحانات '+collegeName+' · دفعة '+batch+(specialization?' · '+specialization:''),exam_date:date.toISOString(),note:$('uniExamStartNote')?.value.trim().slice(0,240)||'',audience:'college',is_start_countdown:true,university_id:profile.university_id,university_name:profile.university_name,college_id:college?.id||'',college_name:collegeName,batch,specialization_name:specialization,is_active:true,is_archived:false,created_by:auth.currentUser.uid};
   if(!match)await addDoc(collection(db,'exams'),{...data,created_at:serverTimestamp(),updated_at:serverTimestamp()});else await updateDoc(doc(db,'exams',match.id),{...data,updated_at:serverTimestamp()});
