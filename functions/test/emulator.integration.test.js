@@ -190,6 +190,11 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
     university_id: "uni_a", specialization_id: "spec_a",
     major: "علوم الحاسوب", batch: "2026", status: "absent", is_archived: false
   });
+  await db.doc("attendance/attendance_female_head").set({
+    student_id: femaleHead.uid, lecture_id: "lecture_a",
+    university_id: "uni_a", specialization_id: "spec_a",
+    major: "علوم الحاسوب", batch: "2026", status: "present", is_archived: false
+  });
   const recorded = await callable(maleHead, "recordCounterpartHeadAttendance", {
     lectureId: "lecture_a"
   });
