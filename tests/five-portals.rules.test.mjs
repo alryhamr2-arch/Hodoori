@@ -418,3 +418,35 @@ test('college manager cannot edit a student outside the assigned college', async
     full_name: 'تغيير غير مسموح', updated_at: serverTimestamp()
   }));
 });
+
+
+test('university manager can list only students assigned to Bahri university', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'universities/other_uni'), {
+      name: 'جامعة أخرى', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/other_uni_student'), {
+      user_id: 'other_uni_student', full_name: 'طالب جامعة أخرى',
+      university_number: '88001', major: 'تخصص آخر',
+      university_id: 'other_uni', university_name: 'جامعة أخرى',
+      qr_token: 'qr_other_uni_student', created_by: 'seed_admin',
+      created_at: new Date(), updated_at: new Date(), is_active: true, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext('uni_manager', {
+    email: 'uni@example.com', email_verified: true
+  }).firestore();
+  const ownStudents = await assertSucceeds(getDocs(query(
+    collection(db, 'students'),
+    where('university_id', '==', 'uni_bahri')
+  )));
+  assert.ok(ownStudents.size >= 4);
+  assert.ok(ownStudents.docs.every(student => student.data().university_id === 'uni_bahri'));
+  await assertFails(getDoc(doc(db, 'students/other_uni_student')));
+  await assertFails(getDocs(query(
+    collection(db, 'students'),
+    where('university_id', '==', 'other_uni')
+  )));
+});
+
