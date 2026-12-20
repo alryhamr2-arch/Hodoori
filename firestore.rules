@@ -1697,85 +1697,90 @@ match /test/connection {
     // The central administrator can manage schedules across all institutions.
     match /exams/{examId} {
       allow get, list: if isValidId(examId) && resource != null && canReadExam(resource.data);
-      allow create: if isValidId(examId) && (
-        (incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
-          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-          incoming().audience == 'college' &&
-          incoming().university_id is string && incoming().university_name is string &&
-          incoming().college_id is string && incoming().college_name is string &&
-          exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
-          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name == incoming().university_name &&
-          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
-          get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
-          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-          incoming().created_by == request.auth.uid &&
-          incoming().is_active == true && incoming().is_archived == false &&
-          incoming().created_at == request.time && incoming().updated_at == request.time &&
-          incoming().keys().hasOnly([
-            'title', 'exam_date', 'note', 'audience', 'university_id', 'university_name',
-            'college_id', 'college_name', 'is_active', 'is_archived', 'created_by',
-            'created_at', 'updated_at'
-          ])
-        ) ||
-        (isCollegeAdmin() &&
-          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
-          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-          incoming().audience == 'college' &&
-          incoming().university_id == myProfile().university_id &&
-          incoming().university_name == myProfile().university_name &&
-          incoming().college_id == myProfile().college_id &&
-          incoming().college_name == myProfile().college_name &&
-          incoming().created_by == request.auth.uid &&
-          incoming().is_active == true && incoming().is_archived == false &&
-          incoming().created_at == request.time && incoming().updated_at == request.time &&
-          incoming().keys().hasOnly([
-            'title','exam_date','note','audience','university_id','university_name',
-            'college_id','college_name','is_active','is_archived','created_by','created_at','updated_at'
-          ])
-        ) ||
-        (isUniversityAdmin() &&
-          incoming().title == 'بداية الامتحانات' &&
-          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-          incoming().audience == 'university' && incoming().is_start_countdown == true &&
-          incoming().university_id == myProfile().university_id &&
-          incoming().university_name == myProfile().university_name &&
-          incoming().is_active == true && incoming().is_archived == false &&
-          incoming().created_by == request.auth.uid &&
-          incoming().created_at == request.time && incoming().updated_at == request.time &&
-          incoming().keys().hasOnly([
-            'title', 'exam_date', 'note', 'audience', 'is_start_countdown',
-            'university_id', 'university_name', 'is_active', 'is_archived',
-            'created_by', 'created_at', 'updated_at'
-          ])
-        ) ||
-        (isUniversityAdmin() &&
-          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
-          incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-          incoming().audience == 'college' && incoming().is_start_countdown == true &&
-          incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
-          (!('specialization_name' in incoming()) || (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)) &&
-          incoming().university_id == myProfile().university_id &&
-          incoming().university_name == myProfile().university_name &&
-          incoming().college_id is string && incoming().college_name is string &&
-          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-          incoming().created_by == request.auth.uid &&
-          incoming().is_active == true && incoming().is_archived == false &&
-          incoming().created_at == request.time && incoming().updated_at == request.time &&
-          incoming().keys().hasOnly([
-            'title','exam_date','note','audience','is_start_countdown','batch',
-            'university_id','university_name','college_id','college_name','specialization_name',
-            'is_active','is_archived','created_by','created_at','updated_at'
-          ])
-        )
-      );
+      // Each create pathway is a separate allow statement. Firestore ORs matching
+      // allow statements, avoiding a deeply nested expression in the rules parser.
+      allow create: if isValidId(examId) &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'college' &&
+        incoming().university_id is string && incoming().university_name is string &&
+        incoming().college_id is string && incoming().college_name is string &&
+        exists(/databases/$(database)/documents/universities/$(incoming().university_id)) &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name == incoming().university_name &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.is_archived == false &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+        incoming().created_by == request.auth.uid &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title', 'exam_date', 'note', 'audience', 'university_id', 'university_name',
+          'college_id', 'college_name', 'is_active', 'is_archived', 'created_by',
+          'created_at', 'updated_at'
+        ]);
+
+      allow create: if isValidId(examId) &&
+        isCollegeAdmin() &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'college' &&
+        incoming().university_id == myProfile().university_id &&
+        incoming().university_name == myProfile().university_name &&
+        incoming().college_id == myProfile().college_id &&
+        incoming().college_name == myProfile().college_name &&
+        incoming().created_by == request.auth.uid &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title','exam_date','note','audience','university_id','university_name',
+          'college_id','college_name','is_active','is_archived','created_by','created_at','updated_at'
+        ]);
+
+      allow create: if isValidId(examId) &&
+        isUniversityAdmin() &&
+        incoming().title == 'بداية الامتحانات' &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'university' && incoming().is_start_countdown == true &&
+        incoming().university_id == myProfile().university_id &&
+        incoming().university_name == myProfile().university_name &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_by == request.auth.uid &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title', 'exam_date', 'note', 'audience', 'is_start_countdown',
+          'university_id', 'university_name', 'is_active', 'is_archived',
+          'created_by', 'created_at', 'updated_at'
+        ]);
+
+      allow create: if isValidId(examId) &&
+        isUniversityAdmin() &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'college' && incoming().is_start_countdown == true &&
+        incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
+        (!('specialization_name' in incoming()) ||
+          (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)) &&
+        incoming().university_id == myProfile().university_id &&
+        incoming().university_name == myProfile().university_name &&
+        incoming().college_id is string && incoming().college_name is string &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+        incoming().created_by == request.auth.uid &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title','exam_date','note','audience','is_start_countdown','batch',
+          'university_id','university_name','college_id','college_name','specialization_name',
+          'is_active','is_archived','created_by','created_at','updated_at'
+        ]);
+
       allow update: if (
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
