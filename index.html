@@ -1543,11 +1543,9 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         </div>
       </div>
 
-      <div class="grid-3">
-        <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>عدد الطلاب المسجلين والمعتمدين في سجلات حضوري</span></div>
-        <div class="card stat-card"><strong id="uniAdminStatHeads">—</strong><span>رؤساء التخصصات</span></div>
+      <div class="grid-2">
+        <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات التابعة للجامعة</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات والبرامج</span></div>
       </div>
 
 
@@ -3807,15 +3805,9 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs] = await Promise.all([
+    const [collegeDocs, specDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
-      namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
-      namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
-      namedRead('students count', () => getActiveCount('students', [universityConstraint])),
-      namedRead('lectures', () => getAllDocsPaged('lectures', [universityConstraint])),
-      namedRead('lectures count', () => getActiveCount('lectures', [universityConstraint])),
-      namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
-      namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint]))
+      namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint]))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -3824,33 +3816,25 @@ async function loadUniversityAdminData() {
       university: { id: uniSnap.id, ...uniSnap.data() },
       colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
       specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
-      students: studentDocs.map(d => ({ id: d.id, ...d.data() })),
-      lectures: lectureDocs.map(d => ({ id: d.id, ...d.data() })),
-      studentCount,
-      lectureCount,
-      attendanceCount,
-      profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
+      students: [],
+      lectures: [],
+      studentCount: 0,
+      lectureCount: 0,
+      attendanceCount: 0,
+      profiles: [],
       headRequests: [],
       academicSubmissions: []
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
     $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
-    $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
-    $('uniAdminStatHeads').textContent = String(universityAdminCache.profiles.filter(p => p.role === 'head' && isActiveRecord(p)).length);
-    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
-    $('uniAdminStatAttendance').textContent = String(universityAdminCache.attendanceCount);
     renderUniversityAdminCatalogs();
-    renderUniversityAdminResultControls();
-    await loadUniversityResultReview();
-    renderUniversityAdminLectures();
-    renderUniversityAdminStudents();
-    $('uniAdminDataNotice').textContent = 'تم تحميل سجلات الجامعة والطلاب والمقررات.';
+    $('uniAdminDataNotice').textContent = 'تم تحميل الكليات والتخصصات التابعة للجامعة.';
     $('uniAdminDataNotice').className = 'notice good';
   } catch (error) {
     console.error('University admin scoped load failed:', error?.universityAdminReadName || 'unknown operation', error);
     const failedRead = error?.universityAdminReadName ? ' (العملية: ' + error.universityAdminReadName + ')' : '';
-    $('uniAdminDataNotice').textContent = 'تعذر تحميل بيانات الجامعة' + failedRead + ': ' + friendlyError(error) + '. تأكد من اتصال الإنترنت وصلاحيات هذه المجموعة.';
+    $('uniAdminDataNotice').textContent = 'تعذر تحميل الكليات والتخصصات' + failedRead + ': ' + friendlyError(error) + '. تأكد من اتصال الإنترنت وصلاحيات هذه المجموعة.';
     $('uniAdminDataNotice').className = 'notice error';
   }
 }
