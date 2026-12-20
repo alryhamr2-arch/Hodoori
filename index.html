@@ -3702,7 +3702,7 @@ function populateUniversityAdminExamOptions(){ loadUniversityExamStart(); }
 async function loadCollegeExamStart(){
  const status=$('collegeExamStartStatus'),batch=String($('collegeExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('collegeExamStartSpecialization')?.value||'').trim();
  if(!status||!db||!roleIsCollegeAdmin()||currentPortal!=='college')return;
- if(!/^20\\d{2}$/.test(batch)){status.textContent='اكتب سنة الدفعة لعرض الموعد المحفوظ.';return;}
+ if(!/^20\d{2}$/.test(batch)){status.textContent='اكتب سنة الدفعة لعرض الموعد المحفوظ.';return;}
  try{
   const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)));
   const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&String(x.batch||'')===batch&&(!specialization?!String(x.specialization_name||'').trim():academicNamesEquivalent(x.specialization_name||'',specialization,'specialization'));});
@@ -3714,7 +3714,7 @@ async function loadCollegeExamStart(){
 async function saveCollegeExamStart(e){
  e.preventDefault();if(!requireDb()||!roleIsCollegeAdmin()||currentPortal!=='college')return;
  const batch=String($('collegeExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('collegeExamStartSpecialization')?.value||'').trim().slice(0,120),raw=$('collegeExamStartDate')?.value,date=new Date(raw);
- if(!/^20\\d{2}$/.test(batch))return notify('اكتب سنة دفعة صحيحة.','error');
+ if(!/^20\d{2}$/.test(batch))return notify('اكتب سنة دفعة صحيحة.','error');
  if(!raw||Number.isNaN(date.getTime())||date.getTime()<=Date.now())return notify('اختر موعداً مستقبلياً صحيحاً.','error');
  if(specialization&&!specializations.some(x=>x.college_id===profile.college_id&&x.university_id===profile.university_id&&isActiveRecord(x)&&academicNamesEquivalent(x.name,specialization,'specialization')))return notify('التخصص المكتوب غير مسجل ونشط في كليتك.','error');
  try{
@@ -10927,7 +10927,7 @@ document.addEventListener('click', async e => {
     // University Admin Portal actions
     else if (a === 'uni-admin-refresh') await loadUniversityAdminData();
     else if (a === 'uni-admin-import-results') await importUniversityResults();
-    else if (a === 'uni-admin-refresh-result-review') await loadUniversityResultReview();
+    else if (a === 'uni-admin-refresh-result-review') { if (roleIsCollegeAdmin() && currentPortal === 'college') await loadCollegeResultReview(); else await loadUniversityResultReview(); }
     else if (a === 'uni-admin-resolve-result-review') await resolveUniversityResultReview(b.dataset.id);
     else if (a === 'uni-admin-keep-result-review') await keepUniversityResultReview(b.dataset.id);
     else if (a === 'uni-admin-download-results-template') downloadUniversityResultsTemplate();
