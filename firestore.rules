@@ -1125,14 +1125,15 @@ match /test/connection {
          (isCollegeAdmin() && incoming().university_id == myProfile().university_id &&
           incoming().college_id == myProfile().college_id && incoming().university_name == myProfile().university_name &&
           incoming().college_name == myProfile().college_name));
+      // Keep the university-manager path isolated so its scoped validator stays below the rules expression limit.
+      allow update: if isValidId(specId) && canUniversityManagerUpdateSpecialization(existing(), incoming());
       allow update: if isValidId(specId) && isActiveBahriUniversityId(existing().university_id) &&
         incoming().university_id == existing().university_id && incoming().college_id == existing().college_id &&
         incoming().college_name == existing().college_name && incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at && incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['name','code','is_active','is_archived','updated_at','archived_at','archived_by']) &&
         isValidSpecialization(incoming()) &&
-        (isAdmin() || canUniversityManagerUpdateSpecialization(existing(), incoming()) ||
-          (isCollegeAdmin() && existing().university_id == myProfile().university_id &&
+        (isAdmin() || (isCollegeAdmin() && existing().university_id == myProfile().university_id &&
            existing().college_id == myProfile().college_id));
       allow delete: if false;
     }
