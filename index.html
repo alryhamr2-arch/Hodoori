@@ -4116,20 +4116,27 @@ async function readUniversityResultsPdf(file){
    group.cells.push(item);
   }
   for(const group of groups)group.cells.sort((a,b)=>a.x-b.x);
-  const titleGroup=groups.find(g=>g.cells.some(c=>/B\.G\s*-/i.test(c.text)));
+  const titleGroup=groups.find(g=>g.cells.some(c=>/B\.G\s*-\s*/i.test(c.text)));
   if(titleGroup){
    const title=titleGroup.cells.map(c=>c.text).join(' ').replace(/^.*?B\.G\s*-\s*/i,'').replace(/\s+/g,' ').trim();
    const key=title.toLowerCase().replace(/[().]/g,'').replace(/\s+/g,' ').trim();
    if(title)currentSpecialization=specializationMap[key]||title;
   }
-  const headerGroup=groups.find(g=>{
-   const found=g.cells.filter(c=>roman.includes(c.text.toUpperCase())).sort((a,b)=>a.x-b.x).map(c=>c.text.toUpperCase());
-   return found.length===13&&found.every((v,i)=>v===roman[i]);
+  if(!currentSpecialization)continue;
+  const tableHeader=groups.find(g=>{
+   const line=g.cells.map(c=>c.text).join(' ').toLowerCase();
+   return /stu\s*-?\s*no/.test(line)&&/name/.test(line);
   });
-  if(!headerGroup||!currentSpecialization)continue;
-  const headerCells=headerGroup.cells.filter(c=>roman.includes(c.text.toUpperCase())).sort((a,b)=>a.x-b.x);
-  const centers=headerCells.map(c=>c.x),firstGradeX=centers[0],lastGradeX=centers[12];
+  if(!tableHeader)continue;
+  const creditHeader=groups.filter(g=>Math.abs(g.y-tableHeader.y)<=28).map(g=>{
+   const nums=g.cells.filter(c=>c.x>240&&c.x<635&&/^\d+(?:\.\d+)?$/.test(c.text));
+   return nums.length>=13?nums.slice(0,13).map(c=>c.x):null;
+  }).find(Boolean);
+  if(!creditHeader||creditHeader.length!==13)continue;
+  const centers=creditHeader,firstGradeX=centers[0],lastGradeX=centers[12];
+  const headerY=tableHeader.y;
   for(const group of groups){
+   if(group.y<=headerY+2)continue;
    const cells=group.cells;
    const numberCell=cells.find(c=>/\b\d{2}-\d{8}\b/.test(c.text));
    if(!numberCell)continue;
@@ -4138,24 +4145,21 @@ async function readUniversityResultsPdf(file){
    const studentNumber=numberMatch[0];
    const embeddedName=numberCell.text.slice(numberMatch.index+numberMatch[0].length).trim();
    const nameParts=[embeddedName,...cells.filter(c=>c!==numberCell&&c.x>numberCell.x&&c.x<firstGradeX-5).map(c=>c.text)];
-   const studentName=nameParts.join(' ').replace(/\s+/g,' ').replace(/\s+(?:(?:S1|Z1|R1)\s*)+$/i,'').trim();
+   const studentName=nameParts.join(' ').replace(/\s+/g,' ').trim();
    if(!studentName)continue;
-   let hasGrade=false;
+   let rowHasGrade=false;
    for(let i=0;i<centers.length;i++){
-    const candidates=cells.filter(c=>c.x>=firstGradeX-5&&c.x<=lastGradeX+16&&Math.abs(c.x-centers[i])<=14);
+    const candidates=cells.filter(c=>c.x>=firstGradeX-8&&c.x<=lastGradeX+18&&Math.abs(c.x-centers[i])<=15);
     const gradeCell=candidates.sort((a,b)=>Math.abs(a.x-centers[i])-Math.abs(b.x-centers[i]))[0];
     const grade=gradeCell?.text||'';
-    if(!grade)continue;
-    hasGrade=true;
-    rows.push({
-     student_number:studentNumber,student_name:studentName,specialization:currentSpecialization,
-     course_en:courses[i],course_ar:'',grade,credit_hours:''
-    });
+    if(!grade||/^\d+(?:\.\d+)?$/.test(grade))continue;
+    rowHasGrade=true;
+    rows.push({student_number:studentNumber,student_name:studentName,specialization:currentSpecialization,course_en:courses[i],course_ar:'',grade,credit_hours:''});
    }
-   if(!hasGrade)continue;
+   if(!rowHasGrade)continue;
   }
  }
- if(!rows.length)throw new Error('لم أستطع قراءة جدول النتائج. تأكد أن الملف هو كشف جامعة بحري الذي يحتوي على مفتاح المقررات وأعمدة I إلى XIII.');
+ if(!rows.length)throw new Error('لم أستطع قراءة صفوف النتائج. لم يتم التعرف على رأس جدول الطلاب وأعمدة الدرجات في صفحات الكشف.');
  return rows;
 }
 async function readUniversityResultsFile(file){if(!String(file?.name||'').toLowerCase().endsWith('.pdf'))throw new Error('ارفع ملف النتائج بصيغة PDF فقط.');return readUniversityResultsPdf(file);}
@@ -6231,7 +6235,7 @@ function renderAdminSciencesStudentExtras(student) {
   const isTargetBatch = batch === '2023' || batch === '2024';
   // The 9 January 2027 exam date applies to every specialization in this college,
   // regardless of batch. Course details remain limited to the previously defined cohorts.
-  $('adminSciencesCountdownCard')?.classList.toggle('hidden',!isAdminSciences);
+  $('adminSciencesCountdownCard')?.classList.add('hidden');
   $('studentExamsCard')?.classList.remove('hidden');
   $('adminSciencesCoursesCard')?.classList.toggle('hidden', !(isAdminSciences && isTargetBatch));
   if (!isAdminSciences) return;
