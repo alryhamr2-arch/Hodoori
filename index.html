@@ -3544,7 +3544,11 @@ function renderCollegeSpecializationStudentCounts(activeStudents){
  const target=$('collegeAdminSpecializationStudentCounts');if(!target)return;
  const rows=specializations.filter(sp=>sp.university_id===profile.university_id&&sp.college_id===profile.college_id&&isActiveRecord(sp));
  const counts=new Map();
- (activeStudents||[]).filter(isActiveRecord).forEach(st=>{const key=String(st.specialization_id||'');if(key)counts.set(key,(counts.get(key)||0)+1);});
+ (activeStudents||[]).filter(isActiveRecord).forEach(st=>{
+  let key=String(st.specialization_id||'');
+  if(!key){const legacy=rows.find(sp=>academicNamesEquivalent(sp.name,st.major||'','specialization'));key=legacy?.id||'';}
+  if(key)counts.set(key,(counts.get(key)||0)+1);
+ });
  const sorted=rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
  target.innerHTML=sorted.length?sorted.map(sp=>'<div class="item"><div class="item-main"><strong>'+esc(sp.name)+'</strong></div><span class="pill">'+(counts.get(sp.id)||0)+' طالب</span></div>').join(''):'<div class="empty">لا توجد تخصصات نشطة مسجلة لهذه الكلية.</div>';
 }
