@@ -7521,39 +7521,68 @@ function getStudentAcademicSelection(prefix) {
 
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
-  const activeConstraints = [where('is_active', '==', true), where('is_archived', '==', false)];
-  const results = await Promise.allSettled([
-    getActiveBahriUniversityDocs(),
-    getAllDocsPaged('colleges', activeConstraints),
-    getAllDocsPaged('specializations', activeConstraints)
-  ]);
-  const [universityResult, collegeResult, specializationResult] = results;
-  universities = universityResult.status === 'fulfilled'
-    ? universityResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
-    : [];
-  colleges = collegeResult.status === 'fulfilled'
-    ? collegeResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
-    : [];
-  specializations = specializationResult.status === 'fulfilled'
-    ? specializationResult.value.map(d => ({ id: d.id, ...d.data() })).filter(isActiveRecord)
-    : [];
 
-  if (universityResult.status === 'rejected') console.warn('University catalog unavailable:', universityResult.reason);
-  if (collegeResult.status === 'rejected') console.warn('College catalog unavailable:', collegeResult.reason);
-  if (specializationResult.status === 'rejected') console.warn('Specialization catalog unavailable:', specializationResult.reason);
+  // Resolve the single active Bahri tenant first, then load only catalog rows
+  // explicitly linked to that university. This prevents unrelated/legacy
+  // university rows from making the student selector appear empty.
+  try {
+    const universityDocs = await getActiveBahriUniversityDocs();
+    universities = universityDocs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(u => isBahriUniversityRecord(u) && isActiveRecord(u));
 
-  ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
-  const collegeDatalist = $('collegesDatalist');
-  if (collegeDatalist) {
-    collegeDatalist.innerHTML = [...new Set(colleges.map(c => c.name).filter(Boolean))]
-      .map(name => '<option value="' + esc(name) + '"></option>').join('');
-  }
-  populateHeadRequestCatalogs();
+    const bahri = universities.length === 1 ? universities[0] : null;
+    if (!bahri) {
+      colleges = [];
+      specializations = [];
+      throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد.');
+    }
 
-  if (universityResult.status === 'rejected') {
+    const activeConstraints = [
+      where('university_id', '==', bahri.id),
+      where('is_active', '==', true),
+      where('is_archived', '==', false)
+    ];
+    const [collegeResult, specializationResult] = await Promise.allSettled([
+      getAllDocsPaged('colleges', activeConstraints),
+      getAllDocsPaged('specializations', activeConstraints)
+    ]);
+
+    colleges = collegeResult.status === 'fulfilled'
+      ? collegeResult.value.map(d => ({ id: d.id, ...d.data() }))
+          .filter(c => c.university_id === bahri.id && isActiveRecord(c))
+      : [];
+    specializations = specializationResult.status === 'fulfilled'
+      ? specializationResult.value.map(d => ({ id: d.id, ...d.data() }))
+          .filter(sp => sp.university_id === bahri.id && isActiveRecord(sp))
+      : [];
+
+    if (collegeResult.status === 'rejected') {
+      console.error('Bahri college catalog load failed:', collegeResult.reason);
+      ['signupStudentCollegeId', 'completeStudentCollegeId', 'studentCollegeId'].forEach(id => {
+        const el = $(id);
+        if (el) {
+          el.innerHTML = '<option value="">تعذر تحميل الكليات؛ أعد تحميل الصفحة أو راجع صلاحيات قراءة colleges</option>';
+          el.disabled = true;
+        }
+      });
+    }
+    if (specializationResult.status === 'rejected') {
+      console.error('Bahri specialization catalog load failed:', specializationResult.reason);
+    }
+
+    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+    const collegeDatalist = $('collegesDatalist');
+    if (collegeDatalist) {
+      collegeDatalist.innerHTML = [...new Set(colleges.map(c => c.name).filter(Boolean))]
+        .map(name => '<option value="' + esc(name) + '"></option>').join('');
+    }
+    populateHeadRequestCatalogs();
+  } catch (error) {
+    console.error('Public Bahri academic catalogs unavailable:', error);
     ['signupStudentUniversityId','completeStudentUniversityId','studentUniId','headApplicantUni','loggedHeadUni'].forEach(id => {
       const el = $(id);
-      if (el) el.innerHTML = '<option value="">تعذر تحميل الجامعات حالياً؛ أعد المحاولة لاحقاً</option>';
+      if (el) el.innerHTML = '<option value="">تعذر تحميل بيانات جامعة بحري؛ أعد المحاولة لاحقاً</option>';
     });
   }
 }
