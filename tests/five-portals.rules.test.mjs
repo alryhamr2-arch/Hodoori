@@ -481,6 +481,40 @@ test('students cannot edit exam notices while platform admin can', async () => {
 });
 
 
+
+test('specialization heads can read only their own specialization assignment slots', async () => {
+  const headUid = 'head_assignment_scope';
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'profiles/' + headUid), {
+      id: headUid, full_name: 'رئيس التخصص', email: 'head-scope@example.com',
+      role: 'head', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', major: 'محاسبة', gender: 'male',
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__male'), {
+      uid: headUid, gender: 'male', university_id: 'uni_bahri',
+      college_id: 'college_a', specialization_id: 'spec_a', is_active: true
+    });
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__female'), {
+      uid: 'head_female_a', gender: 'female', university_id: 'uni_bahri',
+      college_id: 'college_a', specialization_id: 'spec_a', is_active: true
+    });
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_b__male'), {
+      uid: 'head_b', gender: 'male', university_id: 'uni_bahri',
+      college_id: 'college_b', specialization_id: 'spec_b', is_active: true
+    });
+  });
+  const db = env.authenticatedContext(headUid, {
+    email: 'head-scope@example.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__male')));
+  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__female')));
+  await assertFails(getDoc(doc(db, 'head_assignments/uni_bahri__spec_b__male')));
+  await assertFails(getDocs(collection(db, 'head_assignments')));
+});
+
 test('attendance creation requires QR for presence and manual source only for absence', async () => {
   const headUid = 'head_attendance_source';
   const lectureIds = ['source_qr_present', 'source_manual_absent', 'source_manual_present', 'source_qr_absent'];
