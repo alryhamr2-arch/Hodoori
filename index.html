@@ -1570,7 +1570,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="field"><label for="uniAdminSpecCollege">اختر الكلية</label><select id="uniAdminSpecCollege" required><option value="">اختر كلية نشطة</option></select></div>
           <div class="field"><label for="uniAdminSpecName">اسم التخصص</label><input id="uniAdminSpecName" maxlength="120" required placeholder="اكتب اسم التخصص يدوياً"></div>
           <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
-          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button>
+          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><div class="actions"><button class="btn secondary" type="button" data-action="uni-admin-audit-specializations">فحص التخصصات الحالية دون تعديل</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button></div>
         </form>
         <div id="uniAdminOfficialImportReport" class="notice hidden" style="margin-top:14px" aria-live="polite"></div>
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
@@ -1871,6 +1871,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div class="card stat-card"><strong id="collegeAdminLectureCount">—</strong><span>المحاضرات</span></div>
         <div class="card stat-card"><strong id="collegeAdminAttendanceCount">—</strong><span>الحضور</span></div>
       </div>
+      <div class="card"><h2>أعداد الطلاب حسب التخصص</h2><p class="hint">يعرض العدد الفعلي للطلاب النشطين المسجلين في كل تخصص داخل كليتك.</p><div id="collegeAdminSpecializationStudentCounts" class="list"><div class="empty">جارٍ احتساب الأعداد…</div></div></div>
       <div class="card"><h2>طلاب الكلية</h2><div class="filter-bar"><select id="collegeStudentArchiveFilter"><option value="active">النشطون</option><option value="archived">المؤرشفون</option><option value="all">الكل</option></select></div><div id="collegeAdminStudents" class="list">جارٍ التحميل…</div></div>
       <div class="card">
         <h2>إضافة محاضرة للكلية</h2>
@@ -3539,6 +3540,15 @@ async function loadCollegeResultReview(){
 }
 
 
+function renderCollegeSpecializationStudentCounts(activeStudents){
+ const target=$('collegeAdminSpecializationStudentCounts');if(!target)return;
+ const rows=specializations.filter(sp=>sp.university_id===profile.university_id&&sp.college_id===profile.college_id&&isActiveRecord(sp));
+ const counts=new Map();
+ (activeStudents||[]).filter(isActiveRecord).forEach(st=>{const key=String(st.specialization_id||'');if(key)counts.set(key,(counts.get(key)||0)+1);});
+ const sorted=rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ target.innerHTML=sorted.length?sorted.map(sp=>'<div class="item"><div class="item-main"><strong>'+esc(sp.name)+'</strong></div><span class="pill">'+(counts.get(sp.id)||0)+' طالب</span></div>').join(''):'<div class="empty">لا توجد تخصصات نشطة مسجلة لهذه الكلية.</div>';
+}
+
 async function loadCollegeAdminPortalData() {
  if(!requireDb()||!roleIsCollegeAdmin()||currentPortal!=='college')return;
  const collegeId=String(profile.college_id||''),universityId=String(profile.university_id||'');
@@ -3568,6 +3578,7 @@ async function loadCollegeAdminPortalData() {
  collegeHeadRequests=requestsR.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.university_id===universityId&&x.college_id===collegeId);
  collegeResultReviewCases=reviewsR.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.university_id===universityId&&x.college_id===collegeId);
  collegeApprovedHeads=headsR.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.university_id===universityId&&x.college_id===collegeId&&x.role==='head');
+ renderCollegeSpecializationStudentCounts(activeStudents);
  renderCollegeHeadRequests();renderCollegeApprovedHeads();renderCollegeResultReview();renderCollegeSpecializations();
  $('collegeAdminStudentCount').textContent=String(activeStudents.length);$('collegeAdminLectureCount').textContent=String(lectures.length);$('collegeAdminAttendanceCount').textContent=String(attendanceDocs.length);
  const failed=(id,r,label)=>{if(r.error&&$(id))$(id).innerHTML='<div class="notice error">تعذر تحميل '+label+': '+esc(friendlyError(r.error))+'</div>';};
@@ -3617,6 +3628,43 @@ async function addMissingOfficialCollegeSpecializations(){
  if(!requireDb()||!roleIsCollegeAdmin()||currentPortal!=='college')return;
  await importOfficialSpecializationsForCollege({id:profile.college_id,name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name},'college');
 }
+async function auditUniversitySpecializations(){
+ if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
+ const target=$('uniAdminOfficialImportReport');if(!target)return;
+ target.classList.remove('hidden');target.innerHTML='<strong>جارٍ فحص سجلات التخصصات الحالية…</strong>';
+ try{
+  const universityId=String(profile.university_id||'');
+  const [collegeDocs,specDocs]=await Promise.all([getAllDocsPaged('colleges',[where('university_id','==',universityId)]),getAllDocsPaged('specializations',[where('university_id','==',universityId)])]);
+  const collegeRows=collegeDocs.map(d=>({id:d.id,...d.data()})),specs=specDocs.map(d=>({id:d.id,...d.data()}));
+  const collegeById=new Map(collegeRows.map(c=>[c.id,c])),groups=new Map(),duplicates=[],wrongCollege=[],unlinked=[],unofficial=[],missing=[];
+  for(const sp of specs){
+   const college=collegeById.get(String(sp.college_id||''));
+   if(!college){unlinked.push(sp);continue;}
+   if(sp.college_name&&!academicNamesEquivalent(sp.college_name,college.name,'college'))wrongCollege.push({sp,college});
+   const k=college.id+'|'+collegeSpecializationNameKey(sp.name);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(sp);
+   const official=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(g=>g.keys.some(n=>collegeSpecializationNameKey(n)===collegeSpecializationNameKey(college.name)));
+   if(official&&official.names.length&&!official.names.some(n=>academicNamesEquivalent(n,sp.name,'specialization')))unofficial.push({sp,college});
+  }
+  groups.forEach(items=>{if(items.length>1)duplicates.push(items);});
+  for(const college of collegeRows.filter(isActiveRecord)){
+   const official=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(g=>g.keys.some(n=>collegeSpecializationNameKey(n)===collegeSpecializationNameKey(college.name)));
+   if(!official||!official.names.length)continue;
+   const present=specs.filter(sp=>sp.college_id===college.id&&isActiveRecord(sp));
+   const absent=official.names.filter(n=>!present.some(sp=>academicNamesEquivalent(sp.name,n,'specialization')));
+   if(absent.length)missing.push({college,names:absent});
+  }
+  const section=(title,items,render)=>items.length?'<div class="item"><strong>'+title+' ('+items.length+')</strong>'+items.map(render).join('')+'</div>':'';
+  target.innerHTML='<strong>تقرير فحص التخصصات الحالية — لم يتم تعديل أو حذف أي سجل</strong>'+
+   '<p>إجمالي السجلات: '+specs.length+' · الكليات: '+collegeRows.length+' · مجموعات التكرار: '+duplicates.length+' · تخصصات بلا كلية صحيحة: '+unlinked.length+' · اختلاف اسم الكلية: '+wrongCollege.length+' · أسماء تحتاج مراجعة مقابل الدليل: '+unofficial.length+' · برامج رسمية غير مسجلة: '+missing.reduce((n,x)=>n+x.names.length,0)+'</p>'+
+   section('تخصصات مكررة داخل الكلية نفسها',duplicates,items=>'<p>'+esc(collegeById.get(items[0].college_id)?.name||'كلية غير معروفة')+' — '+esc(items[0].name)+' ('+items.length+' سجلات)</p>')+
+   section('سجلات لا ترتبط بمعرّف كلية موجود',unlinked,sp=>'<p>'+esc(sp.name)+' — college_id: '+esc(sp.college_id||'فارغ')+'</p>')+
+   section('اسم الكلية في سجل التخصص لا يطابق اسم الكلية المرجعي',wrongCollege,x=>'<p>'+esc(x.sp.name)+' — المسجل: '+esc(x.sp.college_name)+' — الصحيح: '+esc(x.college.name)+'</p>')+
+   section('تخصصات غير موجودة حرفياً ضمن القائمة المنشورة (تحتاج مراجعة، لا تُحذف)',unofficial,x=>'<p>'+esc(x.college.name)+': '+esc(x.sp.name)+'</p>')+
+   section('برامج منشورة غير مسجلة في قاعدة البيانات',missing,x=>'<p><b>'+esc(x.college.name)+'</b>: '+x.names.map(esc).join('، ')+'</p>')+
+   '<p class="hint">المقارنة مع الموقع الرسمي إرشادية: اختلاف الاسم أو غياب برنامج من صفحة الموقع لا يعني أن السجل خاطئ أو يجب حذفه. راجع النتائج قبل أي تعديل.</p>';
+ }catch(error){console.error('University specialization audit failed:',error);target.innerHTML='<strong>تعذر إكمال الفحص:</strong> '+esc(friendlyError(error));}
+}
+
 async function importOfficialSpecializationsForAllColleges(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const colleges=(universityAdminCache.colleges||[]).filter(c=>c.university_id===profile.university_id&&isActiveRecord(c));
@@ -8288,6 +8336,7 @@ async function loadStudents() {
       }
       constraints = [
         where('university_id', '==', universityId),
+        ...(profile.college_id ? [where('college_id', '==', String(profile.college_id))] : []),
         where('specialization_id', '==', specializationId),
         where('major', '==', major)
       ];
@@ -10459,6 +10508,7 @@ function renderHeadStudents() {
   const archiveMode = $('headStudentArchiveFilter')?.value || 'active';
   const rows = studentsCache.filter(s => {
     if (s.university_id !== profile.university_id ||
+        (profile.college_id && s.college_id !== profile.college_id) ||
         s.specialization_id !== profile.specialization_id ||
         s.major !== major) return false;
     const archived = isArchived(s);
