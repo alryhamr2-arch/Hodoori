@@ -137,7 +137,6 @@ service cloud.firestore {
     function isUniversityAdmin() {
       let profile = myProfile();
       return isVerifiedUser() &&
-        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
         profile.role == 'university_admin' &&
         isEnabled(profile) &&
