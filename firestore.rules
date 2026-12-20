@@ -1563,7 +1563,7 @@ match /test/connection {
           collegeDataMatchesMyTenant(request.resource.data) &&
           resource.data.college_id == myProfile().college_id &&
           request.resource.data.college_id == resource.data.college_id &&
-          request.resource.data.university_id == resource.data.university_id) &&
+          request.resource.data.university_id == resource.data.university_id &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'resolved_student_uid', 'resolved_student_name',
           'resolved_by', 'resolved_at', 'updated_by', 'updated_at'
