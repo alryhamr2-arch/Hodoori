@@ -574,7 +574,7 @@ service cloud.firestore {
         data.created_at is timestamp &&
         data.updated_at is timestamp &&
         (!('archived_at' in data) || data.archived_at == null || data.archived_at is timestamp) &&
-        (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
+        (!('archived_by' in data) || data.archived_by == null || (data.archived_by is string && data.archived_by.size() <= 128));
     }
 
     function isValidSpecialization(data) {
