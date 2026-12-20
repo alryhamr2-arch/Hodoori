@@ -1105,53 +1105,35 @@ match /test/connection {
       allow delete: if false;
     }
 
-    // Academic specializations
+    // Academic specializations: university admins manage all; college managers manage only their assigned college.
     match /specializations/{specId} {
-      allow get: if isValidId(specId) && (
-        isAdmin() ||
-        universityTenantMatches(resource.data) ||
+      allow get: if isValidId(specId) && (isAdmin() || universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
-        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false)
-      );
-      allow list: if
-        isAdmin() ||
-        universityTenantMatches(resource.data) ||
+        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false));
+      allow list: if isAdmin() || universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
         (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false);
-      allow create: if isValidId(specId) &&
-        (isAdmin() || managesUniversity(incoming().university_id)) &&
-        isActiveBahriUniversityId(incoming().university_id) &&
-        isValidSpecialization(incoming()) &&
-        incoming().keys().hasAll(['college_id', 'university_id']) &&
+      allow create: if isValidId(specId) && isActiveBahriUniversityId(incoming().university_id) &&
+        isValidSpecialization(incoming()) && incoming().keys().hasAll(['college_id','college_name','university_id','university_name']) &&
         exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
         get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
         get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
         get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        (isAdmin() || universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) &&
-        incoming().created_by == request.auth.uid &&
-        incoming().created_at == request.time;
-      allow update: if isValidId(specId) &&
-        isActiveBahriUniversityId(existing().university_id) &&
-        incoming().university_id == existing().university_id &&
-        isActiveBahriUniversityId(incoming().university_id) && (
-        (
-          isAdmin() &&
-          isValidSpecialization(incoming()) &&
-          incoming().keys().hasAll(['college_id', 'university_id']) &&
-          exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-          get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-          incoming().created_by == existing().created_by &&
-          incoming().created_at == existing().created_at &&
-          (!('updated_at' in incoming()) || incoming().updated_at == request.time) &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'code', 'college_id', 'college_name', 'university_id', 'university_name',
-            'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
-          ])
-        ) ||
-        canUniversityManagerUpdateSpecialization(existing(), incoming())
-      );
+        incoming().created_by == request.auth.uid && incoming().created_at == request.time &&
+        (isAdmin() ||
+         (managesUniversity(incoming().university_id) && universityTenantMatches(get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data)) ||
+         (isCollegeAdmin() && incoming().university_id == myProfile().university_id &&
+          incoming().college_id == myProfile().college_id && incoming().university_name == myProfile().university_name &&
+          incoming().college_name == myProfile().college_name));
+      allow update: if isValidId(specId) && isActiveBahriUniversityId(existing().university_id) &&
+        incoming().university_id == existing().university_id && incoming().college_id == existing().college_id &&
+        incoming().college_name == existing().college_name && incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at && incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name','code','is_active','is_archived','updated_at','archived_at','archived_by']) &&
+        isValidSpecialization(incoming()) &&
+        (isAdmin() || (isCollegeAdmin() && existing().university_id == myProfile().university_id &&
+          existing().college_id == myProfile().college_id));
       allow delete: if false;
     }
 
@@ -1791,7 +1773,7 @@ match /test/connection {
         incoming().created_at == existing().created_at &&
         incoming().audience == 'college' &&
         incoming().updated_at == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','updated_at'])
+        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','updated_at','batch','specialization_name','is_start_countdown'])
       ) || (
         isUniversityAdmin() &&
         existing().audience == 'university' &&
