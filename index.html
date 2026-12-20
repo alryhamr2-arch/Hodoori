@@ -4223,7 +4223,7 @@ async function disableUniversityAdminHead(uid) {
   }
   if (!confirm('سيتم إيقاف صلاحيات رئيس التخصص (' + (head.full_name || head.email || uid) +
       ') وإلغاء تعيينه النشط. هل تريد المتابعة؟')) return;
-  const slotId = [head.university_id, head.specialization_id, head.gender].join('__');
+  const slotId = [head.university_id, head.specialization_id, head.batch, head.gender].join('__');
   const profileRef = doc(db, 'profiles', uid);
   const slotRef = doc(db, 'head_assignments', slotId);
   try {
@@ -6178,7 +6178,8 @@ async function renderHeadAdminSciencesCourses() {
       const docs = await getAllDocsPaged('students', [
         where('university_id', '==', profile.university_id),
         where('specialization_id', '==', profile.specialization_id),
-        where('major', '==', profile.major)
+        where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
       ]);
       matchingStudents = docs.map(d => d.data()).filter(st => collegeMatches(st.college_name || st.college));
     } catch (error) {
@@ -6302,7 +6303,7 @@ async function loadStudentHeadRequestPanel(st) {
       return;
     }
 
-    const slotBase = resolvedUniversityId + '__' + resolvedSpec.id + '__';
+    const slotBase = resolvedUniversityId + '__' + resolvedSpec.id + '__' + String(st.batch || '').trim() + '__';
     const [maleSlot, femaleSlot] = await Promise.all([
       getDoc(doc(db, 'head_assignments', slotBase + 'male')),
       getDoc(doc(db, 'head_assignments', slotBase + 'female'))
@@ -7260,6 +7261,7 @@ async function submitLoggedHeadRequest(e) {
       college_id: college?.id || student.college_id || '',
       college_name: college?.name || collegeName,
       major: specialization?.name || major,
+      batch: String(student.batch || '').trim(),
       gender,
       status: 'pending',
       is_archived: false,
@@ -8738,7 +8740,8 @@ async function viewStudentDetailHistory(id) {
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]
       : [where('student_id', '==', s.id)];
     const attendanceDocs = await getAllDocsPaged('attendance', constraints);
@@ -9410,7 +9413,8 @@ async function ensureBahriAdministrationSharedCourses(existingLectures) {
       const docs = await getAllDocsPaged('students', [
         where('university_id', '==', profile.university_id),
         where('specialization_id', '==', profile.specialization_id),
-        where('major', '==', profile.major)
+        where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
       ]);
       const found = docs.map(d => d.data()).find(st => isAdminCollege(st.college_name || st.college || st.faculty_name));
       collegeName = found?.college_name || found?.college || found?.faculty_name || '';
@@ -9691,7 +9695,8 @@ async function loadStudentSummaryCount() {
       const constraints = [
         where('university_id', '==', profile.university_id),
         where('specialization_id', '==', profile.specialization_id),
-        where('major', '==', profile.major)
+        where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
       ];
       studentCount = await getActiveCount('students', constraints);
     } else if (selectedUniFilter()) {
@@ -9718,7 +9723,8 @@ async function loadAttendanceSummary() {
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]
       : selectedUniFilter()
         ? [where('university_id', '==', selectedUniFilter())]
@@ -9763,7 +9769,8 @@ async function loadLectureAttendance() {
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]
       : [where('lecture_id', '==', lectureId)];
     const attendanceDocs = await getAllDocsPaged('attendance', constraints);
@@ -9837,6 +9844,7 @@ async function recordManualAttendance() {
         student_name: String(student.full_name).slice(0, 120),
         university_number: String(student.university_number).slice(0, 40),
         major: String(lecture.major).slice(0, 120),
+        batch: String(student.batch || '').slice(0, 40),
         specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
         university_id: lecture.university_id || student.university_id || '',
         university_name: lecture.university_name || student.university_name || '',
@@ -9961,6 +9969,7 @@ async function recordAttendance(token, lectureId) {
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
       where('major', '==', profile.major),
+          where('batch', '==', profile.batch),
       where('qr_token', '==', token), limit(1));
 
     let studentSnap;
@@ -9971,7 +9980,8 @@ async function recordAttendance(token, lectureId) {
         const fallbackDocs = await getAllDocsPaged('students', [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]);
         const matched = fallbackDocs.find(d => d.data().qr_token === token);
         studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
@@ -10035,6 +10045,7 @@ async function recordAttendance(token, lectureId) {
       student_name: String(student.full_name).slice(0, 120),
       university_number: String(student.university_number).slice(0, 40),
       major: String(lecture.major).slice(0, 120),
+      batch: String(student.batch || '').slice(0, 40),
         specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
@@ -10092,7 +10103,8 @@ async function generateReport() {
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]
       : [where('university_id', '==', lecture.university_id)];
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
@@ -10109,7 +10121,8 @@ async function generateReport() {
       ? [
           where('university_id', '==', profile.university_id),
           where('specialization_id', '==', profile.specialization_id),
-          where('major', '==', profile.major)
+          where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
         ]
       : [where('lecture_id', '==', lectureId)];
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
@@ -10664,7 +10677,8 @@ async function viewHeadStudentHistory(id) {
     const attendanceDocs = await getAllDocsPaged('attendance', [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
+      where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
     ]);
     const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -10878,7 +10892,8 @@ async function loadHeadLectureAttendance() {
     const attendanceDocs = await getAllDocsPaged('attendance', [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
+      where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
     ]);
     const items = attendanceDocs
       .map(d => ({ id: d.id, ...d.data() }))
@@ -10887,7 +10902,8 @@ async function loadHeadLectureAttendance() {
     const eligibleHeadStudents = (await getAllDocsPaged('students', [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
+      where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
     ])).map(d => ({ id: d.id, ...d.data() })).filter(st =>
       isActiveRecord(st) && st.is_active !== false &&
       (!lecture.department || lecture.department === 'الكل' ||
@@ -10906,6 +10922,7 @@ async function loadHeadLectureAttendance() {
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
       where('major', '==', profile.major),
+          where('batch', '==', profile.batch),
       where('lecture_id', '==', lectureId)
     ]);
     const counterpartRecords = headAttendanceDocs.map(d => d.data()).filter(a => a.recorded_by === profile.id);
@@ -10984,13 +11001,15 @@ async function recordHeadAttendance(token, lectureId) {
     let studentSnap;
     try {
       studentSnap = await getDocs(
-        query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major), where('qr_token', '==', token), limit(1))
+        query(collection(db, 'students'), where('university_id', '==', profile.university_id), where('specialization_id', '==', profile.specialization_id), where('major', '==', profile.major),
+          where('batch', '==', profile.batch), where('qr_token', '==', token), limit(1))
       );
     } catch {
       const fallbackDocs = await getAllDocsPaged('students', [
         where('university_id', '==', profile.university_id),
         where('specialization_id', '==', profile.specialization_id),
-        where('major', '==', profile.major)
+        where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
       ]);
       const matched = fallbackDocs.find(d => d.data().qr_token === token);
       studentSnap = { empty: !matched, docs: matched ? [matched] : [] };
@@ -11034,6 +11053,7 @@ async function recordHeadAttendance(token, lectureId) {
       student_name: String(student.full_name).slice(0, 120),
       university_number: String(student.university_number).slice(0, 40),
       major: String(profile.major).slice(0, 120),
+      batch: String(student.batch || '').slice(0, 40),
       specialization_id: lecture.specialization_id || student.specialization_id || profile.specialization_id || '',
       university_id: lecture.university_id || student.university_id || '',
       university_name: lecture.university_name || student.university_name || '',
@@ -11101,6 +11121,7 @@ async function recordHeadAbsentStudent() {
       student_name: String(student.full_name || '').slice(0, 120),
       university_number: String(student.university_number || '').slice(0, 40),
       major: String(lecture.major).slice(0, 120),
+      batch: String(student.batch || '').slice(0, 40),
       specialization_id: lecture.specialization_id || profile.specialization_id,
       university_id: lecture.university_id || profile.university_id,
       university_name: lecture.university_name || profile.university_name || '',
@@ -11163,7 +11184,8 @@ async function generateHeadReport() {
     const studentConstraints = [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
+      where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
     ];
     const studentDocs = await getAllDocsPaged('students', studentConstraints);
     const students = studentDocs
@@ -11174,7 +11196,8 @@ async function generateHeadReport() {
     const attendanceConstraints = [
       where('university_id', '==', profile.university_id),
       where('specialization_id', '==', profile.specialization_id),
-      where('major', '==', profile.major)
+      where('major', '==', profile.major),
+          where('batch', '==', profile.batch)
     ];
     const attendanceDocs = await getAllDocsPaged('attendance', attendanceConstraints);
     const attDocs = attendanceDocs.map(d => d.data()).filter(a => a.lecture_id === lectureId && !isArchived(a));
