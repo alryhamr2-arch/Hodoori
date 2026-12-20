@@ -3809,7 +3809,7 @@ async function saveCollegeExamStart(e){
   const title=('بداية امتحانات '+profile.college_name+' · دفعة '+batch+(specialization?' · '+specialization:'')).slice(0,160),note=String($('collegeExamStartNote')?.value||'').trim().slice(0,240);
   if(!match)await addDoc(collection(db,'exams'),{title,exam_date:date.toISOString(),note,audience:'college',is_start_countdown:true,batch,specialization_name:specialization,university_id:profile.university_id,university_name:profile.university_name,college_id:profile.college_id,college_name:profile.college_name,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()});
   else await updateDoc(doc(db,'exams',match.id),{title,exam_date:date.toISOString(),note,updated_at:serverTimestamp()});
-  await writeAuditLog('college_set_exam_countdown','exams',match?.id||profile.college_id,title,'تحديد موعد بداية امتحانات الدفعة في الكلية',profile.university_id);
+  try{await writeAuditLog('college_set_exam_countdown','exams',match?.id||profile.college_id,title,'تحديد موعد بداية امتحانات الدفعة في الكلية',profile.university_id);}catch(auditError){console.warn('Countdown saved but audit log failed:',auditError);}
   notify('تم حفظ موعد الامتحانات للدفعة المحددة.','good');await loadCollegeExamStart();
  }catch(error){console.error('College countdown save failed:',error);notify('تعذر حفظ الموعد: '+friendlyError(error),'error');}
 }
@@ -4143,7 +4143,7 @@ async function importUniversityResults(){
   for(const [identity,g] of identities){
    const duplicateSource=(numberIdentities.get(resultNumberKey(g.number))?.size||0)>1;
    const numberMatches=studentsForResults.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===resultNumberKey(g.number));
-   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&sameCollegeBatch(s,batch));
+   const scoped=numberMatches.filter(s=>s.university_id===profile.university_id&&s.college_id===college.id&&sameCollegeBatch(s,batch));
    const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name,g.name));
    if(!duplicateSource&&exact.length===1&&exact[0].user_id){
     const student=exact[0],uid=student.user_id;
