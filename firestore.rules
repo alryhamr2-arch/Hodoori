@@ -94,6 +94,38 @@ service cloud.firestore {
         university.data.is_archived == false;
     }
 
+    function activeBahriStudentCatalogDocumentsMatch(data, universityPath, collegePath, specializationPath) {
+      let university = get(universityPath).data;
+      let college = get(collegePath).data;
+      let specialization = get(specializationPath).data;
+      return isBahriUniversity(university) &&
+        university.is_active == true &&
+        university.is_archived == false &&
+        university.name == data.university_name &&
+        college.university_id == data.university_id &&
+        college.name == data.college_name &&
+        college.is_active == true &&
+        college.is_archived == false &&
+        specialization.university_id == data.university_id &&
+        specialization.college_id == data.college_id &&
+        specialization.name == data.major &&
+        specialization.is_active == true &&
+        specialization.is_archived == false;
+    }
+
+    function activeBahriStudentCatalogMatches(data) {
+      let universityPath = /databases/$(database)/documents/universities/$(data.university_id);
+      let collegePath = /databases/$(database)/documents/colleges/$(data.college_id);
+      let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
+      return data.university_id is string &&
+        data.college_id is string &&
+        data.specialization_id is string &&
+        exists(universityPath) &&
+        exists(collegePath) &&
+        exists(specializationPath) &&
+        activeBahriStudentCatalogDocumentsMatch(data, universityPath, collegePath, specializationPath);
+    }
+
     function isActiveBahriUniversityId(universityId) {
       let universityPath = /databases/$(database)/documents/universities/$(universityId);
       return universityId is string &&
@@ -1251,22 +1283,7 @@ match /test/connection {
                 )
               ) ||
               (
-                incoming().university_id is string &&
-                isActiveBahriUniversityId(incoming().university_id) &&
-                incoming().university_name == get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name &&
-                incoming().college_id is string &&
-                exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-                incoming().specialization_id is string &&
-                exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
-                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
-                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false &&
+                activeBahriStudentCatalogMatches(incoming()) &&
                 incoming().college_name is string &&
                 incoming().batch is string
               )
