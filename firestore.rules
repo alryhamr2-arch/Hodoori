@@ -146,6 +146,8 @@ service cloud.firestore {
 
     function isHead() {
       let profile = myProfile();
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      let student = get(studentPath).data;
       return isVerifiedUser() &&
         request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
         hasProfile() &&
@@ -158,19 +160,15 @@ service cloud.firestore {
         profile.university_id.size() >= 1 &&
         profile.specialization_id is string &&
         profile.specialization_id.size() >= 1 &&
-        exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch is string &&
-        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch.size() >= 1 &&
-        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id == profile.university_id &&
-        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id == profile.specialization_id &&
-        get(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == profile.major &&
-        (!('batch' in profile) || profile.batch == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch) &&
+        exists(studentPath) &&
+        student.batch is string &&
+        student.batch.size() >= 1 &&
+        student.university_id == profile.university_id &&
+        student.specialization_id == profile.specialization_id &&
+        student.major == profile.major &&
+        (!('batch' in profile) || profile.batch == student.batch) &&
         isActiveUniversityRecord(profile.university_id) &&
-        isActiveHeadSpecialization(
-          profile.specialization_id,
-          profile.university_id,
-          profile.major
-        );
+        isActiveHeadSpecialization(profile.specialization_id, profile.university_id, profile.major);
     }
 
     function isUniversityAdmin() {
@@ -504,10 +502,10 @@ service cloud.firestore {
     }
 
     function headBatch() {
+      let profile = myProfile();
       let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
-      return ('batch' in myProfile() && myProfile().batch is string)
-        ? myProfile().batch
-        : get(studentPath).data.batch;
+      let student = get(studentPath).data;
+      return ('batch' in profile && profile.batch is string) ? profile.batch : student.batch;
     }
 
     function headStudentTenantMatches(data) {
@@ -530,14 +528,15 @@ service cloud.firestore {
     }
 
     function headTenantMatches(data) {
+      let profile = myProfile();
       return isHead() &&
         data.university_id is string &&
-        data.university_id == myProfile().university_id &&
+        data.university_id == profile.university_id &&
         data.specialization_id is string &&
-        data.specialization_id == myProfile().specialization_id &&
+        data.specialization_id == profile.specialization_id &&
         ('major' in data) &&
         data.major is string &&
-        data.major == headMajor();
+        data.major == profile.major;
     }
 
     function approvedCollegeManagerRequest(uid, data) {
@@ -879,12 +878,13 @@ service cloud.firestore {
 
     function headAttendanceTenantMatches(data, lectureData, studentData) {
       let profile = myProfile();
+      let batch = headBatch();
       return isHead() &&
         data.university_id == profile.university_id &&
         data.specialization_id == profile.specialization_id &&
         data.major == profile.major &&
-        ('batch' in data) && data.batch == headBatch() &&
-        studentData.batch == headBatch() &&
+        ('batch' in data) && data.batch == batch &&
+        studentData.batch == batch &&
         lectureData.university_id == profile.university_id &&
         lectureData.specialization_id == profile.specialization_id &&
         lectureData.major == profile.major &&
@@ -1511,7 +1511,7 @@ match /test/connection {
         (!('is_archived' in incoming()) || incoming().is_archived is bool) &&
         (!('archived_by' in incoming()) || incoming().archived_by is string) &&
         incoming().student_id == existing().student_id &&
-        incoming().batch == existing().batch &&
+        (!('batch' in existing()) || incoming().batch == existing().batch) &&
         incoming().lecture_id == existing().lecture_id &&
         incoming().recorded_by == existing().recorded_by &&
         incoming().attended_at == existing().attended_at &&
