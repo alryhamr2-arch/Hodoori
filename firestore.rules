@@ -1260,7 +1260,6 @@ match /test/connection {
         (studentTenantMatches(existing()) && isNotArchived(existing()))
       );
       allow list: if
-        universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()));
@@ -1587,9 +1586,8 @@ match /test/connection {
       allow delete: if false;
     }
 
-    // Private academic results: a student can read only the document whose ID
-    // is their own Firebase Auth UID. University managers/admins may import/update
-    // results; students and heads cannot list or alter any result.
+    // Private academic results: only the assigned college manager may manage results.
+    // Students can read only their own result document.
     match /student_results/{studentUid} {
       allow get: if isValidId(studentUid) && (
         (isCollegeAdmin() && resource != null && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
