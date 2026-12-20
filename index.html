@@ -5451,6 +5451,23 @@ async function afterLogin(passedUser = null) {
         await signOut(auth);
         return;
       }
+      // Repair the singleton manager slot for legacy approved accounts.
+      // The rule permits only this active university manager to claim their own empty slot.
+      try {
+        const managerSlotRef = doc(db, 'university_manager_slots', 'bahri');
+        const managerSlotSnap = await getDoc(managerSlotRef);
+        if (!managerSlotSnap.exists()) {
+          await setDoc(managerSlotRef, {
+            user_id: user.uid,
+            email: String(user.email || '').slice(0, 150),
+            university_id: staffProfile.university_id,
+            created_by: user.uid,
+            created_at: serverTimestamp()
+          });
+        }
+      } catch (slotRepairError) {
+        console.warn('Could not repair Bahri manager singleton slot:', slotRepairError);
+      }
       profile = staffProfile;
       dualHeadProfile = null;
       studentRecord = null;
@@ -8467,8 +8484,21 @@ function renderUniversityManagerRequests() {
 async function resolveCanonicalBahriUniversity() {
   // Always read the live collection here; the dashboard cache may be empty or stale.
   // Do not silently treat a failed collection read as an inactive university.
-  const universityDocs = await getAllDocsPaged('universities');
-  const allUniversityRecords = universityDocs.map(d => ({ id: d.id, ...d.data() }));
+  // Query only the explicitly recognized Bahri name variants and active flags.
+  // An unfiltered collection scan is denied when archived/legacy university records exist,
+  // because Firestore rules are not post-query filters.
+  const bahriNames = [
+    'جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى',
+    'بحري', 'بحرى', 'university of bahri', 'bahri university'
+  ];
+  const universitySnap = await getDocs(query(
+    collection(db, 'universities'),
+    where('name', 'in', bahriNames),
+    where('is_active', '==', true),
+    where('is_archived', '==', false),
+    limit(30)
+  ));
+  const allUniversityRecords = universitySnap.docs.map(d => ({ id: d.id, ...d.data() }));
   const namedBahriRecords = allUniversityRecords.filter(isBahriUniversityRecord);
 
   // Never infer that a sole university record is Bahri from cardinality alone.
