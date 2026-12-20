@@ -3716,7 +3716,7 @@ async function saveUniversityExamStart(e){
  const specialization=String($('uniExamStartSpecialization')?.value||'').trim().slice(0,120);
  const raw=$('uniExamStartDate')?.value;
  const date=new Date(raw);
- if(!collegeName||!/^20\\d{2}$/.test(batch))return notify('اكتب اسم الكلية وسنة الدفعة بصورة صحيحة.','error');
+ if(!collegeName||!/^20\d{2}$/.test(batch))return notify('اكتب اسم الكلية وسنة الدفعة بصورة صحيحة.','error');
  if(!raw||Number.isNaN(date.getTime())||date.getTime()<=Date.now())return notify('اختر موعداً مستقبلياً صحيحاً.','error');
  try{
   const universityId=String(profile?.university_id||'');
