@@ -3668,9 +3668,15 @@ async function loadCollegeManagerRequests() {
   }
   target.textContent = 'جارٍ تحديث طلبات مديري الكليات…';
   try {
-    if (!universityAdminCache.colleges.length) await loadUniversityAdminData();
-    const docs = await getAllDocsPaged('college_manager_requests', [where('university_id','==',profile.university_id)]);
-    collegeManagerRequests = docs.map(d=>({id:d.id,...d.data()}));
+    // Requests are a small queue: read them directly without waiting for the
+    // university catalog loader or the generic pagination helper.
+    target.textContent = 'جارٍ الاتصال بطلبات مديري الكليات…';
+    const requestQuery = query(
+      collection(db, 'college_manager_requests'),
+      where('university_id', '==', String(profile.university_id))
+    );
+    const requestSnapshot = await getDocs(requestQuery);
+    collegeManagerRequests = requestSnapshot.docs.map(d=>({id:d.id,...d.data()}));
     const collegesList = (universityAdminCache.colleges || []).filter(isActiveRecord);
     const pending = collegeManagerRequests.filter(x=>x.status==='pending');
     target.innerHTML = pending.length ? pending.map(x => {
