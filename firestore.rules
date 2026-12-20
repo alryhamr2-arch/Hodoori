@@ -150,29 +150,34 @@ service cloud.firestore {
         get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_archived == false;
     }
 
-    function isCollegeAdmin() {
-      let profile = myProfile();
+    function collegeAdminHasActiveCollege(profile) {
       let collegePath = /databases/$(database)/documents/colleges/$(profile.college_id);
+      return exists(collegePath) &&
+        get(collegePath).data.university_id == profile.university_id &&
+        get(collegePath).data.is_active == true &&
+        get(collegePath).data.is_archived == false;
+    }
+
+    function collegeAdminHasActiveAssignment(profile) {
       let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(profile.college_id);
-      let college = get(collegePath).data;
-      let assignment = get(assignmentPath).data;
+      return exists(assignmentPath) &&
+        get(assignmentPath).data.uid == request.auth.uid &&
+        get(assignmentPath).data.college_id == profile.college_id &&
+        get(assignmentPath).data.university_id == profile.university_id &&
+        get(assignmentPath).data.is_active == true;
+    }
+
+    function isCollegeAdmin() {
       return isVerifiedUser() &&
         hasProfile() &&
-        profile.role == 'college_admin' &&
-        isEnabled(profile) &&
-        isNotArchived(profile) &&
-        profile.university_id is string &&
-        profile.college_id is string &&
-        isActiveBahriUniversityId(profile.university_id) &&
-        exists(collegePath) &&
-        college.university_id == profile.university_id &&
-        college.is_active == true &&
-        college.is_archived == false &&
-        exists(assignmentPath) &&
-        assignment.uid == request.auth.uid &&
-        assignment.college_id == profile.college_id &&
-        assignment.university_id == profile.university_id &&
-        assignment.is_active == true;
+        myProfile().role == 'college_admin' &&
+        isEnabled(myProfile()) &&
+        isNotArchived(myProfile()) &&
+        myProfile().university_id is string &&
+        myProfile().college_id is string &&
+        isActiveBahriUniversityId(myProfile().university_id) &&
+        collegeAdminHasActiveCollege(myProfile()) &&
+        collegeAdminHasActiveAssignment(myProfile());
     }
 
     function collegeDataMatchesMyTenant(data) {
