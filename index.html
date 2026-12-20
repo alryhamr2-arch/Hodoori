@@ -4359,9 +4359,11 @@ async function addUniversityAdminCollege(e) {
   const code = $('uniAdminCollegeCode').value.trim().slice(0, 30);
   const description = $('uniAdminCollegeDescription').value.trim().slice(0, 300);
   if (!name) { notify('أدخل اسم الكلية.', 'error'); return; }
-  try { if(!uni) {const s=await getDoc(doc(db,'universities',profile.university_id));if(!s.exists())throw new Error('سجل الجامعة غير موجود.');uni={id:s.id,...s.data()};universityAdminCache.university=uni;} }
-  catch(error){notify('تعذر تحميل سجل الجامعة: '+friendlyError(error),'error');return;}
-  if(uni.id!==profile.university_id||uni.is_active!==true||uni.is_archived!==false){notify('حساب مدير الجامعة غير مرتبط بسجل جامعة بحري نشط.', 'error');return;}
+  try {
+    if(!uni||uni.id!==profile.university_id){const s=await getDoc(doc(db,'universities',profile.university_id));if(!s.exists())throw new Error('سجل الجامعة غير موجود.');uni={id:s.id,...s.data()};universityAdminCache.university=uni;}
+    if(uni.is_active!==true||uni.is_archived!==false)throw new Error('سجل جامعة بحري غير نشط.');
+    if(!universityAdminCache.colleges.length){const docs=await getAllDocsPaged('colleges',[where('university_id','==',profile.university_id)]);universityAdminCache.colleges=docs.map(d=>({id:d.id,...d.data()}));}
+  } catch(error){notify('تعذر تحميل سجل الجامعة والكليات: '+friendlyError(error),'error');return;}
   const duplicateCollege = (universityAdminCache.colleges || []).find(c => isActiveRecord(c) &&
     c.university_id === uni.id && academicNamesEquivalent(c.name, name, 'college'));
   if (duplicateCollege) {
