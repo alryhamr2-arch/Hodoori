@@ -481,6 +481,52 @@ test('students cannot edit exam notices while platform admin can', async () => {
 });
 
 
+test('attendance creation requires QR for presence and manual source only for absence', async () => {
+  const headUid = 'head_attendance_source';
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'profiles/' + headUid), {
+      id: headUid, full_name: 'رئيس التخصص', email: 'head-source@example.com',
+      role: 'head', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      specialization_id: 'spec_a', major: 'محاسبة',
+      is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/source_test_lecture'), {
+      title: 'محاضرة اختبار المصدر', lecture_date: '2026-12-20',
+      major: 'محاسبة', specialization_id: 'spec_a',
+      university_id: 'uni_bahri', university_name: 'جامعة بحري',
+      college_id: 'college_a', college_name: 'كلية أ',
+      created_by: headUid, created_at: new Date(),
+      is_active: true, is_archived: false
+    });
+  });
+  const db = env.authenticatedContext(headUid, {
+    email: 'head-source@example.com', email_verified: true
+  }).firestore();
+  const base = {
+    student_id: 'student_a', student_uid: 'student_a', student_name: 'طالب أ',
+    university_number: '1001', major: 'محاسبة',
+    university_id: 'uni_bahri', university_name: 'جامعة بحري',
+    specialization_id: 'spec_a', college_id: 'college_a',
+    lecture_id: 'source_test_lecture', lecture_title: 'محاضرة اختبار المصدر',
+    lecture_date: '2026-12-20', recorded_by: headUid,
+    attended_at: serverTimestamp(), is_archived: false
+  };
+  await assertSucceeds(setDoc(doc(db, 'attendance/source_test_lecture_student_a'), {
+    ...base, source: 'qr', status: 'present'
+  }));
+  await assertSucceeds(setDoc(doc(db, 'attendance/source_test_lecture_student_a_absent'), {
+    ...base, source: 'manual', status: 'absent'
+  }));
+  await assertFails(setDoc(doc(db, 'attendance/source_test_lecture_student_a_manual_present'), {
+    ...base, source: 'manual', status: 'present'
+  }));
+  await assertFails(setDoc(doc(db, 'attendance/source_test_lecture_student_a_qr_absent'), {
+    ...base, source: 'qr', status: 'absent'
+  }));
+});
+
 test('university manager can manage lectures only within active Bahri academic catalog entries', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
@@ -520,6 +566,12 @@ test('university manager can manage lectures only within active Bahri academic c
 
   await assertSucceeds(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
     title: 'محاضرة بعد التعديل', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    college_id: 'college_b', updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    specialization_id: 'spec_b', major: 'إدارة أعمال', updated_at: serverTimestamp()
   }));
   await assertSucceeds(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
     is_archived: true, is_active: false,
