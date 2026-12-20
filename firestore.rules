@@ -150,21 +150,29 @@ service cloud.firestore {
         get(/databases/$(database)/documents/universities/$(profile.university_id)).data.is_archived == false;
     }
 
+    function collegeDocumentMatchesAdmin(profile, collegePath) {
+      let college = get(collegePath).data;
+      return college.university_id == profile.university_id &&
+        college.is_active == true &&
+        college.is_archived == false;
+    }
+
+    function collegeAssignmentMatchesAdmin(profile, assignmentPath) {
+      let assignment = get(assignmentPath).data;
+      return assignment.uid == request.auth.uid &&
+        assignment.college_id == profile.college_id &&
+        assignment.university_id == profile.university_id &&
+        assignment.is_active == true;
+    }
+
     function collegeAdminHasActiveCollege(profile) {
       let collegePath = /databases/$(database)/documents/colleges/$(profile.college_id);
-      return exists(collegePath) &&
-        get(collegePath).data.university_id == profile.university_id &&
-        get(collegePath).data.is_active == true &&
-        get(collegePath).data.is_archived == false;
+      return exists(collegePath) && collegeDocumentMatchesAdmin(profile, collegePath);
     }
 
     function collegeAdminHasActiveAssignment(profile) {
       let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(profile.college_id);
-      return exists(assignmentPath) &&
-        get(assignmentPath).data.uid == request.auth.uid &&
-        get(assignmentPath).data.college_id == profile.college_id &&
-        get(assignmentPath).data.university_id == profile.university_id &&
-        get(assignmentPath).data.is_active == true;
+      return exists(assignmentPath) && collegeAssignmentMatchesAdmin(profile, assignmentPath);
     }
 
     function isCollegeAdmin() {
@@ -178,6 +186,22 @@ service cloud.firestore {
         isActiveBahriUniversityId(myProfile().university_id) &&
         collegeAdminHasActiveCollege(myProfile()) &&
         collegeAdminHasActiveAssignment(myProfile());
+    }
+
+    function activeCollegeSpecializationMatches(data, profile) {
+      let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
+      return data.specialization_id is string &&
+        exists(specializationPath) &&
+        activeSpecializationDocumentMatches(data, profile, specializationPath);
+    }
+
+    function activeSpecializationDocumentMatches(data, profile, specializationPath) {
+      let specialization = get(specializationPath).data;
+      return specialization.university_id == profile.university_id &&
+        specialization.college_id == profile.college_id &&
+        specialization.name == data.major &&
+        specialization.is_active == true &&
+        specialization.is_archived == false;
     }
 
     function collegeDataMatchesMyTenant(data) {
@@ -1274,13 +1298,7 @@ match /test/connection {
             incoming().university_id == myProfile().university_id &&
             incoming().college_id == myProfile().college_id &&
             incoming().university_name == myProfile().university_name &&
-            incoming().specialization_id is string &&
-            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == myProfile().college_id &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
+            activeCollegeSpecializationMatches(incoming(), myProfile())
           )
         );
       allow update: if isValidId(lectureId) &&
