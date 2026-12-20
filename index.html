@@ -3695,7 +3695,7 @@ async function loadCollegeManagerRequests() {
     target.innerHTML = pending.length ? pending.map(x => {
       const matchingColleges = collegesList.filter(c=>academicNamesEquivalent(c.name,x.requested_college_name,'college'));
       const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(matchingColleges.length===1 && matchingColleges[0].id===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
-      return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div></div>';
+      return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn secondary small" data-action="edit-college-manager-request" data-id="'+esc(x.id)+'">تعديل بيانات الطلب</button><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div><div id="collegeManagerEdit_'+esc(x.id)+'" class="notice hidden" style="width:100%;margin-top:10px"><label>اسم مقدم الطلب</label><input id="collegeManagerEditName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120"><label>رقم الهاتف</label><input id="collegeManagerEditPhone_'+esc(x.id)+'" value="'+esc(x.phone||'')+'" maxlength="30"><label>اسم الكلية في الطلب</label><input id="collegeManagerEditCollege_'+esc(x.id)+'" value="'+esc(x.requested_college_name||'')+'" maxlength="140" list="uniAdminCollegeSuggestions"><div class="item-actions"><button class="btn small" data-action="save-college-manager-request" data-id="'+esc(x.id)+'">حفظ التعديلات</button><button class="btn light small" data-action="cancel-edit-college-manager-request" data-id="'+esc(x.id)+'">إلغاء</button></div></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
   } catch(error) {
     console.error('[Hodoori] College manager request loading failed:', error);
@@ -3705,6 +3705,41 @@ async function loadCollegeManagerRequests() {
       : 'تعذر تحميل طلبات مديري الكليات: '+friendlyError(error);
   } finally {
     if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
+function toggleCollegeManagerRequestEditor(id, show = true) {
+  const panel = $('collegeManagerEdit_' + id);
+  if (panel) panel.classList.toggle('hidden', !show);
+}
+
+async function saveCollegeManagerRequestEdits(id) {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const req = collegeManagerRequests.find(x => x.id === id);
+  if (!req || req.status !== 'pending' || req.university_id !== profile.university_id) {
+    notify('لا يمكن تعديل هذا الطلب؛ ربما تمت مراجعته أو لا يتبع جامعة بحري.', 'error');
+    return;
+  }
+  const fullName = String($('collegeManagerEditName_' + id)?.value || '').trim().slice(0, 120);
+  const phone = String($('collegeManagerEditPhone_' + id)?.value || '').trim().slice(0, 30);
+  const requestedCollegeName = String($('collegeManagerEditCollege_' + id)?.value || '').trim().slice(0, 140);
+  if (!fullName || !requestedCollegeName) {
+    notify('اكتب اسم مقدم الطلب واسم الكلية قبل الحفظ.', 'error');
+    return;
+  }
+  try {
+    await updateDoc(doc(db, 'college_manager_requests', id), {
+      full_name: fullName,
+      phone,
+      requested_college_name: requestedCollegeName,
+      updated_at: serverTimestamp(),
+      edited_by: auth.currentUser.uid
+    });
+    notify('تم حفظ تصحيح بيانات الطلب. يمكنك الآن اختيار الكلية المعتمدة ثم اعتماد الطلب.', 'good');
+    await loadCollegeManagerRequests();
+  } catch (error) {
+    console.error('College manager request edit failed:', error);
+    notify('تعذر حفظ تعديل الطلب: ' + friendlyError(error), 'error');
   }
 }
 
@@ -10997,6 +11032,9 @@ document.addEventListener('click', async e => {
     else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'refresh-college-manager-requests') await loadCollegeManagerRequests();
     else if (a === 'review-college-manager') await reviewCollegeManagerRequest(b.dataset.id, b.dataset.status);
+    else if (a === 'edit-college-manager-request') toggleCollegeManagerRequestEditor(b.dataset.id, true);
+    else if (a === 'cancel-edit-college-manager-request') toggleCollegeManagerRequestEditor(b.dataset.id, false);
+    else if (a === 'save-college-manager-request') await saveCollegeManagerRequestEdits(b.dataset.id);
     else if (a === 'college-save-student') await saveCollegeStudentEdit(b.dataset.id);
     else if (a === 'college-toggle-student') await toggleCollegeStudentArchive(b.dataset.id, b.dataset.archived === 'true');
     else if (a === 'college-edit-lecture') openEditLecture(b.dataset.id);
