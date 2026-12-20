@@ -1547,8 +1547,9 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <div class="section-title"><h2>العدّ التنازلي لبداية الامتحانات</h2><span class="pill">حسب الكلية والدفعة</span></div>
         <p class="hint">لكل كلية ودفعة موعد مستقل، ويظهر العدّ التنازلي للطلاب المطابقين فقط.</p>
         <form id="uniExamStartForm" class="form-grid">
-          <div class="field"><label for="uniExamStartCollege">الكلية</label><select id="uniExamStartCollege" required><option value="">اختر الكلية</option></select></div>
-          <div class="field"><label for="uniExamStartBatch">الدفعة</label><select id="uniExamStartBatch" required disabled><option value="">اختر الكلية أولاً</option></select></div>
+          <div class="field"><label for="uniExamStartCollege">اسم الكلية</label><input id="uniExamStartCollege" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
+          <div class="field"><label for="uniExamStartBatch">الدفعة</label><input id="uniExamStartBatch" inputmode="numeric" maxlength="4" required placeholder="اكتب سنة الدفعة، مثال 2023"></div>
+          <div class="field"><label for="uniExamStartSpecialization">التخصص (اختياري)</label><input id="uniExamStartSpecialization" maxlength="120" placeholder="اتركه فارغاً لجميع تخصصات الدفعة"></div>
           <div class="field"><label for="uniExamStartDate">تاريخ ووقت بداية الامتحانات</label><input id="uniExamStartDate" type="datetime-local" required></div>
           <div class="field"><label for="uniExamStartNote">ملاحظة للطلاب (اختياري)</label><input id="uniExamStartNote" maxlength="240" placeholder="بداية امتحانات الفصل الدراسي"></div>
           <button class="btn full" type="submit">حفظ موعد الكلية والدفعة</button>
@@ -1580,11 +1581,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
  <div class="actions"><button class="btn secondary small" type="button" data-action="uni-admin-refresh-result-review">تحديث الحالات</button></div>
  <div id="uniAdminResultReviewList" class="list"><div class="empty">جارٍ تحميل الحالات…</div></div>
 </section>
-<div class="card">
-        <div class="section-title"><h2>طلبات اعتماد بيانات الطلاب</h2><span class="pill">مراجعة واعتماد داخل الجامعة</span></div>
-        <p class="hint">هذه البيانات أدخلها الطلاب بأنفسهم. يراجعها مدير الجامعة ويعتمدها مباشرة. قبل الاعتماد، تأكد من تسجيل التخصص وربطه بكلية نشطة في بوابة جامعتك؛ إذا كان اسم التخصص مكرراً فلن يتم ربط الطالب تلقائياً.</p>
-        <div id="uniAdminAcademicSubmissions" class="list"><div class="empty">جارٍ تحميل البيانات…</div></div>
-      </div>
+
       <div class="card">
         <div class="section-title"><h2>إدارة الكليات</h2><span class="pill">جامعتك فقط</span></div>
         <form id="uniAdminCollegeForm" class="form-grid">
@@ -1612,6 +1609,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <form id="uniAdminLectureForm" class="form-grid">
           <div class="field"><label for="uniAdminLectureTitle">اسم المحاضرة / المقرر</label><input id="uniAdminLectureTitle" maxlength="160" required placeholder="اكتب اسم المقرر أو المحاضرة"></div>
           <div class="field"><label for="uniAdminLectureDate">التاريخ</label><input id="uniAdminLectureDate" type="date" required></div>
+          <div class="field"><label for="uniAdminLectureYear">السنة الدراسية</label><input id="uniAdminLectureYear" inputmode="numeric" maxlength="1" required placeholder="مثال 2"></div>
           <div class="field"><label for="uniAdminLectureSpecialization">التخصص</label><select id="uniAdminLectureSpecialization" required><option value="">اختر التخصص</option></select></div>
           <div class="field"><label for="uniAdminLectureDepartment">القسم (اختياري)</label><input id="uniAdminLectureDepartment" maxlength="120" placeholder="الكل أو اسم القسم"></div>
           <button class="btn" type="submit">إضافة مقرر / محاضرة</button>
@@ -3644,8 +3642,9 @@ function applyUniversityAdminPortal() {
   $('welcomeLine').textContent = 'أهلاً ' + name + ' في بوابة إدارة الجامعة';
   $('logoutTop')?.classList.remove('hidden');
   $('uniExamStartForm')?.addEventListener('submit', saveUniversityExamStart);
-  $('uniExamStartCollege')?.addEventListener('change', () => populateUniversityExamBatches(true));
+  $('uniExamStartCollege')?.addEventListener('change', loadUniversityExamStart);
   $('uniExamStartBatch')?.addEventListener('change', loadUniversityExamStart);
+  $('uniExamStartSpecialization')?.addEventListener('change', loadUniversityExamStart);
   $('uniResultCollege')?.addEventListener('change', renderUniversityAdminResultControls);
   loadUniversityAdminData().then(() => { loadCollegeManagerRequests(); populateUniversityAdminExamOptions(); });
 }
@@ -3696,42 +3695,32 @@ async function reviewCollegeManagerRequest(id,status) {
   } catch(error) { console.error(error); notify('تعذر مراجعة طلب مدير الكلية: '+friendlyError(error),'error'); }
 }
 
-function populateUniversityAdminExamOptions(){
- const el=$('uniExamStartCollege');if(!el)return;const old=el.value,rows=universityAdminCache.colleges.filter(x=>isActiveRecord(x)&&!isArchived(x));
- el.innerHTML='<option value="">اختر الكلية</option>'+rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
- if(rows.some(x=>x.id===old))el.value=old;populateUniversityExamBatches(false);
-}
-function populateUniversityExamBatches(loadSaved=true){
- const id=$('uniExamStartCollege')?.value,el=$('uniExamStartBatch');if(!el)return;
- const college=universityAdminCache.colleges.find(x=>x.id===id),old=el.value;
- const batches=[...new Set(universityAdminCache.students.filter(s=>s.college_id===id||(!s.college_id&&college&&academicNamesEquivalent(s.college_name||'',college.name,'college'))).map(resultStudentBatch).filter(Boolean))].sort();
- el.innerHTML='<option value="">اختر الدفعة</option>'+batches.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
- if(batches.includes(old))el.value=old;el.disabled=!id||!batches.length;if(loadSaved)loadUniversityExamStart();
-}
+function populateUniversityAdminExamOptions(){ loadUniversityExamStart(); }
 async function loadUniversityExamStart(){
- const status=$('uniExamStartStatus'),collegeId=$('uniExamStartCollege')?.value,batch=$('uniExamStartBatch')?.value;
- if(!status||!db||!roleIsUniversityAdmin())return;const college=universityAdminCache.colleges.find(x=>x.id===collegeId);
- if(!college||!batch){status.textContent='اختر الكلية والدفعة لعرض الموعد المحفوظ.';return;}
+ const status=$('uniExamStartStatus'),collegeName=String($('uniExamStartCollege')?.value||'').trim(),batch=String($('uniExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('uniExamStartSpecialization')?.value||'').trim();
+ if(!status||!db||!roleIsUniversityAdmin())return;
+ if(!collegeName||!/^20\\d{2}$/.test(batch)){status.textContent='اكتب اسم الكلية وسنة الدفعة لعرض الموعد المحفوظ.';return;}
  try{
-  const existing=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId)));
-  const match=existing.docs.find(d=>d.data().is_start_countdown===true&&String(d.data().batch||'')===batch);
-  if(!match){$('uniExamStartDate').value='';$('uniExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الكلية والدفعة.';return;}
-  const exam=match.data(),date=new Date(exam.exam_date);if(!Number.isNaN(date.getTime()))$('uniExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
-  $('uniExamStartNote').value=exam.note||'';status.textContent='الموعد الحالي: '+college.name+' · دفعة '+batch+' · '+formatExamDate(exam.exam_date);
+  const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id)));
+  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&academicNamesEquivalent(x.specialization_name||'',specialization,'specialization');});
+  if(!match){$('uniExamStartDate').value='';$('uniExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الكلية والدفعة والتخصص.';return;}
+  const x=match.data(),date=new Date(x.exam_date);if(!Number.isNaN(date.getTime()))$('uniExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  $('uniExamStartNote').value=x.note||'';status.textContent='الموعد الحالي: '+x.college_name+' · دفعة '+batch+(x.specialization_name?' · '+x.specialization_name:'')+' · '+formatExamDate(x.exam_date);
  }catch(error){console.warn(error);status.textContent='تعذر تحميل الموعد؛ تحقق من صلاحيات Firestore والفهارس.';}
 }
 async function saveUniversityExamStart(e){
  e.preventDefault();if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
- const collegeId=$('uniExamStartCollege')?.value,batch=$('uniExamStartBatch')?.value,college=universityAdminCache.colleges.find(x=>x.id===collegeId&&isActiveRecord(x));
- const raw=$('uniExamStartDate')?.value,date=new Date(raw);if(!college||!batch)return notify('اختر الكلية والدفعة أولاً.','error');
+ const collegeName=String($('uniExamStartCollege')?.value||'').trim().slice(0,140),batch=String($('uniExamStartBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),specialization=String($('uniExamStartSpecialization')?.value||'').trim().slice(0,120),raw=$('uniExamStartDate')?.value,date=new Date(raw);
+ if(!collegeName||!/^20\\d{2}$/.test(batch))return notify('اكتب اسم الكلية وسنة الدفعة بصورة صحيحة.','error');
  if(!raw||Number.isNaN(date.getTime())||date.getTime()<=Date.now())return notify('اختر موعداً مستقبلياً صحيحاً.','error');
  try{
-  const existing=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',collegeId)));
-  const match=existing.docs.find(d=>d.data().is_start_countdown===true&&String(d.data().batch||'')===batch);
-  const data={title:'بداية امتحانات '+college.name+' · دفعة '+batch,exam_date:date.toISOString(),note:$('uniExamStartNote')?.value.trim().slice(0,240)||'',audience:'college',is_start_countdown:true,university_id:profile.university_id,university_name:profile.university_name,college_id:collegeId,college_name:college.name,batch,is_active:true,is_archived:false,created_by:auth.currentUser.uid};
+  const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id)));
+  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&academicNamesEquivalent(x.college_name||'',collegeName,'college')&&String(x.batch||'')===batch&&academicNamesEquivalent(x.specialization_name||'',specialization,'specialization');});
+  const college=universityAdminCache.colleges.find(x=>isActiveRecord(x)&&academicNamesEquivalent(x.name,collegeName,'college'));
+  const data={title:'بداية امتحانات '+collegeName+' · دفعة '+batch+(specialization?' · '+specialization:''),exam_date:date.toISOString(),note:$('uniExamStartNote')?.value.trim().slice(0,240)||'',audience:'college',is_start_countdown:true,university_id:profile.university_id,university_name:profile.university_name,college_id:college?.id||'',college_name:collegeName,batch,specialization_name:specialization,is_active:true,is_archived:false,created_by:auth.currentUser.uid};
   if(!match)await addDoc(collection(db,'exams'),{...data,created_at:serverTimestamp(),updated_at:serverTimestamp()});else await updateDoc(doc(db,'exams',match.id),{...data,updated_at:serverTimestamp()});
-  await writeAuditLog('set_college_batch_exam_start','exams',collegeId,data.title,'تحديد موعد امتحانات الكلية والدفعة',profile.university_id);
-  notify('تم حفظ موعد الامتحانات للكلية والدفعة المحددتين.','good');await loadUniversityExamStart();
+  await writeAuditLog('set_college_batch_exam_start','exams',match?.id||collegeName,data.title,'تحديد موعد امتحانات الكلية والدفعة والتخصص',profile.university_id);
+  notify('تم حفظ موعد الامتحانات للنطاق المحدد.','good');await loadUniversityExamStart();
  }catch(error){console.error(error);notify('تعذر حفظ الموعد. تحقق من صلاحيات Firestore والفهارس.','error');}
 }
 async function loadUniversityAdminData() {
@@ -3748,7 +3737,7 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs, academicDocs] = await Promise.all([
+    const [collegeDocs, specDocs, studentDocs, studentCount, lectureDocs, lectureCount, attendanceCount, profileDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
       namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
       namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
@@ -3756,8 +3745,7 @@ async function loadUniversityAdminData() {
       namedRead('lectures', () => getAllDocsPaged('lectures', [universityConstraint])),
       namedRead('lectures count', () => getActiveCount('lectures', [universityConstraint])),
       namedRead('attendance count', () => getActiveCount('attendance', [universityConstraint])),
-      namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint])),
-      namedRead('academic_submissions', () => getBahriAcademicSubmissionDocs())
+      namedRead('profiles', () => getAllDocsPaged('profiles', [universityConstraint]))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -3773,7 +3761,7 @@ async function loadUniversityAdminData() {
       attendanceCount,
       profiles: profileDocs.map(d => ({ id: d.id, ...d.data() })),
       headRequests: [],
-      academicSubmissions: academicDocs.map(d => ({ id: d.id, ...d.data() }))
+      academicSubmissions: []
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
@@ -3787,8 +3775,7 @@ async function loadUniversityAdminData() {
     await loadUniversityResultReview();
     renderUniversityAdminLectures();
     renderUniversityAdminStudents();
-    renderUniversityAdminAcademicSubmissions();
-    $('uniAdminDataNotice').textContent = 'تم تحميل السجلات المعتمدة ومقترحات الطلاب التي تطابق اسم جامعتك فقط.';
+    $('uniAdminDataNotice').textContent = 'تم تحميل سجلات الجامعة والطلاب والمقررات.';
     $('uniAdminDataNotice').className = 'notice good';
   } catch (error) {
     console.error('University admin scoped load failed:', error?.universityAdminReadName || 'unknown operation', error);
@@ -3987,7 +3974,11 @@ async function importUniversityResults(){
  const equivalentCollege=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicNamesEquivalent(c.name,typedCollege,'college'));
  const studentsForCollegeName=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college'));
  const linkedCollegeIds=[...new Set(studentsForCollegeName.map(s=>s.college_id).filter(Boolean))];
- const college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
+ let college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
+ if(!college&&!isCollegeManager&&typedCollege&&universityAdminCache.university?.id===profile.university_id){
+  const collegeRef=doc(collection(db,'colleges')),collegeData={university_id:profile.university_id,university_name:profile.university_name||INSTITUTIONAL_TITLE,name:typedCollege,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()};
+  await setDoc(collegeRef,collegeData);college={id:collegeRef.id,name:typedCollege};universityAdminCache.colleges.push({id:collegeRef.id,...collegeData});
+ }
  const studentsForResults = isCollegeManager
    ? await (async () => {
       const [byId, byName] = await Promise.all([
@@ -4259,7 +4250,7 @@ function renderUniversityAdminLectures() {
     .map(lecture => {
       const archived = isArchived(lecture);
       return `<div class="item">
-        <div class="item-main"><strong>${esc(lecture.title)}</strong><small>${esc(lecture.lecture_date || '')} · ${esc(lecture.major || '')} · ${esc(lecture.department || 'الكل')} · ${archived ? 'مؤرشفة' : lecture.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
+        <div class="item-main"><strong>${esc(lecture.title)}</strong><small>${esc(lecture.lecture_date || '')} · السنة الدراسية: ${esc(lecture.study_year || '—')} · ${esc(lecture.major || '')} · ${esc(lecture.department || 'الكل')} · ${archived ? 'مؤرشفة' : lecture.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
         <div class="item-actions">
           <button class="btn secondary small" data-action="uni-admin-edit-lecture" data-id="${esc(lecture.id)}">تعديل</button>
           ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-lecture" data-id="${esc(lecture.id)}">${lecture.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
@@ -4275,17 +4266,18 @@ async function addUniversityAdminLecture(e) {
   const university = universityAdminCache.university;
   const title = $('uniAdminLectureTitle').value.trim().slice(0,160);
   const lecture_date = $('uniAdminLectureDate').value;
+  const study_year = String($('uniAdminLectureYear')?.value||'').trim();
   const specializationId = $('uniAdminLectureSpecialization').value;
   const department = $('uniAdminLectureDepartment').value.trim().slice(0,120) || 'الكل';
   const specialization = universityAdminCache.specializations.find(sp =>
     sp.id === specializationId && isActiveRecord(sp) && sp.university_id === profile.university_id);
-  if (!university || !title || !/^\d{4}-\d{2}-\d{2}$/.test(lecture_date) || !specialization) {
-    notify('أكمل اسم المقرر والتاريخ واختر تخصصاً نشطاً من جامعتك.', 'error');
+  if (!university || !title || !/^\d{4}-\d{2}-\d{2}$/.test(lecture_date) || !/^\d{1,2}$/.test(study_year) || !specialization) {
+    notify('أكمل اسم المقرر والتاريخ والسنة الدراسية واختر تخصصاً نشطاً من جامعتك.', 'error');
     return;
   }
   try {
     const ref = await addDoc(collection(db, 'lectures'), {
-      title, lecture_date, specialization_id: specialization.id,
+      title, lecture_date, study_year, specialization_id: specialization.id,
       major: specialization.name, department,
       university_id: university.id, university_name: university.name,
       is_active: true, is_archived: false,
@@ -5886,6 +5878,7 @@ function renderStudentPortal(st) {
       '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
       '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
       '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
+      (st.study_year ? '<p>السنة الدراسية: <b>' + esc(st.study_year) + '</b></p>' : '') +
       (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
       (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
       (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
