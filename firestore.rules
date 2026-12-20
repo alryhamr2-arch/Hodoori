@@ -1700,6 +1700,7 @@ match /test/connection {
       // Each create pathway is a separate allow statement. Firestore ORs matching
       // allow statements, avoiding a deeply nested expression in the rules parser.
       allow create: if isValidId(examId) &&
+        isAdmin() &&
         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
         incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
         incoming().audience == 'college' &&
