@@ -3666,24 +3666,44 @@ async function loadCollegeManagerRequests() {
     target.textContent = 'تعذر تحميل الطلبات: لم يتم تفعيل سياق بوابة مدير الجامعة. أعد فتح البوابة ثم حدّث القائمة.';
     return;
   }
-  target.textContent = 'جارٍ تحديث طلبات مديري الكليات…';
+  target.textContent = 'جارٍ الاتصال بطلبات مديري الكليات…';
+  let timeoutId;
   try {
-    // Requests are a small queue: read them directly without waiting for the
-    // university catalog loader or the generic pagination helper.
-    target.textContent = 'جارٍ الاتصال بطلبات مديري الكليات…';
+    console.info('[Hodoori] Loading college manager requests', {
+      universityId: profile?.university_id || null,
+      portal: currentPortal,
+      userId: auth?.currentUser?.uid || null
+    });
     const requestQuery = query(
       collection(db, 'college_manager_requests'),
       where('university_id', '==', String(profile.university_id))
     );
-    const requestSnapshot = await getDocs(requestQuery);
+    const requestSnapshot = await Promise.race([
+      getDocs(requestQuery),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('FIRESTORE_READ_TIMEOUT: لم تكتمل قراءة طلبات مديري الكليات خلال 15 ثانية. تحقق من اتصال الإنترنت وحالة Firestore.')), 15000);
+      })
+    ]);
     collegeManagerRequests = requestSnapshot.docs.map(d=>({id:d.id,...d.data()}));
     const collegesList = (universityAdminCache.colleges || []).filter(isActiveRecord);
     const pending = collegeManagerRequests.filter(x=>x.status==='pending');
+    console.info('[Hodoori] College manager requests loaded', {
+      total: collegeManagerRequests.length,
+      pending: pending.length
+    });
     target.innerHTML = pending.length ? pending.map(x => {
       const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(c.name===x.requested_college_name?'selected':'')+'>'+esc(c.name)+'</option>').join('');
       return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
-  } catch(error) { target.textContent='تعذر تحميل طلبات مديري الكليات: '+friendlyError(error); }
+  } catch(error) {
+    console.error('[Hodoori] College manager request loading failed:', error);
+    const message = String(error?.message || error || 'خطأ غير معروف');
+    target.textContent = message.includes('FIRESTORE_READ_TIMEOUT')
+      ? 'انتهت مهلة قراءة الطلبات: لم يرد Firestore خلال 15 ثانية. تأكد من اتصال الإنترنت ثم أعد المحاولة.'
+      : 'تعذر تحميل طلبات مديري الكليات: '+friendlyError(error);
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 async function reviewCollegeManagerRequest(id,status) {
