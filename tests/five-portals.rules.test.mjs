@@ -450,3 +450,32 @@ test('university manager can list only students assigned to Bahri university', a
   )));
 });
 
+
+
+test('students cannot edit exam notices while platform admin can', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const now = new Date();
+    await setDoc(doc(db, 'exams/exam_update_guard'), {
+      title: 'موعد امتحان', exam_date: '2026-12-20T09:00:00.000Z',
+      audience: 'college', university_id: 'uni_bahri',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', created_by: 'uni_manager',
+      created_at: now, updated_at: now, is_active: true, is_archived: false
+    });
+  });
+
+  const studentDb = env.authenticatedContext('student_a', {
+    email: 'student-a@example.com', email_verified: true
+  }).firestore();
+  await assertFails(updateDoc(doc(studentDb, 'exams/exam_update_guard'), {
+    title: 'تعديل غير مصرح به', updated_at: serverTimestamp()
+  }));
+
+  const adminDb = env.authenticatedContext('platform_admin', {
+    email: 'omerabdelmoniem511@gmail.com', email_verified: true
+  }).firestore();
+  await assertSucceeds(updateDoc(doc(adminDb, 'exams/exam_update_guard'), {
+    title: 'موعد امتحان معدل', updated_at: serverTimestamp()
+  }));
+});
