@@ -171,6 +171,25 @@ service cloud.firestore {
         isActiveHeadSpecialization(profile.specialization_id, profile.university_id, profile.major);
     }
 
+    function isHeadAttendanceActor() {
+      let profile = myProfile();
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      let student = get(studentPath).data;
+      return isVerifiedUser() &&
+        request.auth.token.email.lower() != 'omerskills0@gmail.com' &&
+        profile.role == 'head' &&
+        profile.is_active == true &&
+        profile.is_archived == false &&
+        profile.university_id == student.university_id &&
+        profile.specialization_id == student.specialization_id &&
+        profile.major == student.major &&
+        student.batch is string &&
+        student.batch.size() >= 1 &&
+        (!('batch' in profile) || profile.batch == student.batch) &&
+        isActiveUniversityRecord(profile.university_id) &&
+        isActiveHeadSpecialization(profile.specialization_id, profile.university_id, profile.major);
+    }
+
     function isUniversityAdmin() {
       let profile = myProfile();
       return isVerifiedUser() &&
@@ -510,11 +529,21 @@ service cloud.firestore {
     }
 
     function headStudentTenantMatches(data) {
-      return headTenantMatches(data) && ('batch' in data) && data.batch is string && data.batch == headBatch();
+      let profile = myProfile();
+      return isHeadAttendanceActor() &&
+        data.university_id == profile.university_id &&
+        data.specialization_id == profile.specialization_id &&
+        data.major == profile.major &&
+        ('batch' in data) && data.batch is string && data.batch == headBatch();
     }
 
     function headAttendanceReadTenantMatches(data) {
-      return headTenantMatches(data) && ('batch' in data) && data.batch is string && data.batch == headBatch();
+      let profile = myProfile();
+      return isHeadAttendanceActor() &&
+        data.university_id == profile.university_id &&
+        data.specialization_id == profile.specialization_id &&
+        data.major == profile.major &&
+        ('batch' in data) && data.batch is string && data.batch == headBatch();
     }
 
     function studentTenantMatches(data) {
@@ -880,7 +909,7 @@ service cloud.firestore {
     function headAttendanceTenantMatches(data, lectureData, studentData) {
       let profile = myProfile();
       let batch = headBatch();
-      return isHead() &&
+      return isHeadAttendanceActor() &&
         data.university_id == profile.university_id &&
         data.specialization_id == profile.specialization_id &&
         data.major == profile.major &&
