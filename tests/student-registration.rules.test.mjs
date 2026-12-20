@@ -746,7 +746,7 @@ test('university manager can deactivate only head appointments in their own univ
   batch.update(doc(db, 'profiles/head_a'), {
     is_active: false, updated_at: serverTimestamp()
   });
-  batch.update(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+  batch.update(doc(db, 'head_assignments/uni_a__spec_a__2026__male'), {
     is_active: false
   });
   await assertSucceeds(batch.commit());
