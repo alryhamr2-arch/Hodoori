@@ -687,12 +687,13 @@ service cloud.firestore {
     function isValidLecture(data) {
       return data.keys().hasAll(['title', 'lecture_date', 'major', 'created_by', 'created_at']) &&
         data.keys().hasOnly([
-          'title', 'lecture_date', 'specialization_id', 'major', 'department', 'college_id',
+          'title', 'lecture_date', 'study_year', 'specialization_id', 'major', 'department', 'college_id',
           'university_id', 'university_name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
         data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        (!('study_year' in data) || (data.study_year is string && data.study_year.matches('^\\d{1,2}$'))) &&
         (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('department' in data) || (data.department is string && data.department.size() <= 120)) &&
@@ -734,6 +735,7 @@ service cloud.firestore {
         isValidId(data.lecture_id) &&
         data.lecture_title is string && data.lecture_title.size() >= 1 && data.lecture_title.size() <= 160 &&
         data.lecture_date is string && data.lecture_date.size() == 10 && data.lecture_date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        (!('study_year' in data) || (data.study_year is string && data.study_year.matches('^\\d{1,2}$'))) &&
         (!('source' in data) || data.source in ['qr', 'manual']) &&
         (!('note' in data) || (data.note is string && data.note.size() <= 240)) &&
         (!('status' in data) || data.status in ['present', 'absent']) &&
@@ -868,7 +870,7 @@ service cloud.firestore {
           'university_id', 'university_name', 'college_id', 'created_by', 'created_at'
         ]) &&
         incomingLecture.keys().hasOnly([
-          'title', 'lecture_date', 'specialization_id', 'major', 'department', 'college_id',
+          'title', 'lecture_date', 'study_year', 'specialization_id', 'major', 'department', 'college_id',
           'university_id', 'university_name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
@@ -1755,6 +1757,7 @@ match /test/connection {
           incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
           incoming().audience == 'college' && incoming().is_start_countdown == true &&
           incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
+          (!('specialization_name' in incoming()) || (incoming().specialization_name is string && incoming().specialization_name.size() <= 120))
           incoming().university_id == myProfile().university_id &&
           incoming().university_name == myProfile().university_name &&
           incoming().college_id is string && incoming().college_name is string &&
@@ -1768,7 +1771,7 @@ match /test/connection {
           incoming().created_at == request.time && incoming().updated_at == request.time &&
           incoming().keys().hasOnly([
             'title','exam_date','note','audience','is_start_countdown','batch',
-            'university_id','university_name','college_id','college_name',
+            'university_id','university_name','college_id','college_name','specialization_name',
             'is_active','is_archived','created_by','created_at','updated_at'
           ])
         )
