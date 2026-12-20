@@ -3521,7 +3521,7 @@ function renderCollegeResultReview(){
  if(count)count.textContent=cases.length+' حالة معلّقة';
  if(!cases.length){list.innerHTML='<div class="empty">لا توجد حالات تحتاج إلى مراجعة في كليتك.</div>';return;}
  list.innerHTML=cases.map(c=>{
-  const candidates=studentsCache.filter(st=>isActiveRecord(st)&&!isArchived(st)&&st.university_id===profile.university_id&&st.college_id===profile.college_id&&(c.batch==='all'||resultStudentBatch(st)===c.batch));
+  const candidates=studentsCache.filter(st=>isActiveRecord(st)&&!isArchived(st)&&st.university_id===profile.university_id&&st.college_id===profile.college_id&&sameCollegeBatch(st,c.batch));
   const options='<option value="">اختر سجل الطالب الصحيح</option>'+candidates.map(st=>'<option value="'+esc(st.user_id||st.id)+'">'+esc((st.full_name||'اسم غير متوفر')+' · '+(st.university_number||'بلا رقم')+' · '+(st.major||st.specialization_name||'بلا تخصص'))+'</option>').join('');
   return '<div class="item" style="display:block"><div class="item-main"><strong>الرقم الجامعي: '+esc(c.student_number)+'</strong><small>اسم النتيجة: '+esc(c.source_name)+' · التخصص: '+esc(c.source_specialization)+' · الدفعة: '+esc(c.batch)+'</small><small>سبب المراجعة: '+esc(c.reason)+'</small><small>المقررات: '+(Array.isArray(c.subjects)?c.subjects.length:0)+' · نوع النتيجة: '+esc(c.result_type)+'</small></div><div class="field"><label>سجل الطالب ('+candidates.length+' مرشح)</label><select id="result-review-student-'+esc(c.id)+'">'+options+'</select></div><div class="actions"><button class="btn small" data-action="uni-admin-resolve-result-review" data-id="'+esc(c.id)+'">اعتماد وربط النتيجة</button><button class="btn light small" data-action="uni-admin-keep-result-review" data-id="'+esc(c.id)+'">إبقاؤها معلّقة</button></div></div>';
  }).join('');
@@ -4106,6 +4106,7 @@ function resultReviewCaseId(parts){
  return 'rc_'+(h1>>>0).toString(36)+'_'+(h2>>>0).toString(36);
 }
 function resultStudentBatch(s){return String(s?.batch||s?.cohort||'').match(/20\d{2}/)?.[0]||'';}
+function sameCollegeBatch(student,selected){const actual=resultStudentBatch(student);return selected==='all'||(selected==='2023'||selected==='2024'?['2023','2024'].includes(actual):actual===selected);}
 function resultNameMatches(a,b){return normalizeAcademicName(a)===normalizeAcademicName(b)&&!!normalizeAcademicName(a);}
 function getResultsPortalElement(id){const root=$(currentPortal==='college'?'collegeAdminPortal':'universityAdminPortal');return root?.querySelector('#'+id)||$(id);}
 async function importUniversityResults(){
@@ -4121,11 +4122,8 @@ async function importUniversityResults(){
  if(!college&&!isCollegeManager&&typedCollege){college=await ensureUniversityAdminCollege(typedCollege);}
  const studentsForResults = isCollegeManager
    ? await (async () => {
-      const [byId, byName] = await Promise.all([
-       getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)]),
-       getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_name','==',profile.college_name)])
-      ]);
-      return [...new Map([...byId,...byName].map(d=>[d.id,{id:d.id,...d.data()}])).values()];
+      const byId = await getAllDocsPaged('students',[where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)]);
+      return byId.map(d=>({id:d.id,...d.data()})).filter(s=>s.university_id===profile.university_id&&s.college_id===profile.college_id);
      })()
    : universityAdminCache.students;
  const batch=String(getResultsPortalElement('uniResultBatch')?.value||'').trim().replace(/[^0-9]/g,'').slice(0,4),year=String(getResultsPortalElement('uniResultYear')?.value||'').trim(),type=getResultsPortalElement('uniResultType')?.value,file=getResultsPortalElement('uniResultCsv')?.files?.[0];
@@ -4145,7 +4143,7 @@ async function importUniversityResults(){
   for(const [identity,g] of identities){
    const duplicateSource=(numberIdentities.get(resultNumberKey(g.number))?.size||0)>1;
    const numberMatches=studentsForResults.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===resultNumberKey(g.number));
-   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&(batch==='all'||resultStudentBatch(s)===batch));
+   const scoped=numberMatches.filter(s=>academicNamesEquivalent(s.college_name||'',college.name,'college')&&sameCollegeBatch(s,batch));
    const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name,g.name));
    if(!duplicateSource&&exact.length===1&&exact[0].user_id){
     const student=exact[0],uid=student.user_id;
@@ -4165,7 +4163,7 @@ async function importUniversityResults(){
   // When every source identity is verified, replace this result type for the selected college/batch.
   // If any row is ambiguous, preserve existing results and update only verified students.
   if(reviewCases.length===0){
-   const oldQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch));
+   const oldQuery=batch==='all'?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id)):(['2023','2024'].includes(batch)?query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','in',['2023','2024'])):query(collection(db,'student_results'),where('university_id','==',profile.university_id),where('college_id','==',college.id),where('batch','==',batch)));
    const old=await getDocs(oldQuery),incomingIds=new Set([...matched.keys()]);
    old.docs.filter(d=>!!d.data()[field]&&!incomingIds.has(d.id)).forEach(d=>ops.push({kind:'clear',ref:d.ref}));
   }
@@ -4197,7 +4195,7 @@ async function loadUniversityResultReview(){
   if(count)count.textContent=cases.length+' حالة معلّقة';
   if(!cases.length){list.innerHTML='<div class="empty">لا توجد حالات تحتاج إلى مراجعة حالياً.</div>';return;}
   list.innerHTML=cases.map(c=>{
-   const candidates=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&s.college_id===c.college_id&&(c.batch==='all'||resultStudentBatch(s)===c.batch));
+   const candidates=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&s.college_id===c.college_id&&sameCollegeBatch(s,c.batch));
    const options='<option value="">اختر سجل الطالب الصحيح يدوياً</option>'+candidates.map(s=>'<option value="'+esc(s.user_id||s.id)+'">'+esc((s.full_name||'اسم غير متوفر')+' · '+(s.university_number||'بلا رقم')+' · '+(s.major||s.specialization_name||'بلا تخصص'))+'</option>').join('');
    return '<div class="item" style="display:block"><div class="item-main"><strong>الرقم الجامعي: '+esc(c.student_number)+'</strong><small>اسم النتيجة: '+esc(c.source_name)+' · التخصص في الملف: '+esc(c.source_specialization)+' · الدفعة: '+esc(c.batch)+'</small><small>سبب المراجعة: '+esc(c.reason)+'</small><small>المقررات: '+(Array.isArray(c.subjects)?c.subjects.length:0)+' · نوع النتيجة: '+esc(c.result_type)+'</small></div><div class="field"><label>سجل الطالب المراد ربط النتيجة به ('+candidates.length+' مرشح)</label><select id="result-review-student-'+esc(c.id)+'">'+options+'</select></div><div class="actions"><button class="btn small" data-action="uni-admin-resolve-result-review" data-id="'+esc(c.id)+'">اعتماد وربط النتيجة</button><button class="btn light small" data-action="uni-admin-keep-result-review" data-id="'+esc(c.id)+'">إبقاؤها معلّقة</button></div></div>';
   }).join('');
@@ -4211,7 +4209,7 @@ async function resolveUniversityResultReview(caseId){
  const c=snap.data();if(isCollegeManager&&c.college_id!==profile.college_id)return notify('هذه الحالة لا تتبع كليتك.','error');
  const selected=$('result-review-student-'+caseId)?.value;if(!selected)return notify('اختر سجل الطالب الصحيح أولاً.','error');
  const student=studentsCache.find(st=>(st.user_id||st.id)===selected);
- if(!student||!isActiveRecord(student)||isArchived(student)||student.university_id!==profile.university_id||student.college_id!==c.college_id||(c.batch!=='all'&&resultStudentBatch(student)!==c.batch))return notify('السجل المختار لا ينتمي إلى الكلية والدفعة المحددتين.','error');
+ if(!student||!isActiveRecord(student)||isArchived(student)||student.university_id!==profile.university_id||student.college_id!==c.college_id||!sameCollegeBatch(student,c.batch))return notify('السجل المختار لا ينتمي إلى الكلية والدفعة المحددتين.','error');
  const warnings=[];if(resultNumberKey(student.university_number)!==resultNumberKey(c.student_number))warnings.push('الرقم الجامعي مختلف');if(!resultNameMatches(student.full_name,c.source_name))warnings.push('اسم الطالب مختلف');if(!academicNamesEquivalent(student.major||student.specialization_name||'',c.source_specialization))warnings.push('التخصص مختلف');
  if(warnings.length&&!confirm('تنبيه: '+warnings.join('، ')+'. أنت بصفتك مدير الكلية تؤكد أن هذا هو الطالب الصحيح. هل تعتمد الربط؟'))return;
  const field=c.result_type+'_result',uid=student.user_id||student.id,resultRef=doc(db,'student_results',uid);
