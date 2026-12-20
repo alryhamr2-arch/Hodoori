@@ -7475,7 +7475,7 @@ function findAcademicRecordByName(rows, name) {
 function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = '') {
   const el = $(prefix + 'CollegeId');
   if (!el) return;
-  const rows = colleges.filter(c => c.university_id === (universityId || '') && c.is_active === true && !isArchived(c));
+  const rows = colleges.filter(c => c.university_id === (universityId || '') && isActiveRecord(c));
   el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
   el.disabled = !universityId || rows.length === 0;
   if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
@@ -7486,7 +7486,7 @@ function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = 
 function populateStudentSpecializationSelect(prefix, collegeId, selectedSpecId = '') {
   const el = $(prefix + 'SpecializationId') || (prefix === 'student' ? $('studentSpecId') : null);
   if (!el) return;
-  const rows = specializations.filter(x => x.college_id === (collegeId || '') && x.is_active === true && !isArchived(x));
+  const rows = specializations.filter(x => x.college_id === (collegeId || '') && isActiveRecord(x));
   el.innerHTML = !collegeId ? '<option value="">اختر الكلية أولاً</option>' : '<option value="">اختر التخصص / البرنامج</option>' + rows.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join('');
   el.disabled = !collegeId || rows.length === 0;
   if (selectedSpecId && rows.some(x => x.id === selectedSpecId)) el.value = selectedSpecId;
@@ -7521,10 +7521,6 @@ function getStudentAcademicSelection(prefix) {
 
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
-
-  // Resolve the single active Bahri tenant first, then load only catalog rows
-  // explicitly linked to that university. This prevents unrelated/legacy
-  // university rows from making the student selector appear empty.
   try {
     const universityDocs = await getActiveBahriUniversityDocs();
     universities = universityDocs
@@ -7532,44 +7528,26 @@ async function loadPublicAcademicCatalogs() {
       .filter(u => isBahriUniversityRecord(u) && isActiveRecord(u));
 
     const bahri = universities.length === 1 ? universities[0] : null;
-    if (!bahri) {
-      colleges = [];
-      specializations = [];
-      throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد.');
-    }
+    if (!bahri) throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد.');
 
-    const activeConstraints = [
-      where('university_id', '==', bahri.id),
-      where('is_active', '==', true),
-      where('is_archived', '==', false)
-    ];
+    // Match the same university_id query already used successfully by the
+    // university-admin portal. Do not require explicit is_active/is_archived
+    // fields in Firestore: older valid catalog rows may omit either field.
+    const universityConstraint = [where('university_id', '==', bahri.id)];
     const [collegeResult, specializationResult] = await Promise.allSettled([
-      getAllDocsPaged('colleges', activeConstraints),
-      getAllDocsPaged('specializations', activeConstraints)
+      getAllDocsPaged('colleges', universityConstraint),
+      getAllDocsPaged('specializations', universityConstraint)
     ]);
 
-    colleges = collegeResult.status === 'fulfilled'
-      ? collegeResult.value.map(d => ({ id: d.id, ...d.data() }))
-          .filter(c => c.university_id === bahri.id && isActiveRecord(c))
-      : [];
+    if (collegeResult.status === 'rejected') throw collegeResult.reason;
+    colleges = collegeResult.value
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(c => c.university_id === bahri.id && isActiveRecord(c));
+
     specializations = specializationResult.status === 'fulfilled'
       ? specializationResult.value.map(d => ({ id: d.id, ...d.data() }))
           .filter(sp => sp.university_id === bahri.id && isActiveRecord(sp))
       : [];
-
-    if (collegeResult.status === 'rejected') {
-      console.error('Bahri college catalog load failed:', collegeResult.reason);
-      ['signupStudentCollegeId', 'completeStudentCollegeId', 'studentCollegeId'].forEach(id => {
-        const el = $(id);
-        if (el) {
-          el.innerHTML = '<option value="">تعذر تحميل الكليات؛ أعد تحميل الصفحة أو راجع صلاحيات قراءة colleges</option>';
-          el.disabled = true;
-        }
-      });
-    }
-    if (specializationResult.status === 'rejected') {
-      console.error('Bahri specialization catalog load failed:', specializationResult.reason);
-    }
 
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
     const collegeDatalist = $('collegesDatalist');
@@ -7580,9 +7558,16 @@ async function loadPublicAcademicCatalogs() {
     populateHeadRequestCatalogs();
   } catch (error) {
     console.error('Public Bahri academic catalogs unavailable:', error);
+    ['signupStudentCollegeId', 'completeStudentCollegeId', 'studentCollegeId'].forEach(id => {
+      const el = $(id);
+      if (el) {
+        el.innerHTML = '<option value="">تعذر تحميل الكليات: ' + esc(friendlyError(error)) + '</option>';
+        el.disabled = true;
+      }
+    });
     ['signupStudentUniversityId','completeStudentUniversityId','studentUniId','headApplicantUni','loggedHeadUni'].forEach(id => {
       const el = $(id);
-      if (el) el.innerHTML = '<option value="">تعذر تحميل بيانات جامعة بحري؛ أعد المحاولة لاحقاً</option>';
+      if (el) el.innerHTML = '<option value="">تعذر تحميل بيانات جامعة بحري</option>';
     });
   }
 }
