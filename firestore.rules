@@ -445,10 +445,12 @@ service cloud.firestore {
     }
 
     function approvedCollegeManagerRequest(uid, data) {
+      // Validate the approved request and its active college only.
+      // The matching assignment is validated by the assignment create rule.
+      // Keeping this check one-way avoids a circular getAfter dependency
+      // between profiles/{uid} and college_manager_assignments/{collegeId}.
       let reqPath = /databases/$(database)/documents/college_manager_requests/$(uid);
-      let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(data.college_id);
       let req = getAfter(reqPath);
-      let assignment = getAfter(assignmentPath);
       let collegePath = /databases/$(database)/documents/colleges/$(data.college_id);
       return isUniversityAdmin() && existsAfter(reqPath) &&
         req.data.status == 'approved' && req.data.user_id == uid &&
@@ -456,10 +458,6 @@ service cloud.firestore {
         req.data.college_id == data.college_id &&
         req.data.college_name == data.college_name &&
         req.data.reviewed_by == request.auth.uid &&
-        existsAfter(assignmentPath) && assignment.data.uid == uid &&
-        assignment.data.college_id == data.college_id &&
-        assignment.data.university_id == myProfile().university_id &&
-        assignment.data.is_active == true &&
         exists(collegePath) &&
         get(collegePath).data.university_id == myProfile().university_id &&
         get(collegePath).data.name == data.college_name &&
