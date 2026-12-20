@@ -1570,7 +1570,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="field"><label for="uniAdminSpecCollege">اختر الكلية</label><select id="uniAdminSpecCollege" required><option value="">اختر كلية نشطة</option></select></div>
           <div class="field"><label for="uniAdminSpecName">اسم التخصص</label><input id="uniAdminSpecName" maxlength="120" required placeholder="اكتب اسم التخصص يدوياً"></div>
           <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
-          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button>
+          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button>
         </form>
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
       </div>
@@ -3616,6 +3616,34 @@ function officialSpecializationsForCurrentCollege(){
 async function addMissingOfficialCollegeSpecializations(){
  if(!requireDb()||!roleIsCollegeAdmin()||currentPortal!=='college')return;
  await importOfficialSpecializationsForCollege({id:profile.college_id,name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name},'college');
+}
+async function importOfficialSpecializationsForAllColleges(){
+ if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
+ const colleges=(universityAdminCache.colleges||[]).filter(c=>c.university_id===profile.university_id&&isActiveRecord(c));
+ if(!colleges.length)return notify('لا توجد كليات نشطة لاستيراد تخصصاتها.','warn');
+ try{
+  const all=await getAllDocsPaged('specializations',[where('university_id','==',profile.university_id)]);
+  const existing=all.map(d=>({id:d.id,...d.data()}));
+  let added=0,skipped=0,unlisted=0;
+  for(const college of colleges){
+   const key=collegeSpecializationNameKey(college.name);
+   const group=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(g=>g.keys.some(k=>key===collegeSpecializationNameKey(k)));
+   const names=[...new Set(group?.names||[])];
+   if(!names.length){unlisted++;continue;}
+   for(const name of names){
+    if(existing.some(x=>x.college_id===college.id&&academicNamesEquivalent(x.name,name,'specialization'))){skipped++;continue;}
+    await addDoc(collection(db,'specializations'),{name,code:'',college_id:college.id,college_name:college.name,university_id:college.university_id,university_name:college.university_name||universityAdminCache.university?.name||profile.university_name||INSTITUTIONAL_TITLE,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});
+    existing.push({name,college_id:college.id,university_id:college.university_id,is_active:true,is_archived:false});
+    added++;
+   }
+  }
+  notify('اكتمل الاستيراد: أضيف '+added+' تخصصاً، وتُجاوز '+skipped+' تخصصاً موجوداً، و'+unlisted+' كلية لا تعرض تخصصات بكالوريوس محددة في الموقع الرسمي.','good');
+ }catch(error){
+  console.error('Bulk official specialization import failed:',error);
+  notify('توقف الاستيراد بعد إضافة '+added+' تخصصاً. السبب: '+friendlyError(error),'error');
+ }finally{
+  await loadUniversityAdminData();
+ }
 }
 async function importOfficialSpecializationsForCollege(college,scope){
  if(!requireDb()||!college?.id||!college?.university_id||!college?.name)return;
@@ -11263,6 +11291,7 @@ document.addEventListener('click', async e => {
     else if (a === 'refresh-college-portal') await loadCollegeAdminPortalData();
     else if (a === 'add-official-bahri-colleges') await addOfficialBahriColleges();
     else if (a === 'uni-admin-import-official-specializations') { const selected=(universityAdminCache.colleges||[]).find(c=>c.id===$('uniAdminSpecCollege')?.value&&c.university_id===profile?.university_id&&isActiveRecord(c)); if(!selected)return notify('اختر كلية نشطة أولاً.','warn'); await importOfficialSpecializationsForCollege({...selected,university_name:universityAdminCache.university?.name||profile.university_name},'university'); }
+    else if (a === 'uni-admin-import-all-official-specializations') { if(!confirm('سيتم استيراد كل التخصصات المنشورة رسمياً للكليات النشطة دون تكرار الموجود. هل تريد المتابعة؟'))return; await importOfficialSpecializationsForAllColleges(); }
     else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'college-toggle-specialization') await toggleCollegeSpecialization(b.dataset.id, b.dataset.archived === 'true');
     else if (a === 'college-add-missing-official-specializations') await addMissingOfficialCollegeSpecializations();
