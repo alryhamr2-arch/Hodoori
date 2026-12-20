@@ -504,8 +504,9 @@ service cloud.firestore {
     function headBatch() {
       let profile = myProfile();
       let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
-      let student = get(studentPath).data;
-      return ('batch' in profile && profile.batch is string) ? profile.batch : student.batch;
+      return ('batch' in profile && profile.batch is string)
+        ? profile.batch
+        : get(studentPath).data.batch;
     }
 
     function headStudentTenantMatches(data) {
