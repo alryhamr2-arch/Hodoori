@@ -11079,10 +11079,23 @@ function goHomeGateway(clearHash = true) {
   if (clearHash && !auth?.currentUser) setRouteHash('');
 }
 
-function switchStudentAuthTab(tab) {
+async function switchStudentAuthTab(tab) {
   document.querySelectorAll('[data-action="student-auth-tab"]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   $('studentAuthLoginPane')?.classList.toggle('hidden', tab !== 'login');
   $('studentAuthSignupPane')?.classList.toggle('hidden', tab !== 'signup');
+
+  // Refresh the public academic catalog when the student opens registration.
+  // The initial app boot may finish before the registration pane is displayed.
+  if (tab === 'signup' && db) {
+    const collegeSelect = $('signupStudentCollegeId');
+    if (collegeSelect) {
+      collegeSelect.disabled = true;
+      collegeSelect.innerHTML = '<option value="">جارٍ تحميل كليات جامعة بحري...</option>';
+    }
+    await loadPublicAcademicCatalogs();
+    const universityId = $('signupStudentUniversityId')?.value || '';
+    populateStudentCollegeSelect('signupStudent', universityId);
+  }
 }
 
 function switchHeadAuthTab(tab) {
