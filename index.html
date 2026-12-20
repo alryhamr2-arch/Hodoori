@@ -5640,6 +5640,8 @@ async function flushPendingRegistrations(user) {
       const reqRef = doc(db, 'head_requests', user.uid);
       const existingReq = await getDoc(reqRef);
       if (!existingReq.exists()) {
+        const studentSnap = await getDoc(doc(db, 'students', user.uid));
+        const studentBatch = String((studentSnap.exists() ? studentSnap.data().batch : '') || pendingHead.batch || '').trim().slice(0, 40);
         const resolved = await resolveUniversityAndSpec(pendingHead.university_name, pendingHead.major, pendingHead.university_id, pendingHead.specialization_id);
         const universityId = String(resolved.uniId || pendingHead.university_id || '').trim();
         const universityName = String(resolved.uniName || pendingHead.university_name || INSTITUTIONAL_TITLE).trim();
@@ -5659,6 +5661,7 @@ async function flushPendingRegistrations(user) {
           college_name: collegeName,
           specialization_id: String(resolved.specId || pendingHead.specialization_id || '').trim(),
           major: majorName,
+          batch: studentBatch,
           gender: pendingHead.gender,
           status: 'pending',
           is_archived: false,
