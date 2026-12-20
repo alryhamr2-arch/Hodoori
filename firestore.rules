@@ -1474,6 +1474,8 @@ match /test/connection {
           'user_id','full_name','email','phone','university_id','university_name',
           'requested_college_name','status','is_archived','created_at','updated_at'
         ]);
+      // University manager may correct the pending application fields only.
+      // The university/owner identity and original submission metadata remain immutable.
       allow update: if isValidId(requestId) && isUniversityAdmin() &&
         existing().university_id == myProfile().university_id &&
         incoming().user_id == existing().user_id &&
@@ -1481,18 +1483,38 @@ match /test/connection {
         incoming().created_at == existing().created_at &&
         incoming().university_id == existing().university_id &&
         incoming().updated_at == request.time &&
-        incoming().status in ['approved','rejected'] &&
-        incoming().reviewed_by == request.auth.uid &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'status','college_id','college_name','reviewed_by','updated_at'
-        ]) &&
-        (incoming().status == 'rejected' ||
-          (incoming().college_id is string && incoming().college_name is string &&
-           exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-           get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false));
+        (
+          (
+            existing().status == 'pending' &&
+            incoming().status == 'pending' &&
+            incoming().full_name is string &&
+            incoming().full_name.size() >= 1 &&
+            incoming().full_name.size() <= 120 &&
+            incoming().phone is string &&
+            incoming().phone.size() <= 30 &&
+            incoming().requested_college_name is string &&
+            incoming().requested_college_name.size() >= 1 &&
+            incoming().requested_college_name.size() <= 140 &&
+            incoming().edited_by == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'full_name','phone','requested_college_name','edited_by','updated_at'
+            ])
+          ) ||
+          (
+            incoming().status in ['approved','rejected'] &&
+            incoming().reviewed_by == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status','college_id','college_name','reviewed_by','updated_at'
+            ]) &&
+            (incoming().status == 'rejected' ||
+              (incoming().college_id is string && incoming().college_name is string &&
+               exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == myProfile().university_id &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+               get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false))
+          )
+        );
       allow delete: if false;
     }
 
