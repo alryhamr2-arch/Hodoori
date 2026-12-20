@@ -7692,7 +7692,7 @@ async function loadPublicAcademicCatalogs() {
     // to carry the same university_id / active flags. Read each college's
     // catalog by its stable college_id, then apply the shared active rule.
     const specializationResults = await Promise.allSettled(
-      colleges.map(c => getAllDocsPaged('specializations', [where('college_id', '==', c.id)]))
+      colleges.map(c => getAllDocsPaged('specializations', [where('college_id', '==', c.id), where('is_active', '==', true), where('is_archived', '==', false)]))
     );
     const specializationMap = new Map();
     specializationResults.forEach((result, index) => {
@@ -7983,10 +7983,22 @@ async function setCollegeStatus(id, { toggleActive = false, archive = null } = {
 async function loadSpecializations() {
   if (!requireDb()) return;
   try {
-    const constraints = roleIsAdmin()
-      ? []
-      : [where('is_active', '==', true), where('is_archived', '==', false)];
-    const docs = await getAllDocsPaged('specializations', constraints);
+    let docs = [];
+    if (roleIsAdmin()) {
+      docs = await getAllDocsPaged('specializations');
+    } else if (roleIsHead()) {
+      const specializationId = String(profile?.specialization_id || '').trim();
+      if (!specializationId) throw new Error('حساب رئيس التخصص غير مرتبط بمعرّف تخصص معتمد.');
+      const snap = await getDoc(doc(db, 'specializations', specializationId));
+      if (!snap.exists()) throw new Error('التخصص المسند لرئيس التخصص غير موجود.');
+      const item = { id: snap.id, ...snap.data() };
+      if (item.university_id !== profile.university_id || item.name !== profile.major || !isActiveRecord(item) || (profile.college_id && item.college_id !== profile.college_id)) {
+        throw new Error('التخصص المسند غير نشط أو لا يطابق صلاحيات الحساب.');
+      }
+      docs = [{ id: snap.id, data: () => item }];
+    } else {
+      return;
+    }
     specializations = docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
