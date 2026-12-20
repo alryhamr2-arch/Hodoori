@@ -5890,7 +5890,7 @@ function renderStudentPortal(st) {
     $('studentPortalDetails').innerHTML =
       '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
       '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
-      '<p>التخصص: <b>' + esc(st.major) + '</b></p>' +
+      '<p>التخصص: <b>' + esc(st.major||st.specialization_name||'—') + '</b></p>' +
       (st.study_year ? '<p>السنة الدراسية: <b>' + esc(st.study_year) + '</b></p>' : '') +
       (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
       (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
@@ -6180,7 +6180,9 @@ async function loadStudentHistory(stOrUid) {
         majorLectures = lectureDocs
           .map(d => ({ id: d.id, ...d.data() }))
           .filter(l => {
-            if (isArchived(l) || !l.department || l.department === 'الكل' || !st.department) return !isArchived(l);
+            if (isArchived(l) || l.is_active===false) return false;
+            if(l.study_year && st.study_year && String(l.study_year)!==String(st.study_year))return false;
+            if (!l.department || l.department === 'الكل' || !st.department) return true;
             const departments = String(l.department).replaceAll('/', ' ').split(/[ ,،|]+/).map(value => value.trim()).filter(Boolean);
             return departments.includes(String(st.department).trim());
           });
