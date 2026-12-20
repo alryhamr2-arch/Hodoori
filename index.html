@@ -3792,7 +3792,7 @@ async function loadCollegeExamStart(){
  if(!/^20\d{2}$/.test(batch)){status.textContent='اكتب سنة الدفعة لعرض الموعد المحفوظ.';return;}
  try{
   const snap=await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',profile.university_id),where('college_id','==',profile.college_id)));
-  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&String(x.batch||'')===batch&&(!specialization?!String(x.specialization_name||'').trim():academicNamesEquivalent(x.specialization_name||'',specialization,'specialization'));});
+  const match=snap.docs.find(d=>{const x=d.data();return x.is_start_countdown===true&&(['2023','2024'].includes(batch)?['2023','2024'].includes(String(x.batch||'')):String(x.batch||'')===batch)&&(!specialization?!String(x.specialization_name||'').trim():academicNamesEquivalent(x.specialization_name||'',specialization,'specialization'));});
   if(!match){$('collegeExamStartDate').value='';$('collegeExamStartNote').value='';status.textContent='لا يوجد موعد محفوظ لهذه الدفعة والتخصص.';return;}
   const x=match.data(),date=new Date(x.exam_date);if(!Number.isNaN(date.getTime()))$('collegeExamStartDate').value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
   $('collegeExamStartNote').value=x.note||'';status.textContent='الموعد الحالي: دفعة '+batch+(x.specialization_name?' · '+x.specialization_name:'')+' · '+formatExamDate(x.exam_date);
@@ -4083,20 +4083,80 @@ function normalizeResultPdfHeader(value){return normalizeAcademicName(String(val
 async function readUniversityResultsPdf(file){
  if(!window.pdfjsLib)throw new Error('تعذر تحميل قارئ PDF. حدّث الصفحة واتصل بالإنترنت ثم حاول مجدداً.');
  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,all=[];
- const aliases={student_number:['studentnumber','universitynumber','رقمالطالب','الرقمالجامعي','رقمالجلوس'],student_name:['studentname','fullname','اسمالطالب','الاسم'],specialization:['specialization','major','التخصص','اسمالتخصص'],course_en:['courseen','course','subject','المقرر','المادة','اسمالمقرر'],grade:['grade','mark','score','الدرجة','التقدير'],course_ar:['coursear'],credit_hours:['credithours','الساعات'],gpa:['gpa','المعدل'],academic_status:['academicstatus','الحالة']};
- const keys=Object.keys(aliases);
- for(let p=1;p<=pdf.numPages;p++){
-  const page=await pdf.getPage(p),items=(await page.getTextContent()).items.filter(x=>String(x.str||'').trim()),groups=[];
-  for(const item of items){const y=Math.round(item.transform?.[5]||0),x=Number(item.transform?.[4]||0);let line=groups.find(g=>Math.abs(g.y-y)<=3);if(!line){line={y,cells:[]};groups.push(line);}line.cells.push({x,text:String(item.str).trim()});}
-  groups.sort((x,y)=>y.y-x.y).forEach(g=>{g.cells.sort((x,y)=>x.x-y.x);all.push(g.cells);});
+ const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,rows=[];
+ const roman=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII'];
+ const courses=[
+  'English Language Skills I','English Language Skills II','University Study Skills',
+  'Arabic Language Skills','Islamic Transactions','Principles of Accounting I (Fundamentals)',
+  'Principles of Management I (Nature of Management)','English Language Skills III',
+  'Business Mathematics','Principles of Accounting II (Applications)',
+  'Principles of Management II (Functions of Management)','Principles of Marketing',
+  'Principles of Public Administration & Governance'
+ ];
+ const specializationMap={
+  'accounting and finance':'محاسبة وتمويل',
+  'cost and management accounting':'تكاليف ومحاسبة إدارية',
+  'banking and financial studies':'دراسات مصرفية ومالية',
+  'business administration':'إدارة أعمال',
+  'marketing management':'إدارة التسويق',
+  'human resources management':'إدارة موارد بشرية',
+  'public administration':'إدارة عامة',
+  'executive secretariat':'سكرتارية تنفيذية'
+ };
+ let currentSpecialization='';
+ for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+  const page=await pdf.getPage(pageNo),content=await page.getTextContent();
+  const items=content.items.filter(x=>String(x.str||'').trim()).map(x=>({
+   x:Number(x.transform?.[4]||0),y:Number(x.transform?.[5]||0),text:String(x.str||'').trim()
+  }));
+  const groups=[];
+  for(const item of items){
+   let group=groups.find(g=>Math.abs(g.y-item.y)<=3.5);
+   if(!group){group={y:item.y,cells:[]};groups.push(group);}
+   group.cells.push(item);
+  }
+  for(const group of groups)group.cells.sort((a,b)=>a.x-b.x);
+  const titleGroup=groups.find(g=>g.cells.some(c=>/B\.G\s*-/i.test(c.text)));
+  if(titleGroup){
+   const title=titleGroup.cells.map(c=>c.text).join(' ').replace(/^.*?B\.G\s*-\s*/i,'').replace(/\s+/g,' ').trim();
+   const key=title.toLowerCase().replace(/[().]/g,'').replace(/\s+/g,' ').trim();
+   if(title)currentSpecialization=specializationMap[key]||title;
+  }
+  const headerGroup=groups.find(g=>{
+   const found=g.cells.filter(c=>roman.includes(c.text.toUpperCase())).sort((a,b)=>a.x-b.x).map(c=>c.text.toUpperCase());
+   return found.length===13&&found.every((v,i)=>v===roman[i]);
+  });
+  if(!headerGroup||!currentSpecialization)continue;
+  const headerCells=headerGroup.cells.filter(c=>roman.includes(c.text.toUpperCase())).sort((a,b)=>a.x-b.x);
+  const centers=headerCells.map(c=>c.x),firstGradeX=centers[0],lastGradeX=centers[12];
+  for(const group of groups){
+   const cells=group.cells;
+   const numberCell=cells.find(c=>/\b\d{2}-\d{8}\b/.test(c.text));
+   if(!numberCell)continue;
+   const numberMatch=numberCell.text.match(/\b\d{2}-\d{8}\b/);
+   if(!numberMatch)continue;
+   const studentNumber=numberMatch[0];
+   const embeddedName=numberCell.text.slice(numberMatch.index+numberMatch[0].length).trim();
+   const nameParts=[embeddedName,...cells.filter(c=>c!==numberCell&&c.x>numberCell.x&&c.x<firstGradeX-5).map(c=>c.text)];
+   const studentName=nameParts.join(' ').replace(/\s+/g,' ').replace(/\s+(?:(?:S1|Z1|R1)\s*)+$/i,'').trim();
+   if(!studentName)continue;
+   let hasGrade=false;
+   for(let i=0;i<centers.length;i++){
+    const candidates=cells.filter(c=>c.x>=firstGradeX-5&&c.x<=lastGradeX+16&&Math.abs(c.x-centers[i])<=14);
+    const gradeCell=candidates.sort((a,b)=>Math.abs(a.x-centers[i])-Math.abs(b.x-centers[i]))[0];
+    const grade=gradeCell?.text||'';
+    if(!grade)continue;
+    hasGrade=true;
+    rows.push({
+     student_number:studentNumber,student_name:studentName,specialization:currentSpecialization,
+     course_en:courses[i],course_ar:'',grade,credit_hours:''
+    });
+   }
+   if(!hasGrade)continue;
+  }
  }
- let header=null,map=null;
- for(const cells of all){const words=cells.map(x=>normalizeResultPdfHeader(x.text)),candidate={};for(const key of keys){const idx=words.findIndex(w=>aliases[key].some(alias=>w===normalizeResultPdfHeader(alias)||w.includes(normalizeResultPdfHeader(alias))));if(idx>=0)candidate[key]=idx;}if(['student_number','student_name','specialization','course_en','grade'].every(k=>candidate[k]!==undefined)){header=cells;map=candidate;break;}}
- if(!header)throw new Error('لم أتعرف على عناوين الجدول. يجب أن يحتوي PDF على الرقم الجامعي واسم الطالب والتخصص والمقرر والدرجة.');
- const columns=Object.keys(map).map(key=>({key,x:header[map[key]].x})).sort((x,y)=>x.x-y.x),rows=[];
- for(const cells of all){if(cells===header)continue;const row={};keys.forEach(k=>row[k]='');for(const cell of cells){let best=null,distance=Infinity;for(const col of columns){const d=Math.abs(cell.x-col.x);if(d<distance){distance=d;best=col;}}if(best&&distance<180)row[best.key]=(row[best.key]+' '+cell.text).trim();}if(row.student_number&&row.student_name&&row.specialization&&row.course_en&&row.grade)rows.push(row);}
- if(!rows.length)throw new Error('لم أستطع استخراج صفوف النتائج. قد يكون PDF صورة ممسوحة ضوئياً أو جدوله غير منتظم؛ يلزم PDF نصي بجدول واضح.');return rows;
+ if(!rows.length)throw new Error('لم أستطع قراءة جدول النتائج. تأكد أن الملف هو كشف جامعة بحري الذي يحتوي على مفتاح المقررات وأعمدة I إلى XIII.');
+ return rows;
 }
 async function readUniversityResultsFile(file){if(!String(file?.name||'').toLowerCase().endsWith('.pdf'))throw new Error('ارفع ملف النتائج بصيغة PDF فقط.');return readUniversityResultsPdf(file);}
 function resultNumberKey(v){return normalizeUniversityNumber(v);}
@@ -6131,6 +6191,7 @@ let examColleges = [];
 
 function refreshAllExamCountdowns() {
   if ($('studentExamStartCountdown') && examsCache.some(x => x.is_start_countdown === true)) renderExamLists();
+  updateAdminSciencesCountdown();
   document.querySelectorAll('.exam-countdown[data-exam-id]').forEach(el => {
     const exam = examsCache.find(x => x.id === el.dataset.examId);
     if (!exam) return;
@@ -6170,7 +6231,7 @@ function renderAdminSciencesStudentExtras(student) {
   const isTargetBatch = batch === '2023' || batch === '2024';
   // The 9 January 2027 exam date applies to every specialization in this college,
   // regardless of batch. Course details remain limited to the previously defined cohorts.
-  $('adminSciencesCountdownCard')?.classList.add('hidden');
+  $('adminSciencesCountdownCard')?.classList.toggle('hidden',!isAdminSciences);
   $('studentExamsCard')?.classList.remove('hidden');
   $('adminSciencesCoursesCard')?.classList.toggle('hidden', !(isAdminSciences && isTargetBatch));
   if (!isAdminSciences) return;
@@ -6296,7 +6357,7 @@ async function loadExams(student = studentRecord) {
       examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>{
         if(isArchived(x)||x.is_active===false)return false;
         if(!academicNamesEquivalent(x.college_name||'',student.college_name,'college'))return false;
-        if(x.is_start_countdown===true && String(x.batch||'')!==resultStudentBatch(student))return false;
+        if(x.is_start_countdown===true && !sameCollegeBatch(student,String(x.batch||'')))return false;
         if(x.specialization_name && !academicNamesEquivalent(x.specialization_name,student.major||student.specialization_name||'','specialization'))return false;
         return true;
       });
