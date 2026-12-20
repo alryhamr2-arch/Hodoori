@@ -89,7 +89,7 @@ jobs:
               'head student list excludes inactive records from active view': "archiveMode === 'active' && !isActiveRecord(s)" in html and "archiveMode === 'archived' && !archived" in html,
               'QR attendance excludes inactive student records': "if (!isActiveRecord(student) || student.is_active === false)" in html,
               'manual attendance excludes inactive students': "studentsCache.filter(s => isActiveRecord(s) && s.major === lecture.major" in html,
-              'student aggregate uses active-record counter': "studentCount = await getActiveCount('students')" in html,
+              'student aggregate uses active-record counter': "studentCount = await getActiveCount('students', constraints)" in html and "studentCount = await getActiveCount('students')" in html,
               'filtered census retains unassigned records': "unassigned student records remain visible under a university filter" in html,
               'major summary counts active students only': "studentsCache.filter(s => isActiveRecord(s) && (!roleIsAdmin() || matchesGlobalUni(s)))" in html,
           }
