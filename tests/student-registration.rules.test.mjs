@@ -499,7 +499,7 @@ test('head student list query must include university, specialization and major 
 });
 
 
-test('public specialization catalog query must exclude archived records', async () => {
+test('public specialization catalog exposes only active non-archived Bahri records', async () => {
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDocs(query(
     collection(db, 'specializations'),
@@ -510,7 +510,7 @@ test('public specialization catalog query must exclude archived records', async 
     where('is_active', '==', true),
     where('is_archived', '==', false)
   )));
-  assert.deepEqual(visible.docs.map(d => d.id).sort(), ['spec_a', 'spec_b']);
+  assert.deepEqual(visible.docs.map(d => d.id).sort(), ['spec_a']);
 });
 
 
