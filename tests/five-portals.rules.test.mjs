@@ -490,28 +490,51 @@ test('specialization heads can read only their own specialization assignment slo
       id: headUid, full_name: 'رئيس التخصص', email: 'head-scope@example.com',
       role: 'head', university_id: 'uni_bahri', university_name: 'جامعة بحري',
       college_id: 'college_a', college_name: 'كلية أ',
-      specialization_id: 'spec_a', major: 'محاسبة', gender: 'male',
+      specialization_id: 'spec_a', major: 'محاسبة', gender: 'male', batch: '2023',
       is_active: true, is_archived: false
     });
-    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__male'), {
+    await setDoc(doc(db, 'students/' + headUid), {
+      user_id: headUid, university_id: 'uni_bahri', specialization_id: 'spec_a',
+      major: 'محاسبة', batch: '2023', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/student_2024'), {
+      user_id: 'student_2024', university_id: 'uni_bahri', specialization_id: 'spec_a',
+      major: 'محاسبة', batch: '2024', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2023__male'), {
       uid: headUid, gender: 'male', university_id: 'uni_bahri',
-      college_id: 'college_a', specialization_id: 'spec_a', is_active: true
+      college_id: 'college_a', specialization_id: 'spec_a', batch: '2023', is_active: true
     });
-    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__female'), {
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2023__female'), {
       uid: 'head_female_a', gender: 'female', university_id: 'uni_bahri',
-      college_id: 'college_a', specialization_id: 'spec_a', is_active: true
+      college_id: 'college_a', specialization_id: 'spec_a', batch: '2023', is_active: true
     });
-    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_b__male'), {
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2024__female'), {
+      uid: 'head_female_2024', gender: 'female', university_id: 'uni_bahri',
+      college_id: 'college_a', specialization_id: 'spec_a', batch: '2024', is_active: true
+    });
+    await setDoc(doc(db, 'head_assignments/uni_bahri__spec_b__2023__male'), {
       uid: 'head_b', gender: 'male', university_id: 'uni_bahri',
-      college_id: 'college_b', specialization_id: 'spec_b', is_active: true
+      college_id: 'college_b', specialization_id: 'spec_b', batch: '2023', is_active: true
+    });
+    await setDoc(doc(db, 'attendance/attendance_2023'), {
+      university_id: 'uni_bahri', specialization_id: 'spec_a', major: 'محاسبة', batch: '2023'
+    });
+    await setDoc(doc(db, 'attendance/attendance_2024'), {
+      university_id: 'uni_bahri', specialization_id: 'spec_a', major: 'محاسبة', batch: '2024'
     });
   });
   const db = env.authenticatedContext(headUid, {
     email: 'head-scope@example.com', email_verified: true
   }).firestore();
-  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__male')));
-  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__female')));
-  await assertFails(getDoc(doc(db, 'head_assignments/uni_bahri__spec_b__male')));
+  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2023__male')));
+  await assertSucceeds(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2023__female')));
+  await assertFails(getDoc(doc(db, 'head_assignments/uni_bahri__spec_a__2024__female')));
+  await assertFails(getDoc(doc(db, 'head_assignments/uni_bahri__spec_b__2023__male')));
+  await assertSucceeds(getDoc(doc(db, 'students/' + headUid)));
+  await assertFails(getDoc(doc(db, 'students/student_2024')));
+  await assertSucceeds(getDoc(doc(db, 'attendance/attendance_2023')));
+  await assertFails(getDoc(doc(db, 'attendance/attendance_2024')));
   await assertFails(getDocs(collection(db, 'head_assignments')));
 });
 
@@ -524,8 +547,16 @@ test('attendance creation requires QR for presence and manual source only for ab
       id: headUid, full_name: 'رئيس التخصص', email: 'head-source@example.com',
       role: 'head', university_id: 'uni_bahri', university_name: 'جامعة بحري',
       college_id: 'college_a', college_name: 'كلية أ',
-      specialization_id: 'spec_a', major: 'محاسبة',
+      specialization_id: 'spec_a', major: 'محاسبة', batch: '2023',
       is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/' + headUid), {
+      user_id: headUid, university_id: 'uni_bahri', specialization_id: 'spec_a',
+      major: 'محاسبة', batch: '2023', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/student_a'), {
+      user_id: 'student_a', university_id: 'uni_bahri', specialization_id: 'spec_a',
+      major: 'محاسبة', batch: '2023', is_active: true, is_archived: false
     });
     for (const lectureId of lectureIds) {
       await setDoc(doc(db, 'lectures/' + lectureId), {
@@ -543,7 +574,7 @@ test('attendance creation requires QR for presence and manual source only for ab
   }).firestore();
   const base = lectureId => ({
     student_id: 'student_a', student_uid: 'student_a', student_name: 'طالب أ',
-    university_number: '1001', major: 'محاسبة',
+    university_number: '1001', major: 'محاسبة', batch: '2023',
     university_id: 'uni_bahri', university_name: 'جامعة بحري',
     specialization_id: 'spec_a', college_id: 'college_a',
     lecture_id: lectureId, lecture_title: 'محاضرة اختبار المصدر',
