@@ -64,13 +64,13 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   await seedProfile(femaleHead, {
     role: "head", gender: "female", university_id: "uni_a",
     college_id: "college_a", specialization_id: "spec_a",
-    major: "علوم الحاسوب"
+    major: "علوم الحاسوب", batch: "2026"
   });
   await db.doc(`head_requests/${maleHead.uid}`).set({
     user_id: maleHead.uid, full_name: "Male Head", email: maleHead.email,
     university_id: "uni_a", university_name: "جامعة بحري",
     college_id: "college_a", college_name: "كلية أ",
-    specialization_id: "spec_a", major: "علوم الحاسب",
+    specialization_id: "spec_a", major: "علوم الحاسب", batch: "2026",
     gender: "male", status: "pending", is_archived: false
   });
   await db.doc("universities/uni_a").set({ name: "جامعة بحري", is_active: true, is_archived: false });
@@ -92,7 +92,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
   await db.doc(`students/${maleHead.uid}`).set({
     user_id: maleHead.uid, full_name: "Male Head", university_number: "1001",
-    university_name: "جامعة بحري", college_name: "كلية أ", major: "علوم الحاسوب",
+    university_name: "جامعة بحري", college_name: "كلية أ", major: "علوم الحاسوب", batch: "2026",
     gender: "male", gender_verified: false, is_active: true, is_archived: false
   });
   await db.doc("academic_submissions/" + maleHead.uid).set({
@@ -136,7 +136,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   assert.equal(approvedStudent.gender, "male");
   assert.equal(approvedStudent.gender_verified, true);
   assert.equal(approvedStudent.gender_verified_by, manager.uid);
-  const approvedSlot = (await db.doc("head_assignments/uni_a__spec_a__male").get()).data();
+  const approvedSlot = (await db.doc("head_assignments/uni_a__spec_a__2026__male").get()).data();
   assert.equal(approvedSlot.uid, maleHead.uid);
   assert.equal(approvedSlot.is_active, true);
 
@@ -146,13 +146,18 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   assert.equal(centralAttemptAfter.body.error?.status, "PERMISSION_DENIED",
     `central system admin must remain outside the appointment workflow: ${JSON.stringify(centralAttemptAfter.body)}`);
 
-  await db.doc(`head_assignments/uni_a__spec_a__male`).set({
+  await db.doc(`head_assignments/uni_a__spec_a__2026__male`).set({
     uid: maleHead.uid, gender: "male", university_id: "uni_a",
     college_id: "college_a", specialization_id: "spec_a", is_active: true
   });
-  await db.doc(`head_assignments/uni_a__spec_a__female`).set({
+  await db.doc(`head_assignments/uni_a__spec_a__2026__female`).set({
     uid: femaleHead.uid, gender: "female", university_id: "uni_a",
-    college_id: "college_a", specialization_id: "spec_a", is_active: true
+    college_id: "college_a", specialization_id: "spec_a", batch: "2026", is_active: true
+  });
+  await db.doc(`students/${femaleHead.uid}`).set({
+    user_id: femaleHead.uid, university_id: "uni_a", college_id: "college_a",
+    specialization_id: "spec_a", major: "علوم الحاسوب", batch: "2026",
+    is_active: true, is_archived: false
   });
   await db.doc("lectures/lecture_a").set({
     university_id: "uni_a", college_id: "college_a",
@@ -161,18 +166,18 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   });
   await db.doc("students/student_a").set({
     university_id: "uni_a", college_id: "college_a",
-    specialization_id: "spec_a", major: "علوم الحاسوب",
+    specialization_id: "spec_a", major: "علوم الحاسوب", batch: "2026",
     is_active: true, is_archived: false
   });
   await db.doc("students/student_b").set({
     university_id: "uni_a", college_id: "college_a",
-    specialization_id: "spec_a", major: "علوم الحاسوب",
+    specialization_id: "spec_a", major: "علوم الحاسوب", batch: "2026",
     is_active: true, is_archived: false
   });
   await db.doc("attendance/attendance_a").set({
     student_id: "student_a", lecture_id: "lecture_a",
     university_id: "uni_a", specialization_id: "spec_a",
-    major: "علوم الحاسوب", status: "present", is_archived: false
+    major: "علوم الحاسوب", batch: "2026", status: "present", is_archived: false
   });
 
   const incomplete = await callable(maleHead, "recordCounterpartHeadAttendance", {
@@ -183,7 +188,7 @@ test("head appointment approvals and counterpart attendance run end-to-end in Fi
   await db.doc("attendance/attendance_b").set({
     student_id: "student_b", lecture_id: "lecture_a",
     university_id: "uni_a", specialization_id: "spec_a",
-    major: "علوم الحاسوب", status: "absent", is_archived: false
+    major: "علوم الحاسوب", batch: "2026", status: "absent", is_archived: false
   });
   const recorded = await callable(maleHead, "recordCounterpartHeadAttendance", {
     lectureId: "lecture_a"
