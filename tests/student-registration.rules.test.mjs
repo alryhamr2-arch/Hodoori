@@ -832,43 +832,61 @@ test('Bahri university name aliases remain accepted for head requests', async ()
   }
 });
 
-test('university manager can create and manage lecture schedules only in their university', async () => {
+test('lecture schedules are managed by the assigned college admin, not the university manager', async () => {
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     const stamp = new Date();
-    await setDoc(doc(db, 'lectures/manager_lecture_b'), {
+    await setDoc(doc(db, 'college_manager_assignments/college_a'), {
+      uid: 'college_manager_a', college_id: 'college_a',
+      university_id: 'uni_a', is_active: true
+    });
+    await setDoc(doc(db, 'profiles/college_manager_a'), {
+      role: 'college_admin', university_id: 'uni_a',
+      university_name: 'جامعة بحري', college_id: 'college_a',
+      college_name: 'كلية أ', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/college_lecture_b'), {
       title: 'Foreign Lecture', lecture_date: '2026-12-18',
       specialization_id: 'spec_b', major: 'علوم الحاسوب',
-      department: 'الكل', university_id: 'uni_b',
+      college_id: 'college_b', university_id: 'uni_b',
       university_name: 'جامعة أخرى', is_active: true, is_archived: false,
       created_by: 'admin_a', created_at: stamp, updated_at: stamp
     });
   });
 
-  const db = env.authenticatedContext('university_manager_a', {
+  const managerDb = env.authenticatedContext('university_manager_a', {
     email: 'manager@example.test', email_verified: true
   }).firestore();
   const lecture = {
-    title: 'Manager Lecture', lecture_date: '2026-12-18',
+    title: 'Manager Must Not Create Lecture', lecture_date: '2026-12-18',
     specialization_id: 'spec_a', major: 'علوم الحاسوب',
-    department: 'الكل', university_id: 'uni_a',
+    college_id: 'college_a', university_id: 'uni_a',
     university_name: 'جامعة بحري', is_active: true, is_archived: false,
     created_by: 'university_manager_a',
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   };
-  await assertSucceeds(setDoc(doc(db, 'lectures/manager_lecture_a'), lecture));
+  await assertFails(setDoc(doc(managerDb, 'lectures/university_manager_forbidden'), lecture));
+
+  const collegeDb = env.authenticatedContext('college_manager_a', {
+    email: 'college-manager@example.test', email_verified: true
+  }).firestore();
+  const collegeLecture = {
+    ...lecture, title: 'College A Lecture', created_by: 'college_manager_a'
+  };
+  await assertSucceeds(setDoc(doc(collegeDb, 'lectures/college_lecture_a'), collegeLecture));
   const updateDoc = (await import('firebase/firestore')).updateDoc;
-  await assertSucceeds(updateDoc(doc(db, 'lectures/manager_lecture_a'), {
-    title: 'Updated Manager Lecture', lecture_date: '2026-12-19',
+  await assertSucceeds(updateDoc(doc(collegeDb, 'lectures/college_lecture_a'), {
+    title: 'Updated College A Lecture', lecture_date: '2026-12-19',
     updated_at: serverTimestamp()
   }));
-  await assertFails(updateDoc(doc(db, 'lectures/manager_lecture_b'), {
-    title: 'Unauthorized Lecture Update', updated_at: serverTimestamp()
+  await assertFails(updateDoc(doc(collegeDb, 'lectures/college_lecture_b'), {
+    title: 'Unauthorized Cross-College Update', updated_at: serverTimestamp()
   }));
-  await assertFails(setDoc(doc(db, 'lectures/manager_lecture_foreign'), {
-    ...lecture, university_id: 'uni_b', university_name: 'جامعة أخرى',
-    specialization_id: 'spec_b', created_by: 'university_manager_a',
-    created_at: serverTimestamp(), updated_at: serverTimestamp()
+  await assertFails(setDoc(doc(collegeDb, 'lectures/college_lecture_foreign'), {
+    ...collegeLecture, college_id: 'college_b', university_id: 'uni_b',
+    university_name: 'جامعة أخرى', specialization_id: 'spec_b',
+    created_by: 'college_manager_a', created_at: serverTimestamp(),
+    updated_at: serverTimestamp()
   }));
 });
 
