@@ -1167,7 +1167,6 @@ match /test/connection {
         (isVerifiedUser() && ((studentId == request.auth.uid && (resource == null || existing().user_id == request.auth.uid)) || (resource != null && existing().user_id == request.auth.uid)))
       );
       allow list: if
-        universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         headTenantMatches(existing()) ||
         (isVerifiedUser() && existing().user_id == request.auth.uid);
@@ -1256,7 +1255,6 @@ match /test/connection {
     // Lectures
     match /lectures/{lectureId} {
       allow get: if isValidId(lectureId) && (
-        universityTenantMatches(resource.data) ||
         collegeTenantMatches(resource.data) ||
         (headTenantMatches(existing()) && isNotArchived(existing())) ||
         (studentTenantMatches(existing()) && isNotArchived(existing()))
@@ -1272,17 +1270,6 @@ match /test/connection {
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time && (
           (headTenantMatches(incoming()) && isNotArchived(incoming())) ||
-          (
-            isUniversityAdmin() &&
-            incoming().university_id == myProfile().university_id &&
-            incoming().university_name == get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name &&
-            incoming().specialization_id is string &&
-            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
-          ) ||
           (
             isCollegeAdmin() &&
             incoming().university_id == myProfile().university_id &&
@@ -1314,21 +1301,7 @@ match /test/connection {
             incoming().college_id == existing().college_id &&
             existing().specialization_id == incoming().specialization_id &&
             existing().major == incoming().major &&
-            isValidCollegeLectureUpdate(existing(), incoming())) ||
-          (
-            isUniversityAdmin() &&
-            isValidLecture(incoming()) &&
-            existing().university_id == myProfile().university_id &&
-            incoming().university_id == existing().university_id &&
-            incoming().university_name == existing().university_name &&
-            incoming().specialization_id == existing().specialization_id &&
-            incoming().major == existing().major &&
-            exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == myProfile().university_id &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
-            get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false
-          )
+            isValidCollegeLectureUpdate(existing(), incoming()))
         );
       allow delete: if false;
     }
@@ -1572,20 +1545,9 @@ match /test/connection {
     // Ambiguous imported results are private to the university manager and platform admin.
     // Students and specialization heads cannot read or list these review records.
     match /result_review_cases/{caseId} {
-      allow get, list: if isValidId(caseId) && (
-        (isUniversityAdmin() && resource != null &&
-          resource.data.university_id == myProfile().university_id) ||
-        (isCollegeAdmin() && resource != null && collegeDataMatchesMyTenant(resource.data))
-      );
+      allow get, list: if isValidId(caseId) && isCollegeAdmin() &&
+        resource != null && collegeDataMatchesMyTenant(resource.data);
       allow create: if isValidId(caseId) && (
-        (isUniversityAdmin() &&
-          request.resource.data.university_id == myProfile().university_id &&
-          request.resource.data.status == 'pending' &&
-          request.resource.data.student_number is string &&
-          request.resource.data.student_number.size() > 0 &&
-          request.resource.data.source_name is string &&
-          request.resource.data.subjects is list &&
-          request.resource.data.result_type in ['final', 'supplementary', 'repeat']) ||
         (isCollegeAdmin() &&
           collegeDataMatchesMyTenant(request.resource.data) &&
           request.resource.data.college_id == myProfile().college_id &&
@@ -1606,10 +1568,7 @@ match /test/connection {
           request.resource.data.updated_at == request.time)
       );
       allow update: if (
-        (isUniversityAdmin() &&
-          resource.data.university_id == myProfile().university_id &&
-          request.resource.data.university_id == resource.data.university_id ||
-         isCollegeAdmin() &&
+        isCollegeAdmin() &&
           collegeDataMatchesMyTenant(resource.data) &&
           collegeDataMatchesMyTenant(request.resource.data) &&
           resource.data.college_id == myProfile().college_id &&
@@ -1625,8 +1584,7 @@ match /test/connection {
            request.resource.data.resolved_student_uid is string &&
            request.resource.data.resolved_at == request.time))
       );
-      allow delete: if isUniversityAdmin() &&
-        resource.data.university_id == myProfile().university_id;
+      allow delete: if false;
     }
 
     // Private academic results: a student can read only the document whose ID
@@ -1634,15 +1592,10 @@ match /test/connection {
     // results; students and heads cannot list or alter any result.
     match /student_results/{studentUid} {
       allow get: if isValidId(studentUid) && (
-        (isUniversityAdmin() &&
-          resource != null &&
-          resource.data.university_id == myProfile().university_id) ||
         (isCollegeAdmin() && resource != null && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
         (isVerifiedUser() && request.auth.uid == studentUid)
       );
-      allow list: if
-        (isUniversityAdmin() && universityTenantMatches(resource.data)) ||
-        (isCollegeAdmin() && collegeTenantMatches(resource.data));
+      allow list: if isCollegeAdmin() && collegeTenantMatches(resource.data);
       allow create, update: if
         (isCollegeAdmin() &&
           (resource == null || collegeDataMatchesMyTenant(resource.data)) &&
@@ -1653,19 +1606,10 @@ match /test/connection {
           request.resource.data.specialization is string &&
           request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
           request.resource.data.subjects is list &&
-          request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0) ||
-        (isUniversityAdmin() &&
-          request.resource.data.university_id == myProfile().university_id &&
-          resultMatchesStudent(request.resource.data, studentUid) &&
-          request.resource.data.student_name is string &&
-          request.resource.data.specialization is string &&
-          request.resource.data.batch is string && request.resource.data.batch.size() > 0 &&
-          request.resource.data.subjects is list &&
           request.resource.data.academic_year is string && request.resource.data.academic_year.size() > 0);
-      allow delete: if
-        (isCollegeAdmin() && collegeDataMatchesMyTenant(resource.data) && resource.data.college_id == myProfile().college_id) ||
-        (isUniversityAdmin() &&
-          resource.data.university_id == myProfile().university_id);
+      allow delete: if isCollegeAdmin() &&
+        collegeDataMatchesMyTenant(resource.data) &&
+        resource.data.college_id == myProfile().college_id;
     }
 
     // Specialization-head requests: applicant and assigned college manager only.
@@ -1774,31 +1718,6 @@ match /test/connection {
           'created_by', 'created_at', 'updated_at'
         ]);
 
-      allow create: if isValidId(examId) &&
-        isUniversityAdmin() &&
-        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
-        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
-        incoming().audience == 'college' && incoming().is_start_countdown == true &&
-        incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
-        (!('specialization_name' in incoming()) ||
-          (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)) &&
-        incoming().university_id == myProfile().university_id &&
-        incoming().university_name == myProfile().university_name &&
-        incoming().college_id is string && incoming().college_name is string &&
-        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
-        incoming().created_by == request.auth.uid &&
-        incoming().is_active == true && incoming().is_archived == false &&
-        incoming().created_at == request.time && incoming().updated_at == request.time &&
-        incoming().keys().hasOnly([
-          'title','exam_date','note','audience','is_start_countdown','batch',
-          'university_id','university_name','college_id','college_name','specialization_name',
-          'is_active','is_archived','created_by','created_at','updated_at'
-        ]);
-
       allow update: if (
         incoming().created_by == existing().created_by &&
         incoming().created_at == existing().created_at &&
@@ -1832,18 +1751,6 @@ match /test/connection {
         incoming().is_start_countdown == true &&
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'exam_date', 'note', 'updated_at'])
-      ) || (
-        isUniversityAdmin() &&
-        existing().audience == 'college' && existing().is_start_countdown == true &&
-        existing().university_id == myProfile().university_id &&
-        incoming().university_id == existing().university_id &&
-        incoming().college_id == existing().college_id &&
-        incoming().batch == existing().batch &&
-        incoming().audience == 'college' && incoming().is_start_countdown == true &&
-        incoming().created_by == existing().created_by &&
-        incoming().created_at == existing().created_at &&
-        incoming().updated_at == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','specialization_name','updated_at'])
       );
       allow delete: if false;
     }
