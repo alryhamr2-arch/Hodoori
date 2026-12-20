@@ -468,11 +468,12 @@ service cloud.firestore {
         incomingProfile.university_id == existingProfile.university_id &&
         incomingProfile.specialization_id == existingProfile.specialization_id &&
         incomingProfile.gender == existingProfile.gender &&
+        incomingProfile.batch == existingProfile.batch &&
         incomingProfile.is_active == false &&
         incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
-        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)) &&
-        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.uid == uid &&
-        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.is_active == false &&
+        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)) &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.uid == uid &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.is_active == false &&
         !isProtectedAdminData(existingProfile);
     }
 
