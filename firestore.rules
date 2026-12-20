@@ -1192,34 +1192,60 @@ match /test/connection {
         incoming().updated_at == request.time &&
         (
           
-          (studentId == request.auth.uid &&
-           incoming().user_id == request.auth.uid &&
-           incoming().keys().hasAll(['university_name']) &&
-           !('university_id' in incoming()) &&
-           !('college_id' in incoming()) &&
-           !('specialization_id' in incoming()) &&
-           incoming().university_name == 'جامعة بحري' &&
-           (
-             (('department' in incoming()) && incoming().department is string &&
-               incoming().department.size() >= 1 && incoming().department.size() <= 120) ||
-             (('college_name' in incoming()) && incoming().college_name is string &&
-               incoming().college_name.size() >= 2 && incoming().college_name.size() <= 140 &&
-               ('batch' in incoming()) && incoming().batch is string &&
-               incoming().batch.size() >= 1 && incoming().batch.size() <= 40)
-           ) &&
-           !('gender' in incoming()) &&
-           !('gender_verified' in incoming()) &&
-           !('gender_verified_by' in incoming()) &&
-           !('gender_verified_at' in incoming()) &&
-           'lock_id' in incoming() &&
-           isValidId(incoming().lock_id) &&
-           incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
-           existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == request.auth.uid &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
-           getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == false &&
-           isNotArchived(incoming()) &&
-           isEnabled(incoming()))
+          (
+            studentId == request.auth.uid &&
+            incoming().user_id == request.auth.uid &&
+            incoming().keys().hasAll(['university_name']) &&
+            incoming().university_name == 'جامعة بحري' &&
+            !('gender' in incoming()) &&
+            !('gender_verified' in incoming()) &&
+            !('gender_verified_by' in incoming()) &&
+            !('gender_verified_at' in incoming()) &&
+            'lock_id' in incoming() &&
+            isValidId(incoming().lock_id) &&
+            incoming().lock_id == 'sl_' + incoming().university_number.lower() &&
+            existsAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)) &&
+            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.user_id == request.auth.uid &&
+            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.university_number == incoming().university_number.lower() &&
+            getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == false &&
+            isNotArchived(incoming()) &&
+            isEnabled(incoming()) &&
+            (
+              (
+                !('university_id' in incoming()) &&
+                !('college_id' in incoming()) &&
+                !('specialization_id' in incoming()) &&
+                (
+                  (('department' in incoming()) && incoming().department is string &&
+                    incoming().department.size() >= 1 && incoming().department.size() <= 120) ||
+                  (('college_name' in incoming()) && incoming().college_name is string &&
+                    incoming().college_name.size() >= 2 && incoming().college_name.size() <= 140 &&
+                    ('batch' in incoming()) && incoming().batch is string &&
+                    incoming().batch.size() >= 1 && incoming().batch.size() <= 40)
+                )
+              ) ||
+              (
+                incoming().university_id is string &&
+                isActiveBahriUniversityId(incoming().university_id) &&
+                incoming().university_name == get(/databases/$(database)/documents/universities/$(incoming().university_id)).data.name &&
+                incoming().college_id is string &&
+                exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+                get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
+                incoming().specialization_id is string &&
+                exists(/databases/$(database)/documents/specializations/$(incoming().specialization_id)) &&
+                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.university_id == incoming().university_id &&
+                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.college_id == incoming().college_id &&
+                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.name == incoming().major &&
+                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_active == true &&
+                get(/databases/$(database)/documents/specializations/$(incoming().specialization_id)).data.is_archived == false &&
+                incoming().college_name is string &&
+                incoming().batch is string
+              )
+            )
+          )
         );
       allow update: if isValidId(studentId) && (
         
