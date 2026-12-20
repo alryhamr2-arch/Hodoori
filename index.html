@@ -3613,7 +3613,7 @@ async function addMissingOfficialCollegeSpecializations(){
  let added=0;
  try{
   for(const name of missing){
-   const ref=await addDoc(collection(db,'specializations'),{name,code:'',college_id:profile.college_id,college_name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),source:'official_university_catalog'});
+   const ref=await addDoc(collection(db,'specializations'),{name,code:'',college_id:profile.college_id,college_name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});
    specializations.push({id:ref.id,name,code:'',college_id:profile.college_id,college_name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name,is_active:true,is_archived:false});
    added++;
   }
