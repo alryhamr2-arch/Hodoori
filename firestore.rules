@@ -1519,11 +1519,14 @@ match /test/connection {
     }
 
     match /college_manager_assignments/{collegeId} {
+      // University manager may check whether an assignment slot is empty;
+      // existing assignment records remain restricted to the same university.
       allow get: if isValidId(collegeId) && (
-        (isUniversityAdmin() && resource != null &&
-          resource.data.university_id == myProfile().university_id) ||
+        (isUniversityAdmin() &&
+          (resource == null || resource.data.university_id == myProfile().university_id)) ||
         (isVerifiedUser() && hasProfile() && myProfile().role == 'college_admin' &&
-          collegeId == myProfile().college_id && resource.data.uid == request.auth.uid)
+          collegeId == myProfile().college_id && resource != null &&
+          resource.data.uid == request.auth.uid)
       );
       allow list: if isUniversityAdmin() &&
         resource.data.university_id == myProfile().university_id;
