@@ -159,6 +159,48 @@ test('student can register with college and batch without a department field', a
   await assertSucceeds(batch.commit());
 });
 
+test('student can register with IDs selected from active Bahri university, college and specialization catalogs', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2026011'), {
+    user_id: uid, university_number: '2026011',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Catalog Example',
+    university_number: '2026011', university_id: 'uni_a',
+    university_name: 'جامعة بحري', college_id: 'college_a',
+    college_name: 'كلية أ', specialization_id: 'spec_a',
+    major: 'علوم الحاسوب', batch: '2024',
+    qr_token: 'qr_token_catalog_2026011', lock_id: 'sl_2026011',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test('student cannot assign a catalog ID from another university or college', async () => {
+  const db = studentDb();
+  const stamp = serverTimestamp();
+  const batch = (await import('firebase/firestore')).writeBatch(db);
+  batch.set(doc(db, 'student_locks/sl_2026012'), {
+    user_id: uid, university_number: '2026012',
+    is_archived: false, created_at: stamp, updated_at: stamp
+  });
+  batch.set(doc(db, 'students/' + uid), {
+    user_id: uid, full_name: 'Student Cross Tenant Example',
+    university_number: '2026012', university_id: 'uni_a',
+    university_name: 'جامعة بحري', college_id: 'college_b',
+    college_name: 'كلية ب', specialization_id: 'spec_b',
+    major: 'علوم الحاسوب', batch: '2024',
+    qr_token: 'qr_token_cross_tenant_2026012', lock_id: 'sl_2026012',
+    is_active: true, is_archived: false, created_by: uid,
+    created_at: stamp, updated_at: stamp
+  });
+  await assertFails(batch.commit());
+});
+
 test('student can submit the four registration fields for university review', async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'students/' + uid), {
