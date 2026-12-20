@@ -260,6 +260,30 @@ service cloud.firestore {
       return isUniversityAdmin() && universityId == myProfile().university_id;
     }
 
+    // University managers may manage lectures only when every academic reference
+    // resolves to an active college and specialization inside their own university.
+    function universityManagerLectureMatches(data) {
+      let collegePath = /databases/$(database)/documents/colleges/$(data.college_id);
+      let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
+      return isUniversityAdmin() &&
+        data.university_id == myProfile().university_id &&
+        data.university_name == myProfile().university_name &&
+        data.college_id is string &&
+        data.college_name is string &&
+        data.specialization_id is string &&
+        exists(collegePath) &&
+        get(collegePath).data.university_id == myProfile().university_id &&
+        get(collegePath).data.name == data.college_name &&
+        get(collegePath).data.is_active == true &&
+        get(collegePath).data.is_archived == false &&
+        exists(specializationPath) &&
+        get(specializationPath).data.university_id == myProfile().university_id &&
+        get(specializationPath).data.college_id == data.college_id &&
+        get(specializationPath).data.name == data.major &&
+        get(specializationPath).data.is_active == true &&
+        get(specializationPath).data.is_archived == false;
+    }
+
     // A university manager may attach a pending, self-reported student record
     // to catalog entries belonging to their own university only.
     function canManagerAssignStudentAcademicData(existingStudent, incomingStudent) {
@@ -491,7 +515,7 @@ service cloud.firestore {
         data.created_at is timestamp &&
         data.updated_at is timestamp &&
         (!('archived_at' in data) || data.archived_at == null || data.archived_at is timestamp) &&
-        (!('archived_by' in data) || (data.archived_by is string && data.archived_by.size() <= 128));
+        (!('archived_by' in data) || data.archived_by == null || (data.archived_by is string && data.archived_by.size() <= 128));
     }
 
     function isValidProfile(data, uid) {
@@ -726,7 +750,7 @@ service cloud.firestore {
       return data.keys().hasAll(['title', 'lecture_date', 'major', 'created_by', 'created_at']) &&
         data.keys().hasOnly([
           'title', 'lecture_date', 'study_year', 'specialization_id', 'major', 'department', 'college_id',
-          'university_id', 'university_name', 'is_active', 'is_archived',
+          'university_id', 'university_name', 'college_name', 'is_active', 'is_archived',
           'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
@@ -738,6 +762,7 @@ service cloud.firestore {
         (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
         (!('university_name' in data) || (data.university_name is string && data.university_name.size() <= 140)) &&
         (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128 && exists(/databases/$(database)/documents/colleges/$(data.college_id)) && get(/databases/$(database)/documents/colleges/$(data.college_id)).data.university_id == data.university_id)) &&
+        (!('college_name' in data) || (data.college_name is string && data.college_name.size() <= 140)) &&
         (!('is_active' in data) || data.is_active is bool) &&
         (!('is_archived' in data) || data.is_archived is bool) &&
         isValidId(data.created_by) &&
@@ -1317,7 +1342,8 @@ match /test/connection {
             incoming().college_id == myProfile().college_id &&
             incoming().university_name == myProfile().university_name &&
             activeCollegeSpecializationMatches(incoming(), myProfile())
-          )
+          ) ||
+          universityManagerLectureMatches(incoming())
         );
       allow update: if isValidId(lectureId) &&
         isVerifiedUser() &&
@@ -1336,7 +1362,19 @@ match /test/connection {
             incoming().college_id == existing().college_id &&
             existing().specialization_id == incoming().specialization_id &&
             existing().major == incoming().major &&
-            isValidCollegeLectureUpdate(existing(), incoming()))
+            isValidCollegeLectureUpdate(existing(), incoming())) ||
+          (
+            universityTenantMatches(existing()) &&
+            universityManagerLectureMatches(incoming()) &&
+            incoming().created_by == existing().created_by &&
+            incoming().created_at == existing().created_at &&
+            incoming().updated_at == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'lecture_date', 'department', 'is_active', 'is_archived',
+              'updated_at', 'archived_at', 'archived_by'
+            ]) &&
+            isValidLecture(incoming())
+          )
         );
       allow delete: if false;
     }
