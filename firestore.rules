@@ -962,7 +962,7 @@ match /test/connection {
         isAdmin() ||
         universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.name == myProfile().college_name) ||
-        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false);
+        ((!hasProfile() || myProfile().role != 'college_admin') && resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(collegeId) &&
         (isAdmin() || managesUniversity(incoming().university_id)) &&
         isActiveBahriUniversityId(incoming().university_id) &&
@@ -1108,10 +1108,10 @@ match /test/connection {
     match /specializations/{specId} {
       allow get: if isValidId(specId) && (isAdmin() || universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
-        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false));
+        ((!hasProfile() || myProfile().role != 'college_admin') && resource.data.is_active == true && resource.data.is_archived == false));
       allow list: if isAdmin() || universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && resource.data.university_id == myProfile().university_id && resource.data.college_id == myProfile().college_id) ||
-        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false);
+        ((!hasProfile() || myProfile().role != 'college_admin') && resource.data.is_active == true && resource.data.is_archived == false);
       allow create: if isValidId(specId) && isActiveBahriUniversityId(incoming().university_id) &&
         isValidSpecialization(incoming()) && incoming().keys().hasAll(['college_id','college_name','university_id','university_name']) &&
         exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
