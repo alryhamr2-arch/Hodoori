@@ -4136,7 +4136,7 @@ async function readUniversityResultsPdf(file){
   const centers=creditHeader,firstGradeX=centers[0],lastGradeX=centers[12];
   const headerY=tableHeader.y;
   for(const group of groups){
-   if(group.y<=headerY+2)continue;
+   if(group.y>=headerY-2)continue;
    const cells=group.cells;
    const numberCell=cells.find(c=>/\b\d{2}-\d{8}\b/.test(c.text));
    if(!numberCell)continue;
