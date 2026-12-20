@@ -3971,14 +3971,12 @@ async function importUniversityResults(){
  if(!requireDb()||(!roleIsUniversityAdmin()&&!isCollegeManager)||(!isCollegeManager&&currentPortal!=='university'))return;
  const status=getResultsPortalElement('uniAdminResultsStatus'),preview=getResultsPortalElement('uniAdminResultsPreview');
  const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
+ if(!isCollegeManager&&typedCollege&&!universityAdminCache.university)await loadUniversityAdminData();
  const equivalentCollege=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicNamesEquivalent(c.name,typedCollege,'college'));
  const studentsForCollegeName=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college'));
  const linkedCollegeIds=[...new Set(studentsForCollegeName.map(s=>s.college_id).filter(Boolean))];
  let college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
- if(!college&&!isCollegeManager&&typedCollege&&universityAdminCache.university?.id===profile.university_id){
-  const collegeRef=doc(collection(db,'colleges')),collegeData={university_id:profile.university_id,university_name:profile.university_name||INSTITUTIONAL_TITLE,name:typedCollege,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()};
-  await setDoc(collegeRef,collegeData);college={id:collegeRef.id,name:typedCollege};universityAdminCache.colleges.push({id:collegeRef.id,...collegeData});
- }
+ if(!college&&!isCollegeManager&&typedCollege){college=await ensureUniversityAdminCollege(typedCollege);}
  const studentsForResults = isCollegeManager
    ? await (async () => {
       const [byId, byName] = await Promise.all([
@@ -4341,14 +4339,29 @@ async function manageUniversityAdminLecture(id, operation) {
   }
 }
 
+async function ensureUniversityAdminCollege(name){
+ const clean=String(name||'').trim().replace(/\\s+/g,' ').slice(0,140);
+ if(!clean||!profile?.university_id||!auth?.currentUser)throw new Error('تعذر تحديد الجامعة المرتبطة بحساب المدير؛ أعد تحميل البوابة.');
+ let uni=universityAdminCache.university;
+ if(!uni||uni.id!==profile.university_id){const snap=await getDoc(doc(db,'universities',profile.university_id));if(!snap.exists()||snap.data().is_active!==true||snap.data().is_archived!==false)throw new Error('سجل جامعة بحري غير موجود أو غير نشط لحساب المدير.');uni={id:snap.id,...snap.data()};universityAdminCache.university=uni;}
+ const docs=await getAllDocsPaged('colleges',[where('university_id','==',profile.university_id)]),rows=docs.map(d=>({id:d.id,...d.data()}));
+ const matches=rows.filter(x=>isActiveRecord(x)&&academicNamesEquivalent(x.name,clean,'college'));
+ if(matches.length>1)throw new Error('اسم الكلية يطابق أكثر من سجل نشط؛ راجع سجلات الكليات.');
+ if(matches.length===1){universityAdminCache.colleges=rows;return matches[0];}
+ const ref=doc(collection(db,'colleges')),data={university_id:profile.university_id,university_name:uni.name||profile.university_name||INSTITUTIONAL_TITLE,name:clean,code:'',description:'',is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()};
+ await setDoc(ref,data);const row={id:ref.id,...data};universityAdminCache.colleges=[...rows,row];return row;
+}
 async function addUniversityAdminCollege(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
-  const uni = universityAdminCache.university;
+  let uni = universityAdminCache.university;
   const name = $('uniAdminCollegeName').value.trim().slice(0, 140);
   const code = $('uniAdminCollegeCode').value.trim().slice(0, 30);
   const description = $('uniAdminCollegeDescription').value.trim().slice(0, 300);
-  if (!uni || !name) { notify('أدخل اسم الكلية.', 'error'); return; }
+  if (!name) { notify('أدخل اسم الكلية.', 'error'); return; }
+  try { if(!uni) {const s=await getDoc(doc(db,'universities',profile.university_id));if(!s.exists())throw new Error('سجل الجامعة غير موجود.');uni={id:s.id,...s.data()};universityAdminCache.university=uni;} }
+  catch(error){notify('تعذر تحميل سجل الجامعة: '+friendlyError(error),'error');return;}
+  if(uni.id!==profile.university_id||uni.is_active!==true||uni.is_archived!==false){notify('حساب مدير الجامعة غير مرتبط بسجل جامعة بحري نشط.', 'error');return;}
   const duplicateCollege = (universityAdminCache.colleges || []).find(c => isActiveRecord(c) &&
     c.university_id === uni.id && academicNamesEquivalent(c.name, name, 'college'));
   if (duplicateCollege) {
@@ -4357,11 +4370,8 @@ async function addUniversityAdminCollege(e) {
     return;
   }
   try {
-    const collegeRef = await addDoc(collection(db, 'colleges'), {
-      university_id: uni.id, university_name: uni.name, name, code, description,
-      is_active: true, is_archived: false, created_by: profile.id,
-      created_at: serverTimestamp(), updated_at: serverTimestamp()
-    });
+    const collegeRef = doc(collection(db, 'colleges'));
+    await setDoc(collegeRef,{university_id:uni.id,university_name:uni.name,name,code,description,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()});
     await writeAuditLog('university_create_college', 'colleges', collegeRef.id, name, 'إضافة كلية إلى الجامعة', uni.id);
     $('uniAdminCollegeForm').reset();
     notify('تمت إضافة الكلية إلى جامعتك.', 'good');
@@ -4374,12 +4384,13 @@ async function addUniversityAdminCollege(e) {
 async function addUniversityAdminSpecialization(e) {
   e.preventDefault();
   if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
-  const uni = universityAdminCache.university;
-  const collegeName = $('uniAdminSpecCollege').value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ar');
+  const uni = universityAdminCache.university || {id:profile.university_id,name:profile.university_name||INSTITUTIONAL_TITLE};
+  const collegeName = $('uniAdminSpecCollege').value.trim().replace(/\s+/g, ' ');
   const name = $('uniAdminSpecName').value.trim().slice(0, 120);
   const code = $('uniAdminSpecCode').value.trim().slice(0, 30);
-  const collegeMatches = (universityAdminCache.colleges || []).filter(c => isActiveRecord(c) &&
+  let collegeMatches = (universityAdminCache.colleges || []).filter(c => isActiveRecord(c) && c.university_id===profile.university_id &&
     academicNamesEquivalent(c.name, collegeName, 'college'));
+  if(!collegeMatches.length&&collegeName){try{collegeMatches=[await ensureUniversityAdminCollege(collegeName)];}catch(error){notify('تعذر التحقق من الكلية: '+friendlyError(error),'error');return;}}
   const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
   if (collegeMatches.length > 1) { notify('اسم الكلية يطابق أكثر من سجل؛ راجع السجلات قبل إضافة التخصص.', 'error'); return; }
   if (!uni || !college || !name) { notify('اكتب اسم كلية مسجلة ونشطة في جامعتك، ثم اسم التخصص.', 'error'); return; }
