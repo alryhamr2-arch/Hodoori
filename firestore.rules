@@ -1757,7 +1757,7 @@ match /test/connection {
           incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
           incoming().audience == 'college' && incoming().is_start_countdown == true &&
           incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
-          (!('specialization_name' in incoming()) || (incoming().specialization_name is string && incoming().specialization_name.size() <= 120))
+          (!('specialization_name' in incoming()) || (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)) &&
           incoming().university_id == myProfile().university_id &&
           incoming().university_name == myProfile().university_name &&
           incoming().college_id is string && incoming().college_name is string &&
