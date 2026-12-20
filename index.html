@@ -1580,6 +1580,19 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
       </div>
 
 
+      <div class="card">
+        <div class="section-title"><h2>إدارة المحاضرات والمقررات</h2><span class="pill">جامعتك فقط</span></div>
+        <form id="uniAdminLectureForm" class="form-grid">
+          <div class="field"><label for="uniAdminLectureTitle">اسم المقرر أو المحاضرة</label><input id="uniAdminLectureTitle" maxlength="160" required></div>
+          <div class="field"><label for="uniAdminLectureDate">التاريخ</label><input id="uniAdminLectureDate" type="date" required></div>
+          <div class="field"><label for="uniAdminLectureSpecialization">التخصص</label><select id="uniAdminLectureSpecialization" required><option value="">اختر التخصص</option></select></div>
+          <div class="field"><label for="uniAdminLectureYear">السنة الدراسية</label><input id="uniAdminLectureYear" inputmode="numeric" maxlength="2" required placeholder="مثال 2"></div>
+          <div class="field"><label for="uniAdminLectureDepartment">القسم</label><input id="uniAdminLectureDepartment" maxlength="120" placeholder="الكل أو اسم القسم"></div>
+          <button class="btn" type="submit">إضافة المقرر</button>
+        </form>
+        <div id="uniAdminLectureList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل المحاضرات...</div></div>
+      </div>
+
       <div id="uniAdminDataNotice" class="hidden" aria-hidden="true"></div>
     </section>
   </template>
@@ -4074,10 +4087,11 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs, studentDocs] = await Promise.all([
+    const [collegeDocs, specDocs, studentDocs, lectureDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
       namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
-      namedRead('students', () => getAllDocsPaged('students', [universityConstraint]))
+      namedRead('students', () => getAllDocsPaged('students', [universityConstraint])),
+      namedRead('lectures', () => getAllDocsPaged('lectures', [universityConstraint]))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -4088,7 +4102,8 @@ async function loadUniversityAdminData() {
       specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
       students: studentDocs.map(d => ({ id: d.id, ...d.data() }))
         .filter(student => student.university_id === universityId),
-      lectures: [],
+      lectures: lectureDocs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(lecture => lecture.university_id === universityId),
       studentCount: 0,
       lectureCount: 0,
       attendanceCount: 0,
@@ -4103,6 +4118,7 @@ async function loadUniversityAdminData() {
     $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
     renderUniversityAdminCatalogs();
     renderUniversityAdminStudents();
+    renderUniversityAdminLectures();
     renderUniversityAdminResultControls();
     $('uniAdminDataNotice').textContent = 'تم تحميل الكليات والتخصصات وطلاب جامعة بحري ضمن صلاحيات مدير الجامعة.';
     $('uniAdminDataNotice').className = 'notice good';
@@ -4670,6 +4686,7 @@ async function addUniversityAdminLecture(e) {
       title, lecture_date, study_year, specialization_id: specialization.id,
       major: specialization.name, department,
       university_id: university.id, university_name: university.name,
+      college_id: specialization.college_id, college_name: specialization.college_name,
       is_active: true, is_archived: false,
       created_by: auth.currentUser.uid,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
