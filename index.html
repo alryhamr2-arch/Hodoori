@@ -4390,9 +4390,11 @@ async function addUniversityAdminSpecialization(e) {
   const collegeName = $('uniAdminSpecCollege').value.trim().replace(/\s+/g, ' ');
   const name = $('uniAdminSpecName').value.trim().slice(0, 120);
   const code = $('uniAdminSpecCode').value.trim().slice(0, 30);
+  if(!universityAdminCache.university||!universityAdminCache.colleges.length){
+    try{await loadUniversityAdminData();}catch(error){notify('تعذر تحميل الكليات المعتمدة: '+friendlyError(error),'error');return;}
+  }
   let collegeMatches = (universityAdminCache.colleges || []).filter(c => isActiveRecord(c) && c.university_id===profile.university_id &&
     academicNamesEquivalent(c.name, collegeName, 'college'));
-  if(!collegeMatches.length&&collegeName){try{collegeMatches=[await ensureUniversityAdminCollege(collegeName)];}catch(error){notify('تعذر التحقق من الكلية: '+friendlyError(error),'error');return;}}
   const college = collegeMatches.length === 1 ? collegeMatches[0] : null;
   if (collegeMatches.length > 1) { notify('اسم الكلية يطابق أكثر من سجل؛ راجع السجلات قبل إضافة التخصص.', 'error'); return; }
   if (!uni || !college || !name) { notify('اكتب اسم كلية مسجلة ونشطة في جامعتك، ثم اسم التخصص.', 'error'); return; }
