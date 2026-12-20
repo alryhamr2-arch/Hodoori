@@ -1,0 +1,41 @@
+name: Deploy Hodoori Firestore Indexes Only
+
+# Manual-only deployment. This workflow deploys indexes and does not publish security rules.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Confirm deployment of firestore.indexes.json only to hodoori-4f344"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-firestore-indexes:
+    if: ${{ inputs.confirm_deploy == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate Firestore indexes JSON
+        run: node -e "const fs=require('fs'); const d=JSON.parse(fs.readFileSync('firestore.indexes.json','utf8')); if(!Array.isArray(d.indexes)) throw new Error('indexes must be an array'); console.log('Validated', d.indexes.length, 'composite indexes');"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_HODOORI }}
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firestore indexes only
+        run: firebase deploy --only firestore:indexes --project hodoori-4f344 --non-interactive
