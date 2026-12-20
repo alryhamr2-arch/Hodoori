@@ -469,6 +469,15 @@ service cloud.firestore {
         data.is_active == true && data.is_archived == false;
     }
 
+    function collegeManagerAssignmentMatches(uid, data) {
+      let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(data.college_id);
+      return exists(assignmentPath) &&
+        get(assignmentPath).data.uid == uid &&
+        get(assignmentPath).data.college_id == data.college_id &&
+        get(assignmentPath).data.university_id == data.university_id &&
+        get(assignmentPath).data.is_active == true;
+    }
+
     // Entity validation helpers
     function isValidUniversity(data) {
       return data.keys().hasAll(['name', 'code', 'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at']) &&
@@ -1087,7 +1096,7 @@ match /test/connection {
               : (!('is_primary_admin' in incoming()) || incoming().is_primary_admin == false || isBootstrappedAdmin()))
           ) ||
           (approvedManagerHeadRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
-          (incoming().role == 'college_admin' && approvedCollegeManagerRequest(uid, incoming()) && !isProtectedAdminData(existing())) ||
+          (incoming().role == 'college_admin' && approvedCollegeManagerRequest(uid, incoming()) && collegeManagerAssignmentMatches(uid, incoming()) && !isProtectedAdminData(existing())) ||
           (
             canUniversityManagerDeactivateHeadProfile(uid, existing(), incoming()) &&
             incoming().updated_at == request.time
