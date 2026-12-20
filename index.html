@@ -3652,9 +3652,21 @@ function applyUniversityAdminPortal() {
 
 let collegeManagerRequests = [];
 async function loadCollegeManagerRequests() {
-  if (!db || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
   const target = $('uniAdminCollegeManagerRequests');
   if (!target) return;
+  if (!db) {
+    target.textContent = 'تعذر تحميل الطلبات: اتصال قاعدة البيانات غير جاهز. أعد تحميل البوابة.';
+    return;
+  }
+  if (!roleIsUniversityAdmin()) {
+    target.textContent = 'تعذر تحميل الطلبات: الحساب الحالي لا يحمل صلاحية مدير جامعة بحري المعتمد أو أن ملفه غير نشط.';
+    return;
+  }
+  if (currentPortal !== 'university') {
+    target.textContent = 'تعذر تحميل الطلبات: لم يتم تفعيل سياق بوابة مدير الجامعة. أعد فتح البوابة ثم حدّث القائمة.';
+    return;
+  }
+  target.textContent = 'جارٍ تحديث طلبات مديري الكليات…';
   try {
     if (!universityAdminCache.colleges.length) await loadUniversityAdminData();
     const docs = await getAllDocsPaged('college_manager_requests', [where('university_id','==',profile.university_id)]);
