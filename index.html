@@ -1556,6 +1556,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="field"><label for="uniAdminCollegeCode">رمز الكلية (اختياري)</label><input id="uniAdminCollegeCode" maxlength="30" placeholder="رمز مختصر"></div>
           <div class="field full"><label for="uniAdminCollegeDescription">وصف مختصر (اختياري)</label><input id="uniAdminCollegeDescription" maxlength="300" placeholder="نبذة عن الكلية"></div>
           <button class="btn" type="submit">إضافة الكلية</button>
+          <button class="btn secondary" type="button" data-action="add-official-bahri-colleges">إضافة كليات جامعة بحري الرسمية دفعة واحدة (20 كلية)</button>
         </form>
         <div id="uniAdminCollegeList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل الكليات...</div></div>
       </div>
@@ -4466,6 +4467,59 @@ async function addUniversityAdminCollege(e) {
     await loadUniversityAdminData();
   } catch (error) {
     notify('تعذر إضافة الكلية: ' + friendlyError(error), 'error');
+  }
+}
+
+async function addOfficialBahriColleges() {
+  if (!requireDb() || !roleIsUniversityAdmin() || currentPortal !== 'university') return;
+  const officialNames = [
+    'كلية الإنتاج الحيواني','كلية الهندسة والعمارة','كلية علوم الحاسوب والرياضيات',
+    'كلية العلوم التطبيقية والصناعية','كلية جيولوجيا البترول والمعادن','كلية التربية',
+    'كلية العلوم الإدارية','كلية الدراسات العليا','كلية العلوم الإنسانية',
+    'كلية الموارد الطبيعية والدراسات البيئية','كلية الزراعة','كلية القانون','كلية اللغات',
+    'كلية الدراسات الاجتماعية والاقتصادية','كلية دراسات المجتمع والتنمية الريفية',
+    'كلية الطب','كلية الطب البيطري','كلية علوم التمريض',
+    'كلية علوم المختبرات الطبية','كلية الصحة العامة وصحة البيئة'
+  ];
+  const button = document.querySelector('[data-action="add-official-bahri-colleges"]');
+  if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق والإضافة...'; }
+  try {
+    const uniSnap = await getDoc(doc(db, 'universities', String(profile.university_id)));
+    if (!uniSnap.exists()) throw new Error('سجل جامعة بحري غير موجود.');
+    const uni = { id: uniSnap.id, ...uniSnap.data() };
+    if (uni.is_active !== true || uni.is_archived !== false) {
+      throw new Error('سجل جامعة بحري يجب أن يكون نشطاً وغير مؤرشف قبل إضافة الكليات.');
+    }
+    if (!isBahriUniversity(uni)) throw new Error('السجل المحدد ليس سجل جامعة بحري.');
+    const existingDocs = await getAllDocsPaged('colleges', [where('university_id', '==', uni.id)]);
+    const existing = existingDocs.map(d => ({ id: d.id, ...d.data() }));
+    const toCreate = officialNames.filter(name =>
+      !existing.some(c => c.university_id === uni.id && academicNamesEquivalent(c.name, name, 'college'))
+    );
+    if (!toCreate.length) {
+      notify('الكليات الرسمية العشرون مسجلة بالفعل؛ لم تتم إضافة سجلات مكررة.', 'good');
+      return;
+    }
+    const batch = writeBatch(db);
+    toCreate.forEach(name => {
+      const ref = doc(collection(db, 'colleges'));
+      batch.set(ref, {
+        university_id: uni.id,
+        university_name: uni.name || profile.university_name || 'جامعة بحري',
+        name, code: '', description: '',
+        is_active: true, is_archived: false,
+        created_by: auth.currentUser.uid,
+        created_at: serverTimestamp(), updated_at: serverTimestamp()
+      });
+    });
+    await batch.commit();
+    notify('تمت إضافة ' + toCreate.length + ' كلية رسمية إلى جامعة بحري. لم تُنشأ تخصصات تلقائياً.', 'good');
+    await loadUniversityAdminData();
+  } catch (error) {
+    console.error('Official Bahri colleges seed failed:', error);
+    notify('تعذرت إضافة الكليات: ' + friendlyError(error), 'error');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'إضافة كليات جامعة بحري الرسمية دفعة واحدة (20 كلية)'; }
   }
 }
 
@@ -10931,6 +10985,7 @@ document.addEventListener('click', async e => {
     else if (a === 'back-home') goHomeGateway();
     else if (a === 'college-auth-tab') switchCollegeAuthTab(b.dataset.tab);
     else if (a === 'refresh-college-portal') await loadCollegeAdminPortalData();
+    else if (a === 'add-official-bahri-colleges') await addOfficialBahriColleges();
     else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'refresh-college-manager-requests') await loadCollegeManagerRequests();
     else if (a === 'review-college-manager') await reviewCollegeManagerRequest(b.dataset.id, b.dataset.status);
