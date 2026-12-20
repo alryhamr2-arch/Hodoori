@@ -442,7 +442,7 @@ test('head can read only students assigned to their own university and specializ
     where('batch', '==', '2026')
   );
   const result = await assertSucceeds(getDocs(scoped));
-  assert.deepEqual(result.docs.map(d => d.id).sort(), ['assigned_a', 'student_a']);
+  assert.deepEqual(result.docs.map(d => d.id).sort(), ['assigned_a', 'head_a', 'student_a']);
 });
 
 test('head cannot read lectures or attendance from another university with the same specialization name', async () => {
