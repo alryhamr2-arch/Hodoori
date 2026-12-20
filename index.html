@@ -11367,7 +11367,6 @@ document.addEventListener('click', async e => {
     else if (a === 'add-official-bahri-colleges') await addOfficialBahriColleges();
     else if (a === 'uni-admin-import-official-specializations') { const selected=(universityAdminCache.colleges||[]).find(c=>c.id===$('uniAdminSpecCollege')?.value&&c.university_id===profile?.university_id&&isActiveRecord(c)); if(!selected)return notify('اختر كلية نشطة أولاً.','warn'); await importOfficialSpecializationsForCollege({...selected,university_name:universityAdminCache.university?.name||profile.university_name},'university'); }
     else if (a === 'uni-admin-audit-specializations') await auditUniversitySpecializations();
-    else if (a === 'uni-admin-audit-specializations') await auditUniversitySpecializations();
     else if (a === 'uni-admin-import-all-official-specializations') { if(!confirm('سيتم استيراد كل التخصصات المنشورة رسمياً للكليات النشطة دون تكرار الموجود. هل تريد المتابعة؟'))return; await importOfficialSpecializationsForAllColleges(); }
     else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'college-toggle-specialization') await toggleCollegeSpecialization(b.dataset.id, b.dataset.archived === 'true');
