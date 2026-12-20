@@ -25,6 +25,14 @@ function assertString(v, name) {
   return v.trim();
 }
 function active(d) { return d.is_active === true && d.is_archived !== true; }
+function headCohortForStudent(student) {
+  const batch = String(student?.batch || student?.cohort || "").match(/20\\d{2}/)?.[0] || "";
+  if (!batch) throw new HttpsError("failed-precondition", "سجل الطالب لا يحتوي دفعة أكاديمية صالحة.");
+  const college = normalizeAcademicName(student.college_name || "");
+  const sharedAdminSciences = college.includes("علوم اداريه") && ["2023", "2024"].includes(batch);
+  const batches = sharedAdminSciences ? ["2023", "2024"] : [batch];
+  return { batch, batches, key: sharedAdminSciences ? "2023-2024" : batch };
+}
 function normalizeAcademicName(value) {
   return String(value || "").normalize("NFKC").toLocaleLowerCase("ar")
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
@@ -179,7 +187,12 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
          userSnap.data().gender !== req.gender)) {
       throw new HttpsError("failed-precondition", "الحساب مرتبط مسبقاً بتعيين رئيس تخصص مختلف.");
     }
-    const slotId = [req.university_id, req.specialization_id, req.gender].join("__");
+    const cohort = headCohortForStudent(student);
+    if (userSnap.exists && userSnap.data().role === "head" &&
+        userSnap.data().cohort_key && userSnap.data().cohort_key !== cohort.key) {
+      throw new HttpsError("failed-precondition", "الحساب مرتبط مسبقاً برئاسة دفعة مختلفة.");
+    }
+    const slotId = [req.university_id, req.specialization_id, cohort.key, req.gender].join("__");
     const slotRef = db.doc(`head_assignments/${slotId}`);
     const slotSnap = await tx.get(slotRef);
     if (slotSnap.exists && slotSnap.data().uid !== req.user_id && slotSnap.data().is_active === true) {
@@ -203,11 +216,13 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
       university_id: req.university_id, university_name: req.university_name,
       college_id: req.college_id, college_name: req.college_name,
       specialization_id: req.specialization_id, major: specSnap.data().name,
+      batch: cohort.batch, cohort_batches: cohort.batches, cohort_key: cohort.key,
       is_active: true, is_archived: false, updated_at: FieldValue.serverTimestamp()
     });
     tx.set(slotRef, {
       uid: req.user_id, gender: req.gender, university_id: req.university_id,
       college_id: req.college_id, specialization_id: req.specialization_id,
+      batch: cohort.batch, cohort_batches: cohort.batches, cohort_key: cohort.key,
       is_active: true, approved_by: actorUid, approved_at: FieldValue.serverTimestamp()
     });
     tx.update(ref, { status: "approved", college_approved_by: actorUid, college_approved_at: FieldValue.serverTimestamp(), updated_at: FieldValue.serverTimestamp() });
@@ -244,12 +259,15 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     throw new HttpsError("permission-denied", "المحاضرة خارج نطاق تخصصك.");
   }
   const otherGender = actorProfile.gender === "male" ? "female" : "male";
-  const ownSlotId = [actorProfile.university_id, actorProfile.specialization_id, actorProfile.gender].join("__");
+  const ownStudentSnap = await db.doc(`students/${actor.uid}`).get();
+  const cohort = headCohortForStudent(ownStudentSnap.data() || {});
+  if (actorProfile.cohort_key !== cohort.key) throw new HttpsError("permission-denied", "دفعة حساب الرئيس لا تطابق سجل الطالب.");
+  const ownSlotId = [actorProfile.university_id, actorProfile.specialization_id, cohort.key, actorProfile.gender].join("__");
   const ownSlotSnap = await db.doc(`head_assignments/${ownSlotId}`).get();
   if (!ownSlotSnap.exists || ownSlotSnap.data().is_active !== true || ownSlotSnap.data().uid !== actor.uid) {
     throw new HttpsError("permission-denied", "تعيينك كرئيس تخصص غير نشط حالياً.");
   }
-  const slotId = [actorProfile.university_id, actorProfile.specialization_id, otherGender].join("__");
+  const slotId = [actorProfile.university_id, actorProfile.specialization_id, cohort.key, otherGender].join("__");
   const slotSnap = await db.doc(`head_assignments/${slotId}`).get();
   if (!slotSnap.exists || slotSnap.data().is_active !== true || !slotSnap.data().uid) {
     throw new HttpsError("permission-denied", "المستهدف ليس الرئيس المعتمد المقابل في التخصص نفسه.");
@@ -259,7 +277,8 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   if (targetUid === actor.uid) throw new HttpsError("failed-precondition", "تعيين الرئيس المقابل غير صحيح.");
   const studentsSnap = await db.collection("students")
     .where("university_id", "==", actorProfile.university_id)
-    .where("specialization_id", "==", actorProfile.specialization_id).get();
+    .where("specialization_id", "==", actorProfile.specialization_id)
+    .where("batch", "in", cohort.batches).get();
   const activeStudents = studentsSnap.docs.filter(d => {
     const student = d.data();
     return student.is_active !== false && student.is_archived !== true && student.major === lecture.major &&
@@ -271,7 +290,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const byStudent = new Map(attendanceSnap.docs.filter(d => {
     const row = d.data();
     return row.is_archived !== true && row.university_id === actorProfile.university_id &&
-      row.specialization_id === actorProfile.specialization_id && row.major === lecture.major;
+      row.specialization_id === actorProfile.specialization_id && row.major === lecture.major && row.batch && cohort.batches.includes(String(row.batch));
   }).map(d => [d.data().student_id, d.data()]));
   const missing = activeStudents.filter(d => {
     const row = byStudent.get(d.id);
@@ -282,7 +301,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
   const target = await profileFor(targetUid);
   if (target.role !== "head" || target.gender !== otherGender ||
       target.university_id !== actorProfile.university_id ||
-      target.specialization_id !== actorProfile.specialization_id ||
+      target.specialization_id !== actorProfile.specialization_id || target.cohort_key !== cohort.key ||
       (actorProfile.college_id && target.college_id !== actorProfile.college_id)) {
     throw new HttpsError("failed-precondition", "بيانات الرئيس المقابل لا تطابق التخصص.");
   }
@@ -291,7 +310,7 @@ export const recordCounterpartHeadAttendance = onCall({ region: REGION }, async 
     lecture_id: lectureId, target_uid: targetUid, target_name: target.full_name || "",
     recorded_by: actor.uid, recorded_by_gender: actorProfile.gender,
     university_id: actorProfile.university_id, college_id: actorProfile.college_id || null,
-    specialization_id: actorProfile.specialization_id, major: actorProfile.major, lecture_date: lecture.lecture_date || "",
+    specialization_id: actorProfile.specialization_id, major: actorProfile.major, batch: cohort.batch, cohort_key: cohort.key, lecture_date: lecture.lecture_date || "",
     status: "present", recorded_at: FieldValue.serverTimestamp()
   }).catch((error) => {
     if (error.code === 6 || error.code === "already-exists") throw new HttpsError("already-exists", "تم تسجيل حضور الرئيس المقابل لهذه المحاضرة مسبقاً.");
