@@ -4074,9 +4074,10 @@ async function loadUniversityAdminData() {
   try {
     const uniSnap = await namedRead('universities', () => getDoc(doc(db, 'universities', universityId)));
     const universityConstraint = where('university_id', '==', universityId);
-    const [collegeDocs, specDocs] = await Promise.all([
+    const [collegeDocs, specDocs, studentDocs] = await Promise.all([
       namedRead('colleges', () => getAllDocsPaged('colleges', [universityConstraint])),
-      namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint]))
+      namedRead('specializations', () => getAllDocsPaged('specializations', [universityConstraint])),
+      namedRead('students', () => getAllDocsPaged('students', [universityConstraint]))
     ]);
     if (!uniSnap.exists() || uniSnap.data().is_active !== true || uniSnap.data().is_archived !== false) {
       throw new Error('الجامعة غير نشطة أو لم تعد معتمدة.');
@@ -4085,7 +4086,8 @@ async function loadUniversityAdminData() {
       university: { id: uniSnap.id, ...uniSnap.data() },
       colleges: collegeDocs.map(d => ({ id: d.id, ...d.data() })),
       specializations: specDocs.map(d => ({ id: d.id, ...d.data() })),
-      students: [],
+      students: studentDocs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(student => student.university_id === universityId),
       lectures: [],
       studentCount: 0,
       lectureCount: 0,
@@ -4095,10 +4097,14 @@ async function loadUniversityAdminData() {
       academicSubmissions: []
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
+    universityAdminCache.studentCount = universityAdminCache.students.filter(isActiveRecord).length;
     $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
     $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
+    $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
     renderUniversityAdminCatalogs();
-    $('uniAdminDataNotice').textContent = 'تم تحميل الكليات والتخصصات التابعة للجامعة.';
+    renderUniversityAdminStudents();
+    renderUniversityAdminResultControls();
+    $('uniAdminDataNotice').textContent = 'تم تحميل الكليات والتخصصات وطلاب جامعة بحري ضمن صلاحيات مدير الجامعة.';
     $('uniAdminDataNotice').className = 'notice good';
   } catch (error) {
     console.error('University admin scoped load failed:', error?.universityAdminReadName || 'unknown operation', error);
