@@ -168,7 +168,8 @@ async function activateHeadAppointment(requestId, actorUid, universityId, colleg
     const student = studentSnap.data();
     if ((student.gender_verified === true && student.gender !== req.gender) || !academicNamesEquivalent(student.major, specSnap.data().name) || !academicNamesEquivalent(req.major, specSnap.data().name) ||
         student.university_name !== req.university_name || student.college_name !== req.college_name ||
-        !student.batch || String(student.batch).trim() !== String(req.batch || '').trim()) {
+        !student.batch ||
+        (req.batch && String(student.batch).trim() !== String(req.batch).trim())) {
       throw new HttpsError("failed-precondition", "نوع الطالب أو بياناته الأكاديمية الموثّقة لا تطابق طلب رئاسة التخصص.");
     }
     if (userSnap.exists && ["admin", "university_admin"].includes(userSnap.data().role)) {
