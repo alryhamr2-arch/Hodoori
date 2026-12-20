@@ -1020,7 +1020,10 @@ match /test/connection {
       );
       allow list: if
         (isAdmin() && resource.data.role in ['admin', 'university_admin', 'college_admin', 'head']) ||
-        universityTenantMatches(resource.data);
+        universityTenantMatches(resource.data) ||
+        (isCollegeAdmin() && resource.data.role == 'head' &&
+          resource.data.university_id == myProfile().university_id &&
+          resource.data.college_id == myProfile().college_id);
       allow create: if isValidId(uid) &&
         incoming().keys().hasOnly([
           'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
@@ -1602,9 +1605,15 @@ match /test/connection {
           request.resource.data.updated_at == request.time)
       );
       allow update: if (
-        isUniversityAdmin() &&
-        resource.data.university_id == myProfile().university_id &&
-        request.resource.data.university_id == resource.data.university_id &&
+        (isUniversityAdmin() &&
+          resource.data.university_id == myProfile().university_id &&
+          request.resource.data.university_id == resource.data.university_id ||
+         isCollegeAdmin() &&
+          collegeDataMatchesMyTenant(resource.data) &&
+          collegeDataMatchesMyTenant(request.resource.data) &&
+          resource.data.college_id == myProfile().college_id &&
+          request.resource.data.college_id == resource.data.college_id &&
+          request.resource.data.university_id == resource.data.university_id) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'resolved_student_uid', 'resolved_student_name',
           'resolved_by', 'resolved_at', 'updated_by', 'updated_at'
@@ -1733,12 +1742,266 @@ match /test/connection {
         incoming().university_name == myProfile().university_name &&
         incoming().college_id == myProfile().college_id &&
         incoming().college_name == myProfile().college_name &&
+        (!('is_start_countdown' in incoming()) ||
+          (incoming().is_start_countdown == true &&
+           incoming().batch is string && incoming().batch.matches('^20[0-9]{2}
+
+      allow create: if isValidId(examId) &&
+        isUniversityAdmin() &&
+        incoming().title == 'بداية الامتحانات' &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'university' && incoming().is_start_countdown == true &&
+        incoming().university_id == myProfile().university_id &&
+        incoming().university_name == myProfile().university_name &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_by == request.auth.uid &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title', 'exam_date', 'note', 'audience', 'is_start_countdown',
+          'university_id', 'university_name', 'is_active', 'is_archived',
+          'created_by', 'created_at', 'updated_at'
+        ]);
+
+      allow create: if isValidId(examId) &&
+        isUniversityAdmin() &&
+        incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160 &&
+        incoming().exam_date is string && incoming().exam_date.size() >= 20 &&
+        incoming().audience == 'college' && incoming().is_start_countdown == true &&
+        incoming().batch is string && incoming().batch.size() >= 1 && incoming().batch.size() <= 20 &&
+        (!('specialization_name' in incoming()) ||
+          (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)) &&
+        incoming().university_id == myProfile().university_id &&
+        incoming().university_name == myProfile().university_name &&
+        incoming().college_id is string && incoming().college_name is string &&
+        exists(/databases/$(database)/documents/colleges/$(incoming().college_id)) &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.university_id == incoming().university_id &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.name == incoming().college_name &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_active == true &&
+        get(/databases/$(database)/documents/colleges/$(incoming().college_id)).data.is_archived == false &&
         incoming().created_by == request.auth.uid &&
         incoming().is_active == true && incoming().is_archived == false &&
         incoming().created_at == request.time && incoming().updated_at == request.time &&
         incoming().keys().hasOnly([
-          'title','exam_date','note','audience','university_id','university_name',
-          'college_id','college_name','is_active','is_archived','created_by','created_at','updated_at'
+          'title','exam_date','note','audience','is_start_countdown','batch',
+          'university_id','university_name','college_id','college_name','specialization_name',
+          'is_active','is_archived','created_by','created_at','updated_at'
+        ]);
+
+      allow update: if (
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'exam_date', 'note', 'is_active', 'is_archived',
+          'archived_by', 'archived_at', 'updated_at'
+        ])
+      ) || (
+        isCollegeAdmin() &&
+        existing().audience == 'college' &&
+        existing().university_id == myProfile().university_id &&
+        existing().college_id == myProfile().college_id &&
+        incoming().university_id == existing().university_id &&
+        incoming().college_id == existing().college_id &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().audience == 'college' &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','updated_at'])
+      ) || (
+        isUniversityAdmin() &&
+        existing().audience == 'university' &&
+        existing().is_start_countdown == true &&
+        existing().university_id == myProfile().university_id &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().university_id == existing().university_id &&
+        incoming().university_name == existing().university_name &&
+        incoming().audience == 'university' &&
+        incoming().is_start_countdown == true &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'exam_date', 'note', 'updated_at'])
+      ) || (
+        isUniversityAdmin() &&
+        existing().audience == 'college' && existing().is_start_countdown == true &&
+        existing().university_id == myProfile().university_id &&
+        incoming().university_id == existing().university_id &&
+        incoming().college_id == existing().college_id &&
+        incoming().batch == existing().batch &&
+        incoming().audience == 'college' && incoming().is_start_countdown == true &&
+        incoming().created_by == existing().created_by &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title','exam_date','note','specialization_name','updated_at'])
+      );
+      allow delete: if false;
+    }
+
+    // Platform settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (isAdmin() || isVerifiedUser());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) &&
+        isAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().updated_by == request.auth.uid &&
+        incoming().updated_at == request.time;
+      allow delete: if false;
+    }
+
+    // Immutable audit log
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin() &&
+        resource.data.target_collection in [
+          'universities', 'university_manager_requests', 'profiles', 'user_devices', 'settings'
+        ];
+      allow create: if isValidId(logId) &&
+        isVerifiedUser() &&
+        isValidAuditLog(incoming()) &&
+        incoming().actor_uid == request.auth.uid &&
+        incoming().created_at == request.time &&
+        canCreateAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    // One student identity per browser installation (random IndexedDB-backed device ID).
+    // The opaque document ID is not listable; only a verified account may claim it once.
+    match /device_claims/{deviceId} {
+      allow get: if isValidId(deviceId) && isVerifiedUser();
+      allow list: if false;
+      allow create: if isValidId(deviceId) &&
+        isVerifiedUser() &&
+        incoming().keys().hasOnly(['user_id', 'device_id', 'created_at']) &&
+        incoming().user_id == request.auth.uid &&
+        incoming().device_id == deviceId &&
+        incoming().created_at == request.time;
+      allow update, delete: if false;
+    }
+
+    // Single-device binding per account (user cannot overwrite active device_id; only admin can reset/block)
+    match /user_devices/{uid} {
+      allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        request.auth.uid == uid &&
+        isValidUserDevice(incoming(), uid) &&
+        incoming().status == 'active' &&
+        incoming().reset_count == 0 &&
+        incoming().bound_at == request.time &&
+        incoming().last_seen_at == request.time;
+      allow update: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidUserDevice(incoming(), uid) &&
+        incoming().user_id == existing().user_id && (
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reset_by', 'reset_at', 'reset_count', 'updated_at',
+              'device_id', 'device_public_key', 'device_label', 'bound_at', 'last_seen_at',
+              'role_hint', 'email', 'display_name'
+            ])) ||
+          (request.auth.uid == uid &&
+            existing().status == 'reset_required' &&
+            incoming().status == 'active' &&
+            incoming().reset_count == existing().reset_count &&
+            incoming().bound_at == request.time &&
+            incoming().last_seen_at == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'device_id', 'device_public_key', 'device_label',
+              'email', 'display_name', 'role_hint',
+              'status', 'bound_at', 'last_seen_at', 'updated_at'
+            ])) ||
+          (request.auth.uid == uid &&
+            existing().status == 'active' &&
+            incoming().status == 'active' &&
+            incoming().device_id == existing().device_id &&
+            incoming().device_public_key == existing().device_public_key &&
+            incoming().reset_count == existing().reset_count &&
+            incoming().bound_at == existing().bound_at &&
+            incoming().last_seen_at == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'last_seen_at', 'updated_at', 'device_label', 'role_hint', 'email', 'display_name'
+            ]))
+        );
+      allow delete: if false;
+    }
+
+    // Student-submitted academic details remain proposals until centrally reviewed.
+    match /academic_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (
+        (isVerifiedUser() && request.auth.uid == submissionId) ||
+        (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'])
+      );
+      allow list: if (isUniversityAdmin() && isActiveBahriUniversityId(myProfile().university_id) && resource.data.university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university']) ||
+        (isVerifiedUser() && resource.data.user_id == request.auth.uid);
+      allow create: if isValidId(submissionId) &&
+        isVerifiedUser() &&
+        request.auth.uid == submissionId &&
+        isValidAcademicSubmission(incoming(), request.auth.uid) &&
+        incoming().status == 'pending' &&
+        !('gender' in incoming()) &&
+        !('gender_verified' in incoming()) &&
+        !('gender_verified_by' in incoming()) &&
+        !('gender_verified_at' in incoming()) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time &&
+        existsAfter(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.user_id == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.full_name == incoming().full_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_number == incoming().university_number &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_name == incoming().university_name &&
+        getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.major == incoming().major &&
+        (!('college_name' in incoming()) || getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name == incoming().college_name) &&
+        (
+          ('department' in incoming() &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.department == incoming().department) ||
+          (('college_name' in incoming()) && ('batch' in incoming()) &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.college_name == incoming().college_name &&
+            getAfter(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch == incoming().batch)
+        );
+      allow update: if isValidId(submissionId) &&
+        isUniversityAdmin() &&
+          isActiveBahriUniversityId(myProfile().university_id) &&
+          existing().university_name in ['جامعة بحري', 'جامعة بحرى', 'جامعه بحري', 'جامعه بحرى', 'بحري', 'بحرى', 'university of bahri', 'bahri university'] &&
+          existing().status == 'pending' &&
+          incoming().user_id == existing().user_id &&
+          incoming().student_id == existing().student_id &&
+          incoming().university_name == existing().university_name &&
+          incoming().created_at == existing().created_at &&
+          incoming().updated_at == request.time &&
+          incoming().status in ['reviewed', 'rejected'] &&
+          incoming().reviewed_by == request.auth.uid &&
+          incoming().reviewed_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_by', 'reviewed_at', 'updated_at'])
+        ;
+      allow delete: if false;
+    }
+
+    // Atomic student university-number uniqueness lock across devices
+    match /student_locks/{lockId} {
+      allow get: if isValidId(lockId) && (
+        (isVerifiedUser() && (resource == null || existing().user_id == request.auth.uid))
+      );
+      allow list: if false;
+      allow create: if isValidId(lockId) &&
+        isVerifiedUser() &&
+        isValidStudentLock(incoming()) &&
+        lockId == 'sl_' + incoming().university_number.lower() &&
+        incoming().user_id == request.auth.uid &&
+        incoming().created_at == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
+) &&
+           (!('specialization_name' in incoming()) ||
+             (incoming().specialization_name is string && incoming().specialization_name.size() <= 120)))) &&
+        incoming().created_by == request.auth.uid &&
+        incoming().is_active == true && incoming().is_archived == false &&
+        incoming().created_at == request.time && incoming().updated_at == request.time &&
+        incoming().keys().hasOnly([
+          'title','exam_date','note','audience','is_start_countdown','batch','specialization_name',
+          'university_id','university_name','college_id','college_name','is_active','is_archived',
+          'created_by','created_at','updated_at'
         ]);
 
       allow create: if isValidId(examId) &&
