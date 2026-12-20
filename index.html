@@ -10760,22 +10760,30 @@ function switchCollegeAuthTab(tab) {
 async function refreshUniversityManagerRequestAvailability() {
   const tab = $('universityManagerRequestTab');
   const pane = $('universityAuthRequestPane');
-  if (!db || !tab || !pane) return;
+  if (!tab || !pane) return;
+  // Fail closed: keep the application option hidden until the unique slot is checked.
+  tab.classList.add('hidden');
+  if (!db) return;
   try {
     const slot = await getDoc(doc(db, 'university_manager_slots', 'bahri'));
     const locked = slot.exists();
-    tab.classList.toggle('hidden', locked);
     if (locked) {
       pane.classList.add('hidden');
-      const loginPane = $('universityAuthLoginPane');
-      loginPane?.classList.remove('hidden');
-      const notice = $('universityManagerRequestClosedNotice');
-      if (notice) notice.classList.remove('hidden');
+      $('universityAuthLoginPane')?.classList.remove('hidden');
+      $('universityManagerRequestClosedNotice')?.classList.remove('hidden');
+      return;
     }
-  } catch (error) { console.warn('Could not check Bahri manager slot', error); }
+    tab.classList.remove('hidden');
+    $('universityManagerRequestClosedNotice')?.classList.add('hidden');
+  } catch (error) {
+    console.warn('Could not check Bahri manager slot; request stays closed.', error);
+    pane.classList.add('hidden');
+    $('universityManagerRequestClosedNotice')?.classList.remove('hidden');
+  }
 }
 
 function showLoginMode(mode) {
+  if (mode === 'university') refreshUniversityManagerRequestAvailability();
   // Any authenticated user must be resolved through afterLogin before a login/signup
   // panel is shown. This prevents registered students from briefly landing on signup
   // while their Firestore student record is still being restored.
