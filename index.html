@@ -6071,11 +6071,15 @@ async function loadExams(student = studentRecord) {
     if (isAdmin) {
       await loadExamScopeOptions();
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
-    } else if (student?.university_name && student?.college_name) {
-      const collegeDocs = student.college_id
-        ? await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),where('college_id','==',student.college_id),where('college_name','==',student.college_name),where('university_name','==',student.university_name),orderBy('exam_date','asc'),limit(50)))
-        : await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_name','==',student.university_name),where('college_name','==',student.college_name),orderBy('exam_date','asc'),limit(50)));
-      examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.is_start_countdown||String(x.batch||'')===resultStudentBatch(student));
+    } else if (student?.university_id && student?.college_name) {
+      const collegeDocs = await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),orderBy('exam_date','asc'),limit(100)));
+      examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>{
+        if(isArchived(x)||x.is_active===false)return false;
+        if(!academicNamesEquivalent(x.college_name||'',student.college_name,'college'))return false;
+        if(x.is_start_countdown===true && String(x.batch||'')!==resultStudentBatch(student))return false;
+        if(x.specialization_name && !academicNamesEquivalent(x.specialization_name,student.major||student.specialization_name||'','specialization'))return false;
+        return true;
+      });
       renderExamLists(); startExamCountdownTicker(); return;
     } else {
       examsCache = [];
