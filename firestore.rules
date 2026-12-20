@@ -151,24 +151,28 @@ service cloud.firestore {
     }
 
     function isCollegeAdmin() {
-      // Keep all document lookups behind the profile/type checks. Students without
-      // staff profiles must still be able to evaluate their own tenant rules safely.
+      let profile = myProfile();
+      let collegePath = /databases/$(database)/documents/colleges/$(profile.college_id);
+      let assignmentPath = /databases/$(database)/documents/college_manager_assignments/$(profile.college_id);
+      let college = get(collegePath).data;
+      let assignment = get(assignmentPath).data;
       return isVerifiedUser() &&
         hasProfile() &&
-        myProfile().role == 'college_admin' &&
-        isEnabled(myProfile()) &&
-        isNotArchived(myProfile()) &&
-        myProfile().university_id is string &&
-        myProfile().college_id is string &&
-        isActiveBahriUniversityId(myProfile().university_id) &&
-        exists(/databases/$(database)/documents/colleges/$(myProfile().college_id)) &&
-        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.university_id == myProfile().university_id &&
-        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.is_active == true &&
-        get(/databases/$(database)/documents/colleges/$(myProfile().college_id)).data.is_archived == false &&
-        exists(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)) &&
-        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.uid == request.auth.uid &&
-        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.university_id == myProfile().university_id &&
-        get(/databases/$(database)/documents/college_manager_assignments/$(myProfile().college_id)).data.is_active == true;
+        profile.role == 'college_admin' &&
+        isEnabled(profile) &&
+        isNotArchived(profile) &&
+        profile.university_id is string &&
+        profile.college_id is string &&
+        isActiveBahriUniversityId(profile.university_id) &&
+        exists(collegePath) &&
+        college.university_id == profile.university_id &&
+        college.is_active == true &&
+        college.is_archived == false &&
+        exists(assignmentPath) &&
+        assignment.uid == request.auth.uid &&
+        assignment.college_id == profile.college_id &&
+        assignment.university_id == profile.university_id &&
+        assignment.is_active == true;
     }
 
     function collegeDataMatchesMyTenant(data) {
