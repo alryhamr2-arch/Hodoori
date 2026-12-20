@@ -1403,14 +1403,21 @@ match /test/connection {
     match /university_manager_slots/{slotId} {
       allow get: if slotId == 'bahri';
       allow list: if false;
-      allow create: if slotId == 'bahri' && isAdmin() &&
+      allow create: if slotId == 'bahri' &&
         incoming().keys().hasOnly(['user_id','email','university_id','created_by','created_at']) &&
         incoming().user_id is string &&
         incoming().created_by == request.auth.uid &&
         incoming().created_at == request.time &&
-        existsAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)) &&
-        getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.role == 'university_admin' &&
-        getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.university_id == incoming().university_id;
+        (
+          (isAdmin() &&
+            existsAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)) &&
+            getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.role == 'university_admin' &&
+            getAfter(/databases/$(database)/documents/profiles/$(incoming().user_id)).data.university_id == incoming().university_id) ||
+          (isUniversityAdmin() &&
+            incoming().user_id == request.auth.uid &&
+            incoming().email == request.auth.token.email &&
+            incoming().university_id == myProfile().university_id)
+        );
       allow update, delete: if false;
     }
 
