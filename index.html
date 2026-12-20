@@ -4490,7 +4490,7 @@ async function addOfficialBahriColleges() {
     if (uni.is_active !== true || uni.is_archived !== false) {
       throw new Error('سجل جامعة بحري يجب أن يكون نشطاً وغير مؤرشف قبل إضافة الكليات.');
     }
-    if (!isBahriUniversity(uni)) throw new Error('السجل المحدد ليس سجل جامعة بحري.');
+    if (String(uni.name || '').trim().replace(/\\s+/g, ' ') !== 'جامعة بحري') throw new Error('السجل المحدد ليس سجل جامعة بحري.');
     const existingDocs = await getAllDocsPaged('colleges', [where('university_id', '==', uni.id)]);
     const existing = existingDocs.map(d => ({ id: d.id, ...d.data() }));
     const toCreate = officialNames.filter(name =>
