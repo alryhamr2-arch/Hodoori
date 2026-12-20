@@ -3693,7 +3693,8 @@ async function loadCollegeManagerRequests() {
       pending: pending.length
     });
     target.innerHTML = pending.length ? pending.map(x => {
-      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(c.name===x.requested_college_name?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+      const matchingColleges = collegesList.filter(c=>academicNamesEquivalent(c.name,x.requested_college_name,'college'));
+      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(matchingColleges.length===1 && matchingColleges[0].id===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
       return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
   } catch(error) {
@@ -3715,9 +3716,16 @@ async function reviewCollegeManagerRequest(id,status) {
     const batch=writeBatch(db);
     const requestRef=doc(db,'college_manager_requests',id);
     if(status==='approved') {
-      const collegeId=$('collegeManagerCollege_'+id)?.value;
-      const college=(universityAdminCache.colleges||[]).find(x=>x.id===collegeId && isActiveRecord(x));
-      if(!college || college.university_id!==profile.university_id) { notify('اختر كلية نشطة تابعة لجامعة بحري.', 'error'); return; }
+      const collegesList=(universityAdminCache.colleges||[]).filter(x=>isActiveRecord(x)&&x.university_id===profile.university_id);
+      const selectedCollegeId=$('collegeManagerCollege_'+id)?.value||'';
+      const requestedMatches=collegesList.filter(x=>academicNamesEquivalent(x.name,req.requested_college_name,'college'));
+      const college=selectedCollegeId
+        ? collegesList.find(x=>x.id===selectedCollegeId)
+        : (requestedMatches.length===1?requestedMatches[0]:null);
+      if(!college || college.university_id!==profile.university_id) {
+        notify(requestedMatches.length>1?'اسم الكلية يطابق أكثر من كلية؛ اختر الكلية الصحيحة من القائمة.':'لم يتم العثور على كلية نشطة مطابقة؛ اختر الكلية الصحيحة من القائمة.', 'error');
+        return;
+      }
       const existingAssignment=await getDoc(doc(db,'college_manager_assignments',college.id));
       if(existingAssignment.exists()) { notify('يوجد تعيين سابق لهذه الكلية. يلزم إنهاء التعيين السابق قبل إنشاء تعيين جديد.', 'error'); return; }
       const profileRef=doc(db,'profiles',req.user_id);
