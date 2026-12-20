@@ -1258,9 +1258,10 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
             <form id="studentSignupForm">
               <div class="field"><label>الاسم</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
-              <div class="field"><label>الكلية</label><input id="signupStudentCollege" maxlength="140" list="collegesDatalist" required placeholder="اكتب اسم الكلية كما تعرفها"></div>
+              <select id="signupStudentUniversityId" class="hidden" aria-hidden="true" tabindex="-1"></select>
+              <div class="field"><label>الكلية</label><select id="signupStudentCollegeId" required><option value="">جارٍ تحميل الكليات المعتمدة...</option></select></div>
               <div class="grid">
-                <div class="field"><label>التخصص</label><input id="signupStudentMajor" maxlength="120" list="specializationsDatalist" required placeholder="اكتب اسم التخصص"></div>
+                <div class="field"><label>التخصص</label><select id="signupStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select></div>
                 <div class="field"><label>الدفعة</label><input id="signupStudentBatch" maxlength="40" required placeholder="مثال: 2023 أو 2024"></div>
               </div>
               <div class="field"><label>البريد الإلكتروني</label><input id="signupStudentEmail" type="email" maxlength="150" required></div>
@@ -1391,9 +1392,11 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <form id="completeStudentForm">
           <div class="field"><label>الاسم</label><input id="completeStudentName" maxlength="120" required></div>
           <div class="field"><label>الرقم الجامعي</label><input id="completeStudentNumber" maxlength="40" required></div>
-          <div class="field"><label>الكلية</label><input id="completeStudentCollege" maxlength="140" list="collegesDatalist" autocomplete="off" required placeholder="اكتب اسم الكلية"><small class="hint" id="collegeSpellcheckHint">اختلاف ة و ه لا ينشئ كلية جديدة.</small></div>
+          <select id="completeStudentUniversityId" class="hidden" aria-hidden="true" tabindex="-1"></select>
+          <div class="field"><label>الكلية</label><select id="completeStudentCollegeId" required><option value="">جارٍ تحميل الكليات المعتمدة...</option></select></div>
           <div class="grid">
-            <div class="field"><label>التخصص</label><input id="completeStudentMajor" maxlength="120" list="specializationsDatalist" autocomplete="off" required><small class="hint" id="majorSpellcheckHint">اكتب اسم التخصص كما تعرفه؛ ستراجعه الجامعة.</small></div>
+            <div class="field"><label>التخصص</label><select id="completeStudentSpecializationId" required disabled><option value="">اختر الكلية أولاً</option></select>
+            </div>
             <div class="field"><label>الدفعة</label><input id="completeStudentBatch" maxlength="40" autocomplete="off" required placeholder="مثال: 2023 أو 2024"></div>
           </div>
           <button class="btn full" type="submit">حفظ البيانات وإنشاء رمز QR</button>
@@ -5924,10 +5927,20 @@ async function afterLogin(passedUser = null) {
     const pendingStudent = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
     if ($('completeStudentName')) $('completeStudentName').value = pendingStudent?.full_name || user.displayName || '';
     if ($('completeStudentNumber')) $('completeStudentNumber').value = pendingStudent?.university_number || '';
-    if ($('completeStudentCollege')) $('completeStudentCollege').value = pendingStudent?.college_name || '';
-    if ($('completeStudentMajor')) $('completeStudentMajor').value = pendingStudent?.major || '';
     if ($('completeStudentBatch')) $('completeStudentBatch').value = pendingStudent?.batch || '';
     await Promise.all([loadPublicAcademicCatalogs(), loadDepartmentsDatalist()]);
+    const pendingCollege = pendingStudent?.college_id
+      ? colleges.find(c => c.id === pendingStudent.college_id)
+      : findAcademicRecordByName(colleges, pendingStudent?.college_name);
+    const pendingSpecialization = pendingStudent?.specialization_id
+      ? specializations.find(sp => sp.id === pendingStudent.specialization_id)
+      : specializations.find(sp => sp.college_id === pendingCollege?.id &&
+          academicNamesEquivalent(sp.name, pendingStudent?.major || '', 'specialization'));
+    populateStudentHierarchy('completeStudent', {
+      universityId: pendingStudent?.university_id || pendingCollege?.university_id || '',
+      collegeId: pendingCollege?.id || '',
+      specializationId: pendingSpecialization?.id || ''
+    });
   };
 
   afterLoginLock = afterLoginLock.then(run, run);
@@ -6755,15 +6768,17 @@ async function studentSignup(e) {
     return;
   }
   setSavedIntent('student');
+  await loadPublicAcademicCatalogs();
   const fullName = $('signupStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
-  const collegeName = $('signupStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
-  const major = $('signupStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const academicSelection = getStudentAcademicSelection('signupStudent');
+  const collegeName = academicSelection?.college.name || '';
+  const major = academicSelection?.specialization.name || '';
   const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
+  if (!fullName || !universityNumber || !academicSelection || !batchName) {
+    notify('اختر كلية وتخصصاً معتمدين، وأكمل الاسم والرقم الجامعي والدفعة.', 'error');
     return;
   }
   studentSignupInFlight = true;
@@ -6775,7 +6790,9 @@ async function studentSignup(e) {
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
       full_name: fullName, university_number: universityNumber,
-      university_name: INSTITUTIONAL_TITLE, college_name: collegeName, major, batch: batchName
+      university_id: academicSelection.university.id,
+      college_id: academicSelection.college.id, specialization_id: academicSelection.specialization.id,
+      university_name: academicSelection.university.name, college_name: collegeName, major, batch: batchName
     });
     await sendEmailVerification(cred.user);
     notify('تم إنشاء الحساب وإرسال رابط تأكيد البريد الإلكتروني. افتح الرسالة ثم أكد حسابك لتثبيت بياناتك.', 'good');
@@ -6796,15 +6813,17 @@ async function completeStudentProfile(e) {
   if (!requireDb()) return;
   const user = auth.currentUser;
   if (!user) return;
+  await loadPublicAcademicCatalogs();
   const fullName = $('completeStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('completeStudentNumber').value.trim().slice(0, 40);
-  const universityName = INSTITUTIONAL_TITLE;
-  const collegeName = $('completeStudentCollege').value.trim().replace(/\s+/g, ' ').slice(0, 140);
-  const major = $('completeStudentMajor').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const academicSelection = getStudentAcademicSelection('completeStudent');
+  const universityName = academicSelection?.university.name || INSTITUTIONAL_TITLE;
+  const collegeName = academicSelection?.college.name || '';
+  const major = academicSelection?.specialization.name || '';
   const batchName = $('completeStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
 
-  if (!fullName || !universityNumber || !collegeName || !major || !batchName) {
-    notify('أكمل الاسم والرقم الجامعي والكلية والتخصص والدفعة.', 'error');
+  if (!fullName || !universityNumber || !academicSelection || !batchName) {
+    notify('اختر كلية وتخصصاً معتمدين، وأكمل الاسم والرقم الجامعي والدفعة.', 'error');
     return;
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\s\-_/().]*$/u.test(universityNumber)) {
@@ -6842,6 +6861,8 @@ async function completeStudentProfile(e) {
     }
     batch.set(doc(db, 'students', user.uid), {
       user_id: user.uid, full_name: fullName, university_number: universityNumber,
+      university_id: academicSelection.university.id,
+      college_id: academicSelection.college.id, specialization_id: academicSelection.specialization.id,
       university_name: universityName, college_name: collegeName, major, batch: batchName,
       qr_token: crypto.randomUUID(), lock_id: lockId,
       is_active: true, is_archived: false, created_by: user.uid,
@@ -6851,8 +6872,9 @@ async function completeStudentProfile(e) {
     try {
       await setDoc(doc(db, 'academic_submissions', user.uid), {
         user_id: user.uid, student_id: user.uid, full_name: fullName,
-        university_number: universityNumber, university_name: universityName,
-        college_name: collegeName, major, batch: batchName, status: 'pending',
+        university_number: universityNumber, university_id: academicSelection.university.id,
+        college_id: academicSelection.college.id, specialization_id: academicSelection.specialization.id,
+        university_name: universityName, college_name: collegeName, major, batch: batchName, status: 'pending',
         created_at: serverTimestamp(), updated_at: serverTimestamp()
       });
       notify('تم حفظ البيانات الخمسة وإنشاء رمز QR وإرسال الطلب لمراجعة الجامعة.', 'good');
@@ -6860,6 +6882,8 @@ async function completeStudentProfile(e) {
       console.error('Student saved but academic submission failed:', submissionError);
       writePendingRecord(PENDING_STUDENT_KEY, user.uid, {
         full_name: fullName, university_number: universityNumber,
+        university_id: academicSelection.university.id,
+        college_id: academicSelection.college.id, specialization_id: academicSelection.specialization.id,
         university_name: universityName, college_name: collegeName, major, batch: batchName
       });
       notify('تم حفظ حساب الطالب ورمز QR، وتعذر إرسال طلب المراجعة حالياً. سنعيد المحاولة عند تحديث الجلسة أو تسجيل الدخول.', 'warn');
@@ -7472,12 +7496,27 @@ function populateStudentSpecializationSelect(prefix, collegeId, selectedSpecId =
 function populateStudentHierarchy(prefix, selected = {}) {
   const uniEl = $(prefix + 'UniversityId') || (prefix === 'student' ? $('studentUniId') : null);
   if (!uniEl) return;
-  const active = universities.filter(u => u.is_active === true && !isArchived(u));
+  const active = universities.filter(u => isBahriUniversityRecord(u) && isActiveRecord(u));
   uniEl.innerHTML = '<option value="">اختر الجامعة</option>' + active.map(u => '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>').join('');
-  if (selected.universityId) uniEl.value = selected.universityId;
+  const bahri = active.length === 1 ? active[0] : active.find(u => isBahriUniversityRecord(u));
+  if (selected.universityId && active.some(u => u.id === selected.universityId)) uniEl.value = selected.universityId;
+  else if (bahri) uniEl.value = bahri.id;
   populateStudentCollegeSelect(prefix, uniEl.value, selected.collegeId || '');
   const specEl = $(prefix + 'SpecializationId') || (prefix === 'student' ? $('studentSpecId') : null);
   if (specEl && selected.specializationId) specEl.value = selected.specializationId;
+}
+
+function getStudentAcademicSelection(prefix) {
+  const universityId = $(prefix + 'UniversityId')?.value || '';
+  const collegeId = $(prefix + 'CollegeId')?.value || '';
+  const specializationId = $(prefix + 'SpecializationId')?.value || '';
+  const university = universities.find(u => u.id === universityId && isBahriUniversityRecord(u) && isActiveRecord(u));
+  const college = colleges.find(c => c.id === collegeId && c.university_id === universityId && isActiveRecord(c));
+  const specialization = specializations.find(sp =>
+    sp.id === specializationId && sp.college_id === collegeId &&
+    sp.university_id === universityId && isActiveRecord(sp));
+  if (!university || !college || !specialization) return null;
+  return { university, college, specialization };
 }
 
 async function loadPublicAcademicCatalogs() {
