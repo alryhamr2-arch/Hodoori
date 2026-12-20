@@ -479,3 +479,68 @@ test('students cannot edit exam notices while platform admin can', async () => {
     title: 'موعد امتحان معدل', updated_at: serverTimestamp()
   }));
 });
+
+
+test('university manager can manage lectures only within active Bahri academic catalog entries', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    const now = new Date();
+    await setDoc(doc(db, 'universities/other_uni'), {
+      name: 'جامعة أخرى', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'colleges/other_college'), {
+      university_id: 'other_uni', name: 'كلية أخرى', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'specializations/other_spec'), {
+      university_id: 'other_uni', college_id: 'other_college',
+      name: 'تخصص آخر', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'lectures/other_uni_lecture'), {
+      title: 'محاضرة جامعة أخرى', lecture_date: '2026-12-01',
+      major: 'تخصص آخر', specialization_id: 'other_spec',
+      university_id: 'other_uni', university_name: 'جامعة أخرى',
+      college_id: 'other_college', college_name: 'كلية أخرى',
+      created_by: 'other_admin', created_at: now,
+      is_active: true, is_archived: false
+    });
+  });
+
+  const managerDb = env.authenticatedContext('uni_manager', {
+    email: 'uni@example.com', email_verified: true
+  }).firestore();
+
+  await assertSucceeds(setDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    title: 'محاضرة يديرها مدير الجامعة', lecture_date: '2026-12-02',
+    study_year: '2', major: 'محاسبة', specialization_id: 'spec_a',
+    department: 'الكل', university_id: 'uni_bahri', university_name: 'جامعة بحري',
+    college_id: 'college_a', college_name: 'كلية أ',
+    is_active: true, is_archived: false,
+    created_by: 'uni_manager', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+
+  await assertSucceeds(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    title: 'محاضرة بعد التعديل', updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    is_archived: true, is_active: false,
+    archived_at: serverTimestamp(), archived_by: 'uni_manager',
+    updated_at: serverTimestamp()
+  }));
+  await assertSucceeds(updateDoc(doc(managerDb, 'lectures/uni_manager_lecture'), {
+    is_archived: false, is_active: true,
+    archived_at: null, archived_by: null,
+    updated_at: serverTimestamp()
+  }));
+
+  await assertFails(setDoc(doc(managerDb, 'lectures/other_tenant_attempt'), {
+    title: 'محاولة خارج الجامعة', lecture_date: '2026-12-02',
+    major: 'تخصص آخر', specialization_id: 'other_spec',
+    university_id: 'other_uni', university_name: 'جامعة أخرى',
+    college_id: 'other_college', college_name: 'كلية أخرى',
+    is_active: true, is_archived: false,
+    created_by: 'uni_manager', created_at: serverTimestamp(), updated_at: serverTimestamp()
+  }));
+  await assertFails(updateDoc(doc(managerDb, 'lectures/other_uni_lecture'), {
+    title: 'تعديل غير مصرح', updated_at: serverTimestamp()
+  }));
+});
