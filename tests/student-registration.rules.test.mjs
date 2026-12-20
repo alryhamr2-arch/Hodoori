@@ -28,7 +28,11 @@ beforeEach(async () => {
     await setDoc(doc(db, 'specializations/spec_b'), { university_id: 'uni_b', college_id: 'college_b', name: 'علوم الحاسوب', is_active: true, is_archived: false });
     await setDoc(doc(db, 'profiles/' + headUid), {
       role: 'head', major: 'علوم الحاسوب', university_id: 'uni_a',
-      specialization_id: 'spec_a', is_active: true, is_archived: false
+      specialization_id: 'spec_a', batch: '2026', is_active: true, is_archived: false
+    });
+    await setDoc(doc(db, 'students/' + headUid), {
+      user_id: headUid, university_id: 'uni_a', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', batch: '2026', is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'profiles/university_manager_a'), {
       role: 'university_admin', university_id: 'uni_a', university_name: 'جامعة بحري',
@@ -41,14 +45,14 @@ beforeEach(async () => {
     await setDoc(doc(db, 'students/assigned_a'), {
       user_id: 'student_a', full_name: 'Student A', university_number: '1001',
       university_name: 'جامعة بحري', college_name: 'كلية أ', major: 'علوم الحاسوب',
-      university_id: 'uni_a', specialization_id: 'spec_a', qr_token: 'qr_assigned_a',
+      university_id: 'uni_a', specialization_id: 'spec_a', batch: '2026', qr_token: 'qr_assigned_a',
       created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
       is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/assigned_b'), {
       user_id: 'student_b', full_name: 'Student B', university_number: '2001',
       university_name: 'جامعة أخرى', college_name: 'كلية ب', major: 'علوم الحاسوب',
-      university_id: 'uni_b', specialization_id: 'spec_b', qr_token: 'qr_assigned_b',
+      university_id: 'uni_b', specialization_id: 'spec_b', batch: '2026', qr_token: 'qr_assigned_b',
       created_by: 'admin_a', created_at: serverTimestamp(), updated_at: serverTimestamp(),
       is_active: true, is_archived: false
     });
@@ -59,7 +63,7 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, 'students/student_a'), {
       user_id: 'student_a', full_name: 'Student A', university_number: '1001',
-      major: 'علوم الحاسوب', university_id: 'uni_a', specialization_id: 'spec_a',
+      major: 'علوم الحاسوب', university_id: 'uni_a', specialization_id: 'spec_a', batch: '2026',
       is_active: true, is_archived: false
     });
     await setDoc(doc(db, 'students/student_c'), {
@@ -76,12 +80,12 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, 'attendance/att_a'), {
       student_id: 'assigned_a', student_uid: 'student_a', major: 'علوم الحاسوب',
-      university_id: 'uni_a', specialization_id: 'spec_a',
+      university_id: 'uni_a', specialization_id: 'spec_a', batch: '2026',
       lecture_id: 'lecture_a', is_archived: false
     });
     await setDoc(doc(db, 'attendance/att_b'), {
       student_id: 'assigned_b', student_uid: 'student_b', major: 'علوم الحاسوب',
-      university_id: 'uni_b', specialization_id: 'spec_b',
+      university_id: 'uni_b', specialization_id: 'spec_b', batch: '2026',
       lecture_id: 'lecture_b', is_archived: false
     });
   });
@@ -434,7 +438,8 @@ test('head can read only students assigned to their own university and specializ
     collection(db, 'students'),
     where('university_id', '==', 'uni_a'),
     where('specialization_id', '==', 'spec_a'),
-    where('major', '==', 'علوم الحاسوب')
+    where('major', '==', 'علوم الحاسوب'),
+    where('batch', '==', '2026')
   );
   const result = await assertSucceeds(getDocs(scoped));
   assert.deepEqual(result.docs.map(d => d.id).sort(), ['assigned_a', 'student_a']);
@@ -452,7 +457,8 @@ test('head cannot read lectures or attendance from another university with the s
     collection(db, 'attendance'),
     where('university_id', '==', 'uni_a'),
     where('specialization_id', '==', 'spec_a'),
-    where('major', '==', 'علوم الحاسوب')
+    where('major', '==', 'علوم الحاسوب'),
+    where('batch', '==', '2026')
   );
   const result = await assertSucceeds(getDocs(scopedAttendance));
   assert.deepEqual(result.docs.map(d => d.id), ['att_a']);
@@ -592,7 +598,7 @@ test('head cannot record attendance for inactive students or inactive lectures',
   const attendance = {
     student_id: 'assigned_a', student_uid: 'student_a',
     student_name: 'Student A', university_number: '1001',
-    major: 'علوم الحاسوب', university_id: 'uni_a',
+    major: 'علوم الحاسوب', batch: '2026', university_id: 'uni_a',
     specialization_id: 'spec_a', lecture_id: 'lecture_a',
     lecture_title: 'Lecture A', lecture_date: '2026-12-18',
     source: 'qr', status: 'present', is_archived: false,
@@ -703,12 +709,12 @@ test('university manager can deactivate only head appointments in their own univ
       role: 'head', gender: 'male', university_id: 'uni_a',
       university_name: 'جامعة بحري', college_id: 'college_a',
       college_name: 'كلية أ', specialization_id: 'spec_a',
-      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      major: 'علوم الحاسوب', batch: '2026', is_active: true, is_archived: false,
       created_at: stamp, updated_at: stamp
     }, { merge: true });
-    await setDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+    await setDoc(doc(db, 'head_assignments/uni_a__spec_a__2026__male'), {
       uid: 'head_a', gender: 'male', university_id: 'uni_a',
-      college_id: 'college_a', specialization_id: 'spec_a',
+      college_id: 'college_a', specialization_id: 'spec_a', batch: '2026',
       is_active: true, approved_by: 'university_manager_a', approved_at: stamp
     });
     await setDoc(doc(db, 'profiles/head_b'), {
@@ -716,12 +722,12 @@ test('university manager can deactivate only head appointments in their own univ
       role: 'head', gender: 'male', university_id: 'uni_b',
       university_name: 'جامعة أخرى', college_id: 'college_b',
       college_name: 'كلية ب', specialization_id: 'spec_b',
-      major: 'علوم الحاسوب', is_active: true, is_archived: false,
+      major: 'علوم الحاسوب', batch: '2026', is_active: true, is_archived: false,
       created_at: stamp, updated_at: stamp
     });
-    await setDoc(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+    await setDoc(doc(db, 'head_assignments/uni_b__spec_b__2026__male'), {
       uid: 'head_b', gender: 'male', university_id: 'uni_b',
-      college_id: 'college_b', specialization_id: 'spec_b',
+      college_id: 'college_b', specialization_id: 'spec_b', batch: '2026',
       is_active: true, approved_by: 'admin_a', approved_at: stamp
     });
   });
@@ -733,7 +739,7 @@ test('university manager can deactivate only head appointments in their own univ
   await assertFails(updateDoc(doc(db, 'profiles/head_a'), {
     is_active: false, updated_at: serverTimestamp()
   }));
-  await assertFails(updateDoc(doc(db, 'head_assignments/uni_a__spec_a__male'), {
+  await assertFails(updateDoc(doc(db, 'head_assignments/uni_a__spec_a__2026__male'), {
     is_active: false
   }));
   const batch = (await import('firebase/firestore')).writeBatch(db);
@@ -749,7 +755,7 @@ test('university manager can deactivate only head appointments in their own univ
   foreignBatch.update(doc(db, 'profiles/head_b'), {
     is_active: false, updated_at: serverTimestamp()
   });
-  foreignBatch.update(doc(db, 'head_assignments/uni_b__spec_b__male'), {
+  foreignBatch.update(doc(db, 'head_assignments/uni_b__spec_b__2026__male'), {
     is_active: false
   });
   await assertFails(foreignBatch.commit());
@@ -861,6 +867,9 @@ test('Bahri university name aliases remain accepted for head requests', async ()
       });
     });
     const uid = 'bahri_alias_' + i;
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), 'students/' + uid), { batch: '2026' });
+    });
     const db = env.authenticatedContext(uid, {
       email: 'alias-' + i + '@example.test', email_verified: true
     }).firestore();
@@ -869,7 +878,7 @@ test('Bahri university name aliases remain accepted for head requests', async ()
       email: 'alias-' + i + '@example.test',
       university_id: 'uni_a', university_name: alias,
       college_id: '', college_name: 'كلية جديدة',
-      specialization_id: '', major: 'تخصص جديد',
+      specialization_id: '', major: 'تخصص جديد', batch: '2026',
       gender: 'male', status: 'pending', is_archived: false,
       created_at: serverTimestamp(), updated_at: serverTimestamp()
     }));
@@ -997,6 +1006,11 @@ test('university manager can archive students in their university but not anothe
 });
 
 test('head request requires an active college and a specialization belonging to that college', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    for (const applicantUid of ['head_applicant','head_applicant_unapproved','head_applicant_other_uni']) {
+      await setDoc(doc(context.firestore(), 'students/' + applicantUid), { batch: '2026' });
+    }
+  });
   const db = env.authenticatedContext('head_applicant', {
     email: 'applicant@example.test', email_verified: true
   }).firestore();
@@ -1004,7 +1018,7 @@ test('head request requires an active college and a specialization belonging to 
     user_id: 'head_applicant', full_name: 'Applicant Example', email: 'applicant@example.test',
     university_id: 'uni_a', university_name: 'جامعة بحري',
     college_id: 'college_a', college_name: 'كلية أ',
-    specialization_id: 'spec_a', major: 'علوم الحاسوب', gender: 'male',
+    specialization_id: 'spec_a', major: 'علوم الحاسوب', batch: '2026', gender: 'male',
     status: 'pending', is_archived: false,
     created_at: serverTimestamp(), updated_at: serverTimestamp()
   };
@@ -1048,6 +1062,9 @@ test('head request accepts the canonical short Bahri university name used by the
       name: 'بحري', is_active: true, is_archived: false
     });
   });
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'students/head_applicant_bahri_short_name'), { batch: '2026' });
+  });
   const db = env.authenticatedContext('head_applicant_bahri_short_name', {
     email: 'applicant-bahri@example.test', email_verified: true
   }).firestore();
@@ -1057,6 +1074,7 @@ test('head request accepts the canonical short Bahri university name used by the
     email: 'applicant-bahri@example.test',
     university_id: 'uni_a',
     university_name: 'بحري',
+    batch: '2026',
     college_id: '',
     college_name: 'كلية جديدة',
     specialization_id: '',
