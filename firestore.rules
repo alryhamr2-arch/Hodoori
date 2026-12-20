@@ -1210,6 +1210,7 @@ match /test/connection {
             getAfter(/databases/$(database)/documents/student_locks/$(incoming().lock_id)).data.is_archived == false &&
             isNotArchived(incoming()) &&
             isEnabled(incoming()) &&
+            // New registrations may select only active Bahri catalog records; legacy unassigned records remain supported below.
             (
               (
                 !('university_id' in incoming()) &&
