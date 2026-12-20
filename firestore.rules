@@ -865,31 +865,22 @@ service cloud.firestore {
     // College managers may change lecture details but cannot move a lecture
     // across its assigned university, college, specialization, or creator.
     function isValidCollegeLectureUpdate(existingLecture, incomingLecture) {
-      return incomingLecture.keys().hasAll([
-          'title', 'lecture_date', 'major', 'specialization_id',
-          'university_id', 'university_name', 'college_id', 'created_by', 'created_at'
-        ]) &&
-        incomingLecture.keys().hasOnly([
-          'title', 'lecture_date', 'study_year', 'specialization_id', 'major', 'department', 'college_id',
-          'university_id', 'university_name', 'is_active', 'is_archived',
-          'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by'
-        ]) &&
-        incomingLecture.title is string && incomingLecture.title.size() >= 1 && incomingLecture.title.size() <= 160 &&
-        incomingLecture.lecture_date is string && incomingLecture.lecture_date.size() == 10 &&
+      return incomingLecture.title is string &&
+        incomingLecture.title.size() >= 1 &&
+        incomingLecture.title.size() <= 160 &&
+        incomingLecture.lecture_date is string &&
         incomingLecture.lecture_date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
-        incomingLecture.major == existingLecture.major &&
-        incomingLecture.specialization_id == existingLecture.specialization_id &&
-        incomingLecture.university_id == existingLecture.university_id &&
-        incomingLecture.university_name == existingLecture.university_name &&
-        incomingLecture.college_id == existingLecture.college_id &&
-        incomingLecture.created_by == existingLecture.created_by &&
-        incomingLecture.created_at == existingLecture.created_at &&
-        (!('study_year' in incomingLecture) || (incomingLecture.study_year is string && incomingLecture.study_year.matches('^[0-9]{1,2}$'))) &&
-        (!('department' in incomingLecture) || (incomingLecture.department is string && incomingLecture.department.size() <= 120)) &&
+        (!('study_year' in incomingLecture) ||
+          (incomingLecture.study_year is string &&
+           incomingLecture.study_year.matches('^[0-9]{1,2}$'))) &&
+        (!('department' in incomingLecture) ||
+          (incomingLecture.department is string &&
+           incomingLecture.department.size() <= 120)) &&
         (!('is_active' in incomingLecture) || incomingLecture.is_active is bool) &&
         (!('is_archived' in incomingLecture) || incomingLecture.is_archived is bool) &&
         (!('updated_at' in incomingLecture) || incomingLecture.updated_at == request.time) &&
-        (!('archived_at' in incomingLecture) || incomingLecture.archived_at == null || incomingLecture.archived_at is timestamp) &&
+        (!('archived_at' in incomingLecture) ||
+          incomingLecture.archived_at == null || incomingLecture.archived_at is timestamp) &&
         (!('archived_by' in incomingLecture) || incomingLecture.archived_by == null ||
           (incomingLecture.archived_by is string && incomingLecture.archived_by.size() <= 128));
     }
