@@ -1572,6 +1572,7 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
           <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
           <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button>
         </form>
+        <div id="uniAdminOfficialImportReport" class="notice hidden" style="margin-top:14px" aria-live="polite"></div>
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
       </div>
 
@@ -3620,24 +3621,48 @@ async function importOfficialSpecializationsForAllColleges(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const colleges=(universityAdminCache.colleges||[]).filter(c=>c.university_id===profile.university_id&&isActiveRecord(c));
  if(!colleges.length)return notify('لا توجد كليات نشطة لاستيراد تخصصاتها.','warn');
- let added=0;
+ let added=0,skipped=0;
+ const report=[];
  try{
   const all=await getAllDocsPaged('specializations',[where('university_id','==',profile.university_id)]);
   const existing=all.map(d=>({id:d.id,...d.data()}));
-  let skipped=0,unlisted=0;
   for(const college of colleges){
    const key=collegeSpecializationNameKey(college.name);
    const group=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(g=>g.keys.some(k=>key===collegeSpecializationNameKey(k)));
-   const names=[...new Set(group?.names||[])];
-   if(!names.length){unlisted++;continue;}
-   for(const name of names){
-    if(existing.some(x=>x.college_id===college.id&&academicNamesEquivalent(x.name,name,'specialization'))){skipped++;continue;}
+   if(!group){
+    report.push({college:college.name,status:'unmatched',detail:'اسم الكلية غير مطابق لأي اسم في دليل التخصصات؛ لم تتم إضافة شيء.'});
+    continue;
+   }
+   const names=[...new Set(group.names||[])];
+   if(!names.length){
+    report.push({college:college.name,status:'no-programs',detail:'الدليل لا يسرد برامج بكالوريوس محددة لهذه الكلية.'});
+    continue;
+   }
+   const missing=names.filter(name=>!existing.some(x=>x.college_id===college.id&&academicNamesEquivalent(x.name,name,'specialization')));
+   const present=names.length-missing.length;
+   let collegeAdded=0;
+   for(const name of missing){
     await addDoc(collection(db,'specializations'),{name,code:'',college_id:college.id,college_name:college.name,university_id:college.university_id,university_name:college.university_name||universityAdminCache.university?.name||profile.university_name||INSTITUTIONAL_TITLE,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});
     existing.push({name,college_id:college.id,university_id:college.university_id,is_active:true,is_archived:false});
-    added++;
+    added++;collegeAdded++;
    }
+   skipped+=present;
+   report.push({college:college.name,status:missing.length?'missing':'complete',detail:missing.length?'ناقص: '+missing.join('، '):'كل البرامج المدرجة في الدليل موجودة ('+present+' من '+names.length+').',added:collegeAdded});
   }
-  notify('اكتمل الاستيراد: أضيف '+added+' تخصصاً، وتُجاوز '+skipped+' تخصصاً موجوداً، و'+unlisted+' كلية لا تعرض تخصصات بكالوريوس محددة في الموقع الرسمي.','good');
+  const unmatched=report.filter(x=>x.status==='unmatched');
+  const noPrograms=report.filter(x=>x.status==='no-programs');
+  const incomplete=report.filter(x=>x.status==='missing');
+  const target=$('uniAdminOfficialImportReport');
+  if(target){
+   target.classList.remove('hidden');
+   target.innerHTML='<strong>تقرير مراجعة التخصصات حسب الكلية</strong>'+
+    '<p>أضيف '+added+' · موجود مسبقاً '+skipped+' · أسماء كليات تحتاج مطابقة '+unmatched.length+' · كليات بلا برامج بكالوريوس منشورة '+noPrograms.length+'.</p>'+
+    (incomplete.length?'<div class="item"><strong>تخصصات لم تُسجل بعد:</strong>'+incomplete.map(x=>'<p><b>'+esc(x.college)+'</b>: '+esc(x.detail)+'</p>').join('')+'</div>':'')+
+    (unmatched.length?'<div class="item"><strong>أسماء كليات لم يتعرف عليها الدليل:</strong>'+unmatched.map(x=>'<p><b>'+esc(x.college)+'</b>: '+esc(x.detail)+'</p>').join('')+'</div>':'')+
+    (noPrograms.length?'<div class="item"><strong>كليات لا يعرض الموقع لها برامج بكالوريوس محددة:</strong>'+noPrograms.map(x=>'<p><b>'+esc(x.college)+'</b>: '+esc(x.detail)+'</p>').join('')+'</div>':'')+
+    (!incomplete.length&&!unmatched.length?'<p>لا توجد تخصصات ناقصة من القائمة الرسمية الحالية للكليات المطابقة.</p>':'');
+  }
+  notify('اكتمل الفحص: أضيف '+added+' تخصصاً، ووجد '+skipped+' موجوداً. راجع التقرير أسفل نموذج التخصصات لمعرفة أسماء الكليات التي تحتاج مطابقة أو مراجعة.','good');
  }catch(error){
   console.error('Bulk official specialization import failed:',error);
   notify('توقف الاستيراد بعد إضافة '+added+' تخصصاً. السبب: '+friendlyError(error),'error');
