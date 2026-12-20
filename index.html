@@ -1177,7 +1177,10 @@ input[type=checkbox],input[type=radio]{accent-color:#087b70}
         <small id="headerSubtitle">النظام الرقمي لجامعة بحري</small>
       </div>
     </div>
-    <button class="btn secondary small hidden" id="logoutTop" data-action="logout">خروج</button>
+    <div class="top-actions">
+      <button class="btn secondary small" id="themeToggle" type="button" aria-label="تفعيل الوضع الداكن" aria-pressed="false">☾ <span>الوضع الداكن</span></button>
+      <button class="btn secondary small hidden" id="logoutTop" data-action="logout">خروج</button>
+    </div>
   </div>
   <p id="welcomeLine">النظام الرقمي لإدارة الحضور والمتابعة الأكاديمية بجامعة بحري</p>
 </header>
@@ -12098,5 +12101,104 @@ input[type=checkbox],input[type=radio]{accent-color:#087c68}
 }
 </style>
 
+<style id="hodoori-complete-responsive-theme">
+/* Unified responsive finishing layer. Keeps all existing portal markup and actions intact. */
+:root{color-scheme:light;--page:#f4f8f7;--surface:#fff;--surface-soft:#f7faf9;--ink:#17343b;--muted:#647982;--line:#dce8e8;--accent:#087c68;--accent-contrast:#fff;--focus:rgba(8,124,104,.24)}
+html,body{max-width:100%;overflow-x:clip}
+body{margin:0;min-width:320px;color:var(--ink);background:var(--page);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;min-width:0}
+.brand{min-width:0;max-width:100%}
+.brand>div:last-child{min-width:0}
+.brand h1,.brand small,.top p{overflow-wrap:anywhere}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#themeToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 12px;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.13);color:#fff;box-shadow:none;white-space:nowrap}
+#themeToggle:hover{background:rgba(255,255,255,.22)}
+button:disabled,.btn:disabled{opacity:.58;cursor:not-allowed;transform:none;box-shadow:none}
+button,[role=button],input,select,textarea{font-family:inherit}
+input,select,textarea{max-width:100%;min-width:0}
+textarea{resize:vertical}
+.card,.page,.head-page,.staff-header-card,.dashboard-hero,.welcome-panel,.portal-gateway-card{min-width:0;max-width:100%}
+.card :where(h1,h2,h3,p,small,strong,label,span,td,th){overflow-wrap:anywhere}
+.grid,.grid-2,.grid-3,.form-grid,.statgrid,.dashboard-shortcuts,.admin-nav,.head-nav,.welcome-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.nav{min-width:0}
+.nav button{min-width:0;overflow-wrap:anywhere}
+.tablewrap,.table-wrap,.table-responsive,.data-table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+table{max-width:100%;white-space:normal}
+td,th{overflow-wrap:anywhere;word-break:normal}
+img,svg,canvas,video,iframe{max-width:100%}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(26,153,128,.42);outline-offset:2px}
+@media(max-width:600px){
+ .topline{align-items:flex-start}
+ .top-actions{max-width:100%}
+ #themeToggle{font-size:12px;padding:7px 9px}
+ .brand{flex:1 1 190px}
+ .top p{max-width:100%;line-height:1.8}
+ .form-grid,.grid-2,.grid-3{grid-template-columns:minmax(0,1fr)!important}
+ .filter-bar{flex-wrap:wrap;min-width:0}
+ .filter-bar>*{min-width:0;max-width:100%;flex:1 1 145px}
+ .actions{display:flex;flex-wrap:wrap;gap:8px}
+ .actions>.btn{flex:1 1 135px}
+ .item{min-width:0;gap:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .card,.btn,.nav button,.shortcut-card,.welcome-role{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+}
+html[data-theme="dark"]{color-scheme:dark;--page:#101b20;--surface:#17262c;--surface-soft:#1c3035;--ink:#e7f0ef;--muted:#a6b9b8;--line:#30474b;--accent:#53c5a6;--accent-contrast:#082a25;--focus:rgba(83,197,166,.28)}
+html[data-theme="dark"] body{color:var(--ink);background:radial-gradient(ellipse at 90% 0%,rgba(35,103,91,.2),transparent 32rem),linear-gradient(180deg,#101b20,#132329 55%,#101b20)}
+html[data-theme="dark"] .top{background:radial-gradient(circle at 12% 5%,rgba(198,161,91,.1),transparent 19rem),linear-gradient(116deg,#07151d,#102f37 55%,#075849);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .nav,html[data-theme="dark"] .portal-gateway-card,html[data-theme="dark"] .staff-header-card,html[data-theme="dark"] .welcome-panel,html[data-theme="dark"] .modal-card,html[data-theme="dark"] .welcome-letter-card{color:var(--ink);background:var(--surface);border-color:var(--line);box-shadow:0 12px 34px rgba(0,0,0,.2)}
+html[data-theme="dark"] .card h2,html[data-theme="dark"] .card h3,html[data-theme="dark"] .item strong,html[data-theme="dark"] .welcome-choice-heading strong,html[data-theme="dark"] .role-copy strong,html[data-theme="dark"] .shortcut-title,html[data-theme="dark"] .modal-head h2{color:#e4f1ee}
+html[data-theme="dark"] .muted,html[data-theme="dark"] .hint,html[data-theme="dark"] .shortcut-note,html[data-theme="dark"] .stat small,html[data-theme="dark"] .footer{color:#a6b9b8}
+html[data-theme="dark"] .field label{color:#c5d8d5}
+html[data-theme="dark"] input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] select,html[data-theme="dark"] textarea,.filter-bar{background:#14252b;color:#e7f0ef;border-color:#385157}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#91a8a8}
+html[data-theme="dark"] .nav button,html[data-theme="dark"] .subtab-btn,html[data-theme="dark"] .shortcut-card,html[data-theme="dark"] .welcome-role{background:#1b3036;color:#d7e6e3;border-color:#354e53;box-shadow:none}
+html[data-theme="dark"] .nav button.active,html[data-theme="dark"] .subtab-btn.active{background:#21483f;color:#9be3cb;border-color:#397966}
+html[data-theme="dark"] .stat,html[data-theme="dark"] .empty,html[data-theme="dark"] .edit-panel,html[data-theme="dark"] .auth-tabs{background:#1a2c32;color:#e2eeeb;border-color:#354c51}
+html[data-theme="dark"] .pill{background:#21483f;color:#a8e5d1;border-color:#376e5d}
+html[data-theme="dark"] .btn.secondary,html[data-theme="dark"] .btn.light{background:#233b40;color:#d9e9e5;border-color:#3c585b}
+html[data-theme="dark"] .btn.warn{background:#493b25;color:#f0d59c;border-color:#705b34}
+html[data-theme="dark"] .btn.danger{background:#48292e;color:#ffc4c7;border-color:#754047}
+html[data-theme="dark"] .item{border-color:#30474b}
+html[data-theme="dark"] th{background:#203b3d;color:#d7eee7}
+html[data-theme="dark"] td{background:#17272d;color:#dce9e6;border-color:#30474b}
+html[data-theme="dark"] tr:nth-child(even) td{background:#1b2d33}
+html[data-theme="dark"] .modal-overlay{background:rgba(0,0,0,.76)}
+html[data-theme="dark"] .welcome-copy{background:linear-gradient(145deg,#142c31,#1b3e3d)}
+html[data-theme="dark"] .welcome-copy h2,html[data-theme="dark"] .welcome-copy h2 span,html[data-theme="dark"] .welcome-description,html[data-theme="dark"] .welcome-features{color:#e6f4ef}
+html[data-theme="dark"] .welcome-choice{background:#17262c}
+html[data-theme="dark"] .welcome-eyebrow{background:#1e3a3a;color:#bde9d9;border-color:#3b5b56}
+html[data-theme="dark"] .welcome-letter-hero,html[data-theme="dark"] .welcome-letter-head{background:linear-gradient(135deg,#0b2928,#0b594a)}
+html[data-theme="dark"] .welcome-letter-body,html[data-theme="dark"] #welcomeMessageModal .welcome-letter{color:#dce9e5}
+html[data-theme="dark"] .welcome-signature,html[data-theme="dark"] .welcome-letter-card .welcome-signature{background:#203a36;border-color:#41675a}
+html[data-theme="dark"] .welcome-signature strong,html[data-theme="dark"] .welcome-letter-card .welcome-signature strong{color:#c5efdc}
+html[data-theme="dark"] .welcome-letter-card .welcome-letter-action,html[data-theme="dark"] #welcomeMessageModal .welcome-letter-action{background:linear-gradient(110deg,#08735e,#149879)}
+html[data-theme="dark"] .notice{background:#1b3035;color:#e2eeeb;border-color:#385157}
+html[data-theme="dark"] .dashboard-hero{background:linear-gradient(115deg,#102a35,#10534e 65%,#08705c)}
+html[data-theme="dark"] .shortcut-icon,html[data-theme="dark"] .role-symbol{background:#23483f;color:#9ce1c9}
+html[data-theme="dark"] a{color:#83d7bd}
+@media(max-width:600px){html[data-theme="dark"] .welcome-copy{background:linear-gradient(145deg,#142c31,#1b3e3d)}}
+</style>
+<script id="hodoori-theme-controller">
+(function(){
+ const root=document.documentElement;
+ const button=document.getElementById('themeToggle');
+ const meta=document.querySelector('meta[name="theme-color"]');
+ let saved='';
+ try{saved=localStorage.getItem('hodoori-theme')||'';}catch(_){}
+ const preferred=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ function apply(theme){
+  const dark=theme==='dark';
+  root.setAttribute('data-theme',dark?'dark':'light');
+  if(button){button.setAttribute('aria-pressed',dark?'true':'false');button.setAttribute('aria-label',dark?'تفعيل الوضع الفاتح':'تفعيل الوضع الداكن');button.innerHTML=dark?'☀ <span>الوضع الفاتح</span>':'☾ <span>الوضع الداكن</span>';}
+  if(meta)meta.setAttribute('content',dark?'#102329':'#087c68');
+ }
+ apply(saved==='dark'||saved==='light'?saved:preferred);
+ if(button)button.addEventListener('click',function(){
+  const next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+  apply(next);try{localStorage.setItem('hodoori-theme',next);}catch(_){}
+ });
+})();
+</script>
 </body>
 </html>
