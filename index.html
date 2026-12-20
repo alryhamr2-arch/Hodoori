@@ -4042,8 +4042,8 @@ async function importUniversityResults(){
  const status=getResultsPortalElement('uniAdminResultsStatus'),preview=getResultsPortalElement('uniAdminResultsPreview');
  const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
  if(!isCollegeManager&&typedCollege&&!universityAdminCache.university)await loadUniversityAdminData();
- const equivalentCollege=universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicNamesEquivalent(c.name,typedCollege,'college'));
- const studentsForCollegeName=universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college'));
+ const equivalentCollege=isCollegeManager?[]:universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicNamesEquivalent(c.name,typedCollege,'college'));
+ const studentsForCollegeName=isCollegeManager?[]:universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college'));
  const linkedCollegeIds=[...new Set(studentsForCollegeName.map(s=>s.college_id).filter(Boolean))];
  let college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
  if(!college&&!isCollegeManager&&typedCollege){college=await ensureUniversityAdminCollege(typedCollege);}
