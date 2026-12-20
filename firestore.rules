@@ -956,7 +956,7 @@ match /test/connection {
         isAdmin() ||
         universityTenantMatches(resource.data) ||
         (isCollegeAdmin() && collegeId == myProfile().college_id) ||
-        (!isCollegeAdmin() && resource.data.is_active == true && resource.data.is_archived == false)
+        ((!hasProfile() || myProfile().role != 'college_admin') && resource.data.is_active == true && resource.data.is_archived == false)
       );
       allow list: if
         isAdmin() ||
