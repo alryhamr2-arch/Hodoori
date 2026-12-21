@@ -1206,7 +1206,7 @@ match /test/connection {
       allow create: if isValidId(uid) &&
         incoming().keys().hasOnly([
           'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
-          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major', 'batch',
           'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         incoming().created_at == request.time &&
@@ -1224,7 +1224,7 @@ match /test/connection {
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
-          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major', 'batch',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
         (
@@ -1232,7 +1232,7 @@ match /test/connection {
             isAdmin() &&
             incoming().keys().hasOnly([
               'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
-              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major',
+              'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major', 'batch',
               'is_active', 'is_archived', 'created_at', 'updated_at', 'archived_at', 'archived_by'
             ]) &&
             isValidProfile(incoming(), uid) &&
