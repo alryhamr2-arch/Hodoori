@@ -1224,11 +1224,12 @@ match /test/connection {
           (incoming().role == 'college_admin' && approvedCollegeManagerRequest(uid, incoming()))
         );
       allow update: if isValidId(uid) &&
-        incoming().id == existing().id &&
+        incoming().id == uid &&
+        (!('id' in existing()) || incoming().id == existing().id) &&
         incoming().created_at == existing().created_at &&
         incoming().updated_at == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
+          'id', 'full_name', 'email', 'role', 'roles', 'gender', 'is_primary_admin',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major', 'batch',
           'is_active', 'is_archived', 'updated_at', 'archived_at', 'archived_by'
         ]) &&
