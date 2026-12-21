@@ -1376,7 +1376,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
           <form id="collegeManagerRequestForm">
             <div class="field"><label>الاسم الكامل</label><input id="collegeManagerApplicantName" maxlength="120" required></div>
             <div class="field"><label>رقم الهاتف</label><input id="collegeManagerApplicantPhone" maxlength="30" required></div>
-            <div class="field"><label>اسم الكلية المطلوبة</label><input id="collegeManagerApplicantCollege" maxlength="140" required placeholder="اكتب اسم الكلية"></div>
+            <div class="field"><label for="collegeManagerApplicantCollege">اختر الكلية المطلوبة من الكليات المعتمدة</label><select id="collegeManagerApplicantCollege" required><option value="">جارٍ تحميل الكليات المعتمدة…</option></select><p class="hint">تظهر هنا الكليات النشطة المسجلة في قاعدة بيانات جامعة بحري فقط.</p></div>
             <div class="field"><label>البريد الإلكتروني</label><input id="collegeManagerApplicantEmail" type="email" maxlength="150" required></div>
             <div class="field"><label>كلمة المرور</label><input id="collegeManagerApplicantPassword" type="password" minlength="6" required></div>
             <button class="btn full" type="submit">إرسال طلب إدارة الكلية</button>
@@ -4102,7 +4102,8 @@ async function loadCollegeManagerRequests() {
     });
     target.innerHTML = pending.length ? pending.map(x => {
       const matchingColleges = collegesList.filter(c=>academicNamesEquivalent(c.name,x.requested_college_name,'college'));
-      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(matchingColleges.length===1 && matchingColleges[0].id===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+      const selectedCollegeId = x.requested_college_id || (matchingColleges.length === 1 ? matchingColleges[0].id : '');
+      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(selectedCollegeId===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
       return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small><div style="margin-top:12px;width:100%"><button type="button" class="btn secondary" style="display:block;width:100%;min-height:44px;font-weight:800;border:2px solid #26734b;background:#edf8f0;color:#17452f" data-action="edit-college-manager-request" data-id="'+esc(x.id)+'">✎ تعديل بيانات هذا الطلب</button></div></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div><div id="collegeManagerEdit_'+esc(x.id)+'" class="notice hidden" style="width:100%;margin-top:10px"><label>اسم مقدم الطلب</label><input id="collegeManagerEditName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120"><label>رقم الهاتف</label><input id="collegeManagerEditPhone_'+esc(x.id)+'" value="'+esc(x.phone||'')+'" maxlength="30"><label>اسم الكلية في الطلب</label><input id="collegeManagerEditCollege_'+esc(x.id)+'" value="'+esc(x.requested_college_name||'')+'" maxlength="140" list="uniAdminCollegeSuggestions"><div class="item-actions"><button class="btn small" data-action="save-college-manager-request" data-id="'+esc(x.id)+'">حفظ التعديلات</button><button class="btn light small" data-action="cancel-edit-college-manager-request" data-id="'+esc(x.id)+'">إلغاء</button></div></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
   } catch(error) {
@@ -5790,6 +5791,7 @@ async function flushPendingRegistrations(user) {
           phone: String(pendingCollegeManager.phone || '').trim().slice(0, 30),
           university_id: String(pendingCollegeManager.university_id || '').trim(),
           university_name: INSTITUTIONAL_TITLE,
+          requested_college_id: String(pendingCollegeManager.requested_college_id || '').trim(),
           requested_college_name: String(pendingCollegeManager.requested_college_name || '').trim().slice(0, 140),
           status: 'pending', is_archived: false,
           created_at: serverTimestamp(), updated_at: serverTimestamp()
@@ -7051,20 +7053,25 @@ async function collegeManagerRequestSignup(e) {
   if (!requireDb()) return;
   const fullName = $('collegeManagerApplicantName').value.trim().slice(0, 120);
   const phone = $('collegeManagerApplicantPhone').value.trim().slice(0, 30);
-  const requestedCollege = $('collegeManagerApplicantCollege').value.trim().slice(0, 140);
+  const requestedCollegeId = $('collegeManagerApplicantCollege').value;
   const email = $('collegeManagerApplicantEmail').value.trim().slice(0, 150);
   const password = $('collegeManagerApplicantPassword').value;
-  if (!fullName || phone.length < 6 || !requestedCollege || !email || password.length < 6) {
-    notify('أكمل بيانات طلب إدارة الكلية وتأكد من صحة رقم الهاتف وكلمة المرور.', 'error'); return;
+  if (!fullName || phone.length < 6 || !requestedCollegeId || !email || password.length < 6) {
+    notify('أكمل بيانات طلب إدارة الكلية واختر كلية معتمدة وتأكد من صحة رقم الهاتف وكلمة المرور.', 'error'); return;
   }
   try {
+    await loadPublicAcademicCatalogs();
     const resolution = await resolveCanonicalBahriUniversity();
     if (!resolution.university) throw new Error('تعذر تحديد سجل جامعة بحري النشط؛ لم يتم إنشاء الطلب.');
+    const selectedCollege = colleges.find(c => c.id === requestedCollegeId && c.university_id === resolution.university.id && isActiveRecord(c));
+    if (!selectedCollege) throw new Error('الكلية المختارة غير نشطة أو لا تتبع جامعة بحري. حدّث القائمة واختر كلية أخرى.');
     setSavedIntent('college_admin'); suppressAuthListener = true;
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_COLLEGE_MANAGER_KEY, cred.user.uid, {
-      full_name: fullName, phone, requested_college_name: requestedCollege,
+      full_name: fullName, phone,
+      requested_college_id: selectedCollege.id,
+      requested_college_name: selectedCollege.name,
       university_id: resolution.university.id
     });
     await sendEmailVerification(cred.user);
@@ -11525,10 +11532,27 @@ function switchHeadAuthTab(tab) {
   $('headAuthLoginPane')?.classList.toggle('hidden', tab !== 'login');
   $('headAuthRequestPane')?.classList.toggle('hidden', tab !== 'request');
 }
-function switchCollegeAuthTab(tab) {
+async function switchCollegeAuthTab(tab) {
   document.querySelectorAll('[data-action="college-auth-tab"]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   $('collegeAuthLoginPane')?.classList.toggle('hidden', tab !== 'login');
   $('collegeAuthRequestPane')?.classList.toggle('hidden', tab !== 'request');
+  if (tab === 'request') {
+    const select = $('collegeManagerApplicantCollege');
+    if (!select) return;
+    try {
+      await loadPublicAcademicCatalogs();
+      const activeUniversity = universities.find(u => isBahriUniversityRecord(u) && isActiveRecord(u));
+      const active = colleges.filter(c => isActiveRecord(c) && c.university_id === activeUniversity?.id);
+      select.innerHTML = active.length
+        ? '<option value="">اختر الكلية من القائمة</option>' + active.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('')
+        : '<option value="">لا توجد كليات نشطة مسجلة حالياً</option>';
+      select.disabled = active.length === 0;
+    } catch (error) {
+      select.innerHTML = '<option value="">تعذر تحميل الكليات؛ أعد المحاولة</option>';
+      select.disabled = true;
+      notify('تعذر تحميل قائمة الكليات المعتمدة: ' + friendlyError(error), 'error');
+    }
+  }
 }
 
 async function refreshUniversityManagerRequestAvailability() {
