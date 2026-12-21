@@ -6702,13 +6702,22 @@ async function loadStudentOwnResult(student) {
     {key:'supplementary_result', title:'نتيجة الملاحق'},
     {key:'repeat_result', title:'نتيجة الإعادة'}
   ].filter(x => record[x.key] && Array.isArray(record[x.key].subjects));
+  // Backward compatibility: show older published result documents that stored
+  // their subjects and GPA at the document root instead of a result-type object.
+  if (!entries.length && Array.isArray(record.subjects) && record.subjects.length) {
+    entries.push({
+      key:'__legacy_root__',
+      title:'النتيجة الأكاديمية',
+      legacy:true
+    });
+  }
   if (!entries.length) {
     target.innerHTML = '<div class="empty">لم تُنشر نتيجة لهذا الحساب حتى الآن.</div>';
     if (badge) { badge.textContent = 'لم تُنشر بعد'; badge.className = 'pill neutral'; }
     return;
   }
   target.innerHTML = entries.map(entry => {
-    const result=record[entry.key], courses=result.subjects||[];
+    const result=entry.legacy ? record : record[entry.key], courses=result.subjects||[];
     const rows=courses.map((course,index)=>{
       const en=String(course.name_en||course.name||course.subject_en||'—');
       const ar=String(course.name_ar||course.subject_ar||RESULT_COURSE_NAMES_AR[en]||'سيُضاف الاسم العربي بعد المراجعة');
@@ -6769,6 +6778,13 @@ function renderStudentPortal(st) {
       console.warn('Student result lookup failed:', error);
       const target = $('studentResultContent');
       if (target) target.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
+    });
+    // Load the saved college/batch exam schedule as soon as the student portal opens.
+    // Do not wait for the attendance-history panel to be opened.
+    loadExams(st).catch(error => {
+      console.warn('Student exam schedule lookup failed:', error);
+      const target = $('studentExamStartCountdown');
+      if (target) target.textContent = 'تعذر تحميل موعد الامتحانات حالياً. حاول تحديث الصفحة.';
     });
     renderAdminSciencesStudentExtras(st);
   }
@@ -6949,7 +6965,15 @@ async function loadExams(student = studentRecord) {
       await loadExamScopeOptions();
       docs = await getDocs(query(collection(db, 'exams'), orderBy('exam_date', 'asc'), limit(100)));
     } else if (student?.university_id && student?.college_name) {
-      const collegeDocs = await getDocs(query(collection(db,'exams'),where('audience','==','college'),where('university_id','==',student.university_id),orderBy('exam_date','asc'),limit(100)));
+      const collegeDocs = await getDocs(query(
+        collection(db,'exams'),
+        where('audience','==','college'),
+        where('university_id','==',student.university_id),
+        where('university_name','==',student.university_name || INSTITUTIONAL_TITLE),
+        where('college_name','==',student.college_name),
+        orderBy('exam_date','asc'),
+        limit(100)
+      ));
       examsCache = collegeDocs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>{
         if(isArchived(x)||x.is_active===false)return false;
         if(!academicNamesEquivalent(x.college_name||'',student.college_name,'college'))return false;
