@@ -7760,6 +7760,12 @@ function getStudentAcademicSelection(prefix) {
 
 async function loadPublicAcademicCatalogs() {
   if (!db) return;
+  // Preserve the user's current choices when the catalog is refreshed on submit.
+  const selectedHierarchy = Object.fromEntries(['signupStudent', 'completeStudent', 'student'].map(prefix => [prefix, {
+    universityId: $(prefix + 'UniversityId')?.value || (prefix === 'student' ? $('studentUniId')?.value : '') || '',
+    collegeId: $(prefix + 'CollegeId')?.value || (prefix === 'student' ? $('studentCollegeId')?.value : '') || '',
+    specializationId: $(prefix + 'SpecializationId')?.value || (prefix === 'student' ? $('studentSpecId')?.value : '') || ''
+  }]));
   try {
     const universityDocs = await getActiveBahriUniversityDocs();
     universities = universityDocs
@@ -7806,7 +7812,7 @@ async function loadPublicAcademicCatalogs() {
     });
     specializations = [...specializationMap.values()];
 
-    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix));
+    ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix, selectedHierarchy[prefix] || {}));
     const collegeDatalist = $('collegesDatalist');
     if (collegeDatalist) {
       collegeDatalist.innerHTML = [...new Set(colleges.map(c => c.name).filter(Boolean))]
