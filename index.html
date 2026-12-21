@@ -4037,8 +4037,9 @@ async function reviewCollegeHeadRequest(id, status) {
     notify('الطلب غير صالح أو لا يتبع كليتك، أو تمت مراجعته مسبقاً.', 'error');
     return;
   }
+  let spec = null;
   if (status === 'approved') {
-    const spec = specializations.find(s => s.id === req.specialization_id &&
+    spec = specializations.find(s => s.id === req.specialization_id &&
       s.university_id === profile.university_id && s.college_id === profile.college_id &&
       isActiveRecord(s) && academicNamesEquivalent(s.name, req.major));
     if (!spec || !['male', 'female'].includes(req.gender)) {
