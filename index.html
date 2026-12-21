@@ -4165,7 +4165,9 @@ async function reviewCollegeManagerRequest(id,status) {
       const requestedMatches=collegesList.filter(x=>academicNamesEquivalent(x.name,req.requested_college_name,'college'));
       const college=selectedCollegeId
         ? collegesList.find(x=>x.id===selectedCollegeId)
-        : (requestedMatches.length===1?requestedMatches[0]:null);
+        : (req.requested_college_id
+            ? collegesList.find(x=>x.id===req.requested_college_id)
+            : (requestedMatches.length===1?requestedMatches[0]:null));
       if(!college || college.university_id!==profile.university_id) {
         notify(requestedMatches.length>1?'اسم الكلية يطابق أكثر من كلية؛ اختر الكلية الصحيحة من القائمة.':'لم يتم العثور على كلية نشطة مطابقة؛ اختر الكلية الصحيحة من القائمة.', 'error');
         return;
