@@ -748,13 +748,14 @@ service cloud.firestore {
     function isValidStudent(data) {
       return data.keys().hasAll(['full_name', 'university_number', 'major', 'qr_token', 'created_by', 'created_at', 'updated_at']) &&
         data.keys().hasOnly([
-          'user_id', 'full_name', 'university_number', 'major', 'department', 'batch',
+          'user_id', 'full_name', 'full_name_en', 'university_number', 'major', 'department', 'batch',
           'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'qr_token', 'lock_id',
           'is_active', 'is_archived', 'created_by', 'created_at', 'updated_at', 'archived_at', 'archived_by',
           'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at'
         ]) &&
         (!('user_id' in data) || (data.user_id is string && data.user_id.size() <= 128)) &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
+        (!('full_name_en' in data) || (data.full_name_en is string && data.full_name_en.size() <= 160)) &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         (!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
@@ -821,15 +822,19 @@ service cloud.firestore {
           'status', 'created_at', 'updated_at'
         ]) &&
         data.keys().hasOnly([
-          'user_id', 'student_id', 'full_name', 'university_number',
-          'university_name', 'college_name', 'major', 'batch', 'department',
+          'user_id', 'student_id', 'full_name', 'full_name_en', 'university_number',
+          'university_id', 'university_name', 'college_id', 'college_name', 'specialization_id', 'major', 'batch', 'department',
           'status', 'created_at', 'updated_at', 'reviewed_by', 'reviewed_at',
           'gender', 'gender_verified', 'gender_verified_by', 'gender_verified_at'
         ]) &&
         isValidId(data.user_id) && data.user_id == uid &&
         isValidId(data.student_id) && data.student_id == uid &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
+        (!('full_name_en' in data) || (data.full_name_en is string && data.full_name_en.size() <= 160)) &&
         data.university_number is string && data.university_number.size() >= 1 && data.university_number.size() <= 40 &&
+        (!('university_id' in data) || (data.university_id is string && data.university_id.size() <= 128)) &&
+        (!('college_id' in data) || (data.college_id is string && data.college_id.size() <= 128)) &&
+        (!('specialization_id' in data) || (data.specialization_id is string && data.specialization_id.size() <= 128)) &&
         data.university_name is string && data.university_name.size() >= 2 && data.university_name.size() <= 140 &&
         data.major is string && data.major.size() >= 1 && data.major.size() <= 120 &&
         ((!('department' in data) || (data.department is string && data.department.size() >= 1 && data.department.size() <= 120)) &&
