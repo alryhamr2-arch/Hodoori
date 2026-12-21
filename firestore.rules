@@ -1640,12 +1640,14 @@ match /test/connection {
         incoming().full_name.size() <= 120 &&
         incoming().phone is string && incoming().phone.size() >= 6 &&
         incoming().phone.size() <= 30 &&
+        (!('requested_college_id' in incoming()) || (incoming().requested_college_id is string && incoming().requested_college_id.size() <= 128)) &&
+        incoming().requested_college_name is string && incoming().requested_college_name.size() >= 1 && incoming().requested_college_name.size() <= 140 &&
         isActiveBahriUniversityId(incoming().university_id) &&
         incoming().status == 'pending' && incoming().is_archived == false &&
         incoming().created_at == request.time && incoming().updated_at == request.time &&
         incoming().keys().hasOnly([
           'user_id','full_name','email','phone','university_id','university_name',
-          'requested_college_name','status','is_archived','created_at','updated_at'
+          'requested_college_id','requested_college_name','status','is_archived','created_at','updated_at'
         ]);
       // University manager may correct the pending application fields only.
       // The university/owner identity and original submission metadata remain immutable.
