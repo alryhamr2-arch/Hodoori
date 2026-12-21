@@ -6638,9 +6638,6 @@ function renderStudentPortal(st) {
       (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
       (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
       '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
-  } else {
-    $('studentPortalDetails').textContent = '';
-  }
   {
     loadStudentHeadRequestPanel(st);
     loadStudentOwnResult(st).catch(error => {
