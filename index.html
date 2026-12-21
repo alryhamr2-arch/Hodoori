@@ -3808,7 +3808,8 @@ function academicCatalogRecordMatches(record,value,kind='specialization'){
 }
 function academicStudentSpecializationMatches(student,value){
  if(academicCatalogRecordMatches({name:student.major||student.specialization_name,name_en:student.major_en||student.specialization_name_en},value,'specialization'))return true;
- const linked=specializations.find(x=>x.id===(student.specialization_id||student.specializationId));
+ const catalog=[...(specializations||[]),...(universityAdminCache?.specializations||[])];
+ const linked=catalog.find(x=>x.id===(student.specialization_id||student.specializationId));
  return !!linked&&academicCatalogRecordMatches(linked,value,'specialization');
 }
 async function translateBahriAcademicCatalog(){
@@ -4574,7 +4575,7 @@ async function importUniversityResults(){
  const typedCollege=isCollegeManager?String(profile.college_name||'').trim():String($('uniResultCollege')?.value||'').trim();
  if(!isCollegeManager&&typedCollege&&!universityAdminCache.university)await loadUniversityAdminData();
  const equivalentCollege=isCollegeManager?[]:universityAdminCache.colleges.filter(c=>isActiveRecord(c)&&!isArchived(c)&&academicCatalogRecordMatches(c,typedCollege,'college'));
- const studentsForCollegeName=isCollegeManager?[]:universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&academicNamesEquivalent(s.college_name||'',typedCollege,'college')||academicCatalogRecordMatches(colleges.find(c=>c.id===s.college_id),typedCollege,'college'));
+ const studentsForCollegeName=isCollegeManager?[]:universityAdminCache.students.filter(s=>isActiveRecord(s)&&!isArchived(s)&&(academicNamesEquivalent(s.college_name||'',typedCollege,'college')||academicCatalogRecordMatches(universityAdminCache.colleges.find(c=>c.id===s.college_id),typedCollege,'college')));
  const linkedCollegeIds=[...new Set(studentsForCollegeName.map(s=>s.college_id).filter(Boolean))];
  let college=isCollegeManager?{id:profile.college_id,name:profile.college_name}:equivalentCollege.length===1?equivalentCollege[0]:linkedCollegeIds.length===1?{id:linkedCollegeIds[0],name:typedCollege}:null;
  if(!college&&!isCollegeManager&&typedCollege){college=await ensureUniversityAdminCollege(typedCollege);}
