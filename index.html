@@ -4099,16 +4099,12 @@ async function reviewCollegeHeadRequest(id, status) {
         throw new Error('الحساب مرتبط بتعيين رئيس تخصص مختلف.');
       }
       const now = serverTimestamp();
+      // Build an allowlisted profile instead of spreading an old student profile.
+      // Firestore rules intentionally reject unknown profile fields during role promotion.
       const profileData = {
-        ...(existingProfile || {
-          full_name: req.full_name,
-          email: req.email,
-          created_at: now
-        }),
-        // Always persist the document UID; older student profiles may not contain this field.
         id,
-        full_name: existingProfile?.full_name || req.full_name,
-        email: existingProfile?.email || req.email,
+        full_name: String(existingProfile?.full_name || req.full_name || student.full_name || '').trim().slice(0, 120),
+        email: String(existingProfile?.email || req.email || auth.currentUser.email || '').trim().slice(0, 150),
         role: 'head',
         roles: ['head', 'student'],
         gender: req.gender,
@@ -4123,8 +4119,13 @@ async function reviewCollegeHeadRequest(id, status) {
         is_active: true,
         is_archived: false,
         is_primary_admin: false,
+        created_at: existingProfile?.created_at || now,
         updated_at: now
       };
+      if (!profileData.full_name || profileData.full_name.length < 1 ||
+          !profileData.email || profileData.email.length < 3) {
+        throw new Error('اسم الطالب أو البريد الإلكتروني غير مكتمل في الطلب؛ لا يمكن إنشاء ملف رئيس التخصص.');
+      }
       reviewStage = 'تحديث بيانات الطالب';
       const write = writeBatch(db);
       write.update(doc(db, 'students', id), {
