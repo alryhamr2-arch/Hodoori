@@ -1195,7 +1195,12 @@ match /test/connection {
           resource.data.university_id == myProfile().university_id ||
           (exists(/databases/$(database)/documents/head_requests/$(uid)) &&
            get(/databases/$(database)/documents/head_requests/$(uid)).data.university_id == myProfile().university_id)
-        ))
+        )) ||
+        (isCollegeAdmin() &&
+          exists(/databases/$(database)/documents/head_requests/$(uid)) &&
+          get(/databases/$(database)/documents/head_requests/$(uid)).data.user_id == uid &&
+          get(/databases/$(database)/documents/head_requests/$(uid)).data.university_id == myProfile().university_id &&
+          get(/databases/$(database)/documents/head_requests/$(uid)).data.college_id == myProfile().college_id)
       );
       allow list: if
         (isAdmin() && resource.data.role in ['admin', 'university_admin', 'college_admin', 'head']) ||
