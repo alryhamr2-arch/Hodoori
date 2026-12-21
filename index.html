@@ -4094,11 +4094,14 @@ async function reviewCollegeHeadRequest(id, status) {
       const now = serverTimestamp();
       const profileData = {
         ...(existingProfile || {
-          id,
           full_name: req.full_name,
           email: req.email,
           created_at: now
         }),
+        // Always persist the document UID; older student profiles may not contain this field.
+        id,
+        full_name: existingProfile?.full_name || req.full_name,
+        email: existingProfile?.email || req.email,
         role: 'head',
         roles: ['head', 'student'],
         gender: req.gender,
@@ -12211,7 +12214,7 @@ initDb();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=70').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js?v=71').catch(function (error) {
       console.warn('تعذر تجهيز وضع التطبيق:', error);
     });
   });
