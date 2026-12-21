@@ -3847,8 +3847,9 @@ async function replaceBahriAcademicCatalogWithEnglish(){
 }
 
 function officialSpecializationsForCurrentCollege(){
- const name=collegeSpecializationNameKey(profile?.college_name||'');
- const match=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(group=>group.keys.some(key=>name===collegeSpecializationNameKey(key)));
+ const linkedCollege=(colleges||[]).find(c=>c.id===profile?.college_id)||{};
+ const names=[profile?.college_name,linkedCollege.name,linkedCollege.name_ar].filter(Boolean).map(collegeSpecializationNameKey);
+ const match=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.find(group=>group.keys.some(key=>names.includes(collegeSpecializationNameKey(key))));
  return match?match.names:[];
 }
 async function addMissingOfficialCollegeSpecializations(){
@@ -3949,9 +3950,9 @@ async function importOfficialSpecializationsForCollege(college,scope){
  if(!requireDb()||!college?.id||!college?.university_id||!college?.name)return;
  if(scope==='college'&&(!roleIsCollegeAdmin()||currentPortal!=='college'||college.id!==profile.college_id))return;
  if(scope==='university'&&(!roleIsUniversityAdmin()||currentPortal!=='university'||college.university_id!==profile.university_id))return;
- const key=collegeSpecializationNameKey(college.name);
+ const collegeKeys=[college.name,college.name_ar].filter(Boolean).map(collegeSpecializationNameKey);
  const groups=OFFICIAL_COLLEGE_SPECIALIZATION_CATALOG.filter(group=>group.keys.some(k=>{
-  const candidate=collegeSpecializationNameKey(k);return key===candidate;
+  const candidate=collegeSpecializationNameKey(k);return collegeKeys.includes(candidate);
  }));
  const names=[...new Set(groups.flatMap(group=>group.names||[]))];
  if(!names.length)return notify('لا توجد تخصصات منشورة بوضوح لهذه الكلية في الدليل الرسمي. يمكن إضافتها يدوياً بعد التحقق.','warn');
