@@ -1307,7 +1307,8 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
               <strong>تسجيل الطالب:</strong> أدخل الاسم والرقم الجامعي والكلية والتخصص والدفعة. ستراجع إدارة الجامعة البيانات الأكاديمية قبل ربطها بالسجلات.
             </div>
             <form id="studentSignupForm">
-              <div class="field"><label>الاسم</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
+              <div class="field"><label>الاسم باللغة العربية</label><input id="signupStudentName" maxlength="120" autocomplete="name" required></div>
+              <div class="field"><label>الاسم باللغة الإنجليزية كما ظهر في كشف النتائج السابق</label><input id="signupStudentNameEn" maxlength="160" autocomplete="off" dir="ltr" lang="en" required placeholder="Example: Mohamed Ahmed Ali"><div class="hint">اكتب اسمك باللغة الإنجليزية بنفس الطريقة التي ظهر بها في كشف نتائجك السابق، لضمان مطابقة نتائجك تلقائياً.</div></div>
               <div class="field"><label>الرقم الجامعي</label><input id="signupStudentNumber" maxlength="40" required></div>
               <select id="signupStudentUniversityId" class="hidden" aria-hidden="true" tabindex="-1"></select>
               <div class="field"><label>الكلية</label><select id="signupStudentCollegeId" required><option value="">جارٍ تحميل الكليات المعتمدة...</option></select></div>
@@ -4491,7 +4492,7 @@ async function importUniversityResults(){
    const duplicateSource=(numberIdentities.get(resultNumberKey(g.number))?.size||0)>1;
    const numberMatches=studentsForResults.filter(s=>isActiveRecord(s)&&!isArchived(s)&&resultNumberKey(s.university_number)===resultNumberKey(g.number));
    const scoped=numberMatches.filter(s=>s.university_id===profile.university_id&&s.college_id===college.id&&sameCollegeBatch(s,batch));
-   const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name,g.name));
+   const exact=scoped.filter(s=>academicNamesEquivalent(s.major||s.specialization_name||'',g.specialization)&&resultNameMatches(s.full_name_en||s.full_name,g.name));
    if(!duplicateSource&&exact.length===1&&exact[0].user_id){
     const student=exact[0],uid=student.user_id;
     if(!matched.has(uid))matched.set(uid,{student,subjects:[],gpa:'',academic_status:''});
@@ -5573,6 +5574,7 @@ async function flushPendingRegistrations(user) {
         const studentData = {
           user_id: user.uid,
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
+          full_name_en: String(pendingStudent.full_name_en || '').trim().replace(/\s+/g, ' ').slice(0, 160),
           university_number: universityNumber,
           university_id: String(pendingStudent.university_id || '').trim(),
           college_id: String(pendingStudent.college_id || '').trim(),
@@ -5599,6 +5601,7 @@ async function flushPendingRegistrations(user) {
         await setDoc(submissionRef, {
           user_id: user.uid, student_id: user.uid,
           full_name: String(pendingStudent.full_name || '').trim().slice(0, 120),
+          full_name_en: String(pendingStudent.full_name_en || '').trim().replace(/\s+/g, ' ').slice(0, 160),
           university_number: String(pendingStudent.university_number || '').trim().slice(0, 40),
           university_id: String(pendingStudent.university_id || '').trim(),
           college_id: String(pendingStudent.college_id || '').trim(),
@@ -7009,13 +7012,14 @@ async function studentSignup(e) {
   await loadPublicAcademicCatalogs();
   const fullName = $('signupStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
+  const fullNameEn = $('signupStudentNameEn').value.trim().replace(/\s+/g, ' ').slice(0, 160);
   const academicSelection = getStudentAcademicSelection('signupStudent');
   const collegeName = academicSelection?.college.name || '';
   const major = academicSelection?.specialization.name || '';
   const batchName = $('signupStudentBatch').value.trim().replace(/\s+/g, ' ').slice(0, 40);
   const email = $('signupStudentEmail').value.trim();
   const password = $('signupStudentPassword').value;
-  if (!fullName || !universityNumber || !academicSelection || !batchName) {
+  if (!fullName || !fullNameEn || !universityNumber || !academicSelection || !batchName) {
     notify('اختر كلية وتخصصاً معتمدين، وأكمل الاسم والرقم الجامعي والدفعة.', 'error');
     return;
   }
@@ -7027,7 +7031,7 @@ async function studentSignup(e) {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: fullName });
     writePendingRecord(PENDING_STUDENT_KEY, cred.user.uid, {
-      full_name: fullName, university_number: universityNumber,
+      full_name: fullName, full_name_en: fullNameEn, university_number: universityNumber,
       university_id: academicSelection.university.id,
       college_id: academicSelection.college.id, specialization_id: academicSelection.specialization.id,
       university_name: academicSelection.university.name, college_name: collegeName, major, batch: batchName
