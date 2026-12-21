@@ -1749,6 +1749,9 @@ match /test/connection {
           slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__' + headBatch() + '__female'
         )) ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id)) ||
+        (isCollegeAdmin() && (resource == null ||
+          (resource.data.university_id == myProfile().university_id &&
+           resource.data.college_id == myProfile().college_id))) ||
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           (slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
