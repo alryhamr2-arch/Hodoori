@@ -1658,7 +1658,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
           <div class="field"><label for="uniAdminSpecCollege">اختر الكلية</label><select id="uniAdminSpecCollege" required><option value="">اختر كلية نشطة</option></select></div>
           <div class="field"><label for="uniAdminSpecName">اسم التخصص</label><input id="uniAdminSpecName" maxlength="120" required placeholder="اكتب اسم التخصص يدوياً"></div>
           <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
-          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><div class="actions"><button class="btn secondary" type="button" data-action="uni-admin-audit-specializations">فحص التخصصات الحالية دون تعديل</button><button class="btn secondary" type="button" data-action="uni-admin-translate-academic-catalog">إضافة الأسماء الإنجليزية للكليات والتخصصات المعتمدة</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button></div>
+          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><div class="actions"><button class="btn secondary" type="button" data-action="uni-admin-audit-specializations">فحص التخصصات الحالية دون تعديل</button><button class="btn secondary" type="button" data-action="uni-admin-replace-academic-catalog-english">استبدال أسماء الكليات والتخصصات بالعربية بالإنجليزية</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button></div>
         </form>
         <div id="uniAdminOfficialImportReport" class="notice hidden" style="margin-top:14px" aria-live="polite"></div>
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
@@ -3803,8 +3803,9 @@ function academicEnglishName(value,kind='specialization'){
 }
 function academicCatalogRecordMatches(record,value,kind='specialization'){
  const input=String(value||'').trim();if(!input||!record)return false;
- const english=String(record.name_en||record.english_name||academicEnglishName(record.name,kind)||'').trim();
- return academicNamesEquivalent(record.name,input,kind)||!!english&&normalizeAcademicName(english)===normalizeAcademicName(input);
+ const arabic=String(record.name_ar||record.name||'').trim();
+ const english=String(record.name_en||record.english_name||academicEnglishName(arabic,kind)||record.name||'').trim();
+ return academicNamesEquivalent(record.name,input,kind)||academicNamesEquivalent(arabic,input,kind)||!!english&&normalizeAcademicName(english)===normalizeAcademicName(input);
 }
 function academicStudentSpecializationMatches(student,value){
  if(academicCatalogRecordMatches({name:student.major||student.specialization_name,name_en:student.major_en||student.specialization_name_en},value,'specialization'))return true;
@@ -3812,9 +3813,10 @@ function academicStudentSpecializationMatches(student,value){
  const linked=catalog.find(x=>x.id===(student.specialization_id||student.specializationId));
  return !!linked&&academicCatalogRecordMatches(linked,value,'specialization');
 }
-async function translateBahriAcademicCatalog(){
+async function replaceBahriAcademicCatalogWithEnglish(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
- const target=$('uniAdminOfficialImportReport');if(target){target.classList.remove('hidden');target.textContent='جارٍ تجهيز الأسماء الإنجليزية للكليات والتخصصات…';}
+ const target=$('uniAdminOfficialImportReport');
+ if(target){target.classList.remove('hidden');target.textContent='جارٍ استبدال أسماء الكليات والتخصصات بالعربية بالإنجليزية…';}
  try{
   const universityId=String(profile.university_id||'');
   const [collegeDocs,specDocs]=await Promise.all([
@@ -3822,13 +3824,26 @@ async function translateBahriAcademicCatalog(){
    getAllDocsPaged('specializations',[where('university_id','==',universityId)])
   ]);
   const ops=[],untranslated=[];
-  for(const d of collegeDocs){const row={id:d.id,...d.data()},nameEn=academicEnglishName(row.name,'college');if(nameEn&&row.name_en!==nameEn)ops.push({ref:d.ref,data:{name_en:nameEn,english_name:nameEn,updated_at:serverTimestamp()}});else if(!nameEn)untranslated.push('كلية: '+row.name);}
-  for(const d of specDocs){const row={id:d.id,...d.data()},nameEn=academicEnglishName(row.name,'specialization');if(nameEn&&row.name_en!==nameEn)ops.push({ref:d.ref,data:{name_en:nameEn,english_name:nameEn,updated_at:serverTimestamp()}});else if(!nameEn)untranslated.push('تخصص: '+row.name+' ('+(row.college_name||'كلية غير محددة')+')');}
+  const prepare=(docSnap,kind)=>{
+   const row={id:docSnap.id,...docSnap.data()};
+   const sourceArabic=String(row.name_ar||row.name||'').trim();
+   const translated=String(row.name_en||row.english_name||academicEnglishName(sourceArabic,kind)||'').trim();
+   if(!translated){untranslated.push((kind==='college'?'College: ':'Specialization: ')+sourceArabic);return;}
+   if(row.name!==translated||row.name_ar!==sourceArabic||row.name_en!==translated||row.english_name!==translated){
+    ops.push({ref:docSnap.ref,data:{name:translated,name_ar:sourceArabic,name_en:translated,english_name:translated,updated_at:serverTimestamp()}});
+   }
+  };
+  collegeDocs.forEach(d=>prepare(d,'college'));
+  specDocs.forEach(d=>prepare(d,'specialization'));
   for(let i=0;i<ops.length;i+=400){const batch=writeBatch(db);ops.slice(i,i+400).forEach(op=>batch.update(op.ref,op.data));await batch.commit();}
-  const summary='تم تحديث '+ops.length+' اسماً إنجليزياً في السجلات المعتمدة. '+(untranslated.length?'تحتاج '+untranslated.length+' أسماء إلى مراجعة ترجمة قبل اعتمادها.':'تمت ترجمة جميع الأسماء التي أمكن مطابقتها مع القاموس الأكاديمي.');
-  if(target){target.innerHTML='<strong>'+esc(summary)+'</strong>'+(untranslated.length?'<p>أسماء تحتاج مراجعة:</p><ul>'+untranslated.slice(0,60).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');}
-  notify(summary,untranslated.length?'warn':'good');await loadUniversityAdminData();
- }catch(error){console.error('Academic catalog translation failed:',error);notify('تعذر تحديث الأسماء الإنجليزية: '+friendlyError(error),'error');}
+  const summary='تم اعتماد الإنجليزية اسماً أساسياً وتحديث '+ops.length+' سجلاً. '+(untranslated.length?'تبقى '+untranslated.length+' أسماء بلا ترجمة مؤكدة ولم يتم تغييرها حتى لا نعتمد ترجمة خاطئة.':'جميع سجلات الكليات والتخصصات لها أسماء إنجليزية معتمدة.');
+  if(target){target.innerHTML='<strong>'+esc(summary)+'</strong>'+(untranslated.length?'<p>أسماء تحتاج ترجمة ومراجعة:</p><ul>'+untranslated.slice(0,100).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');}
+  notify(summary,untranslated.length?'warn':'good');
+  await loadUniversityAdminData();
+ }catch(error){
+  console.error('English academic catalog replacement failed:',error);
+  notify('تعذر استبدال الأسماء: '+friendlyError(error),'error');
+ }
 }
 
 function officialSpecializationsForCurrentCollege(){
@@ -3947,7 +3962,7 @@ async function importOfficialSpecializationsForCollege(college,scope){
   if(!missing.length)return notify('كل التخصصات المنشورة في الدليل موجودة بالفعل لهذه الكلية.','good');
   let added=0;
   for(const name of missing){
-   await addDoc(collection(db,'specializations'),{name,code:'',college_id:college.id,college_name:college.name,university_id:college.university_id,university_name:college.university_name||profile.university_name||INSTITUTIONAL_TITLE,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});
+   const englishName=academicEnglishName(name,'specialization')||name;await addDoc(collection(db,'specializations'),{name:englishName,name_ar:name,name_en:englishName,english_name:englishName,code:'',college_id:college.id,college_name:college.name,university_id:college.university_id,university_name:college.university_name||profile.university_name||INSTITUTIONAL_TITLE,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});
    added++;
   }
   notify('تمت إضافة '+added+' تخصصاً رسمياً إلى '+college.name+'. لم تتكرر السجلات الموجودة.','good');
@@ -3969,7 +3984,7 @@ async function saveCollegeSpecialization(e){
  const name=String($('collegeNewSpecializationName')?.value||'').trim().slice(0,120),code=String($('collegeNewSpecializationCode')?.value||'').trim().slice(0,30);
  if(!name)return notify('اكتب اسم التخصص أولاً.','error');
  if(specializations.some(x=>x.university_id===profile.university_id&&x.college_id===profile.college_id&&academicNamesEquivalent(x.name,name,'specialization')))return notify('هذا التخصص مسجل بالفعل في كليتك.','error');
- try{await addDoc(collection(db,'specializations'),{name,code,college_id:profile.college_id,college_name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});$('collegeSpecializationForm').reset();notify('تمت إضافة التخصص إلى كليتك فقط.','good');await loadCollegeAdminPortalData();}
+ try{const englishName=academicEnglishName(name,'specialization')||name;await addDoc(collection(db,'specializations'),{name:englishName,name_ar:name,name_en:englishName,english_name:englishName,code,college_id:profile.college_id,college_name:profile.college_name,university_id:profile.university_id,university_name:profile.university_name,is_active:true,is_archived:false,created_by:auth.currentUser.uid,created_at:serverTimestamp()});$('collegeSpecializationForm').reset();notify('تمت إضافة التخصص إلى كليتك فقط.','good');await loadCollegeAdminPortalData();}
  catch(error){console.error('College specialization create failed:',error);notify('تعذرت إضافة التخصص: '+friendlyError(error),'error');}
 }
 async function toggleCollegeSpecialization(id,archive){
@@ -11632,7 +11647,7 @@ document.addEventListener('click', async e => {
     else if (a === 'add-official-bahri-colleges') await addOfficialBahriColleges();
     else if (a === 'uni-admin-import-official-specializations') { const selected=(universityAdminCache.colleges||[]).find(c=>c.id===$('uniAdminSpecCollege')?.value&&c.university_id===profile?.university_id&&isActiveRecord(c)); if(!selected)return notify('اختر كلية نشطة أولاً.','warn'); await importOfficialSpecializationsForCollege({...selected,university_name:universityAdminCache.university?.name||profile.university_name},'university'); }
     else if (a === 'uni-admin-audit-specializations') await auditUniversitySpecializations();
-    else if (a === 'uni-admin-translate-academic-catalog') { if(!confirm('سيتم إضافة الاسم الإنجليزي إلى سجلات الكليات والتخصصات التي لها ترجمة موثوقة في القاموس، دون تغيير الأسماء العربية أو معرّفات السجلات. هل تريد المتابعة؟'))return; await translateBahriAcademicCatalog(); }
+    else if (a === 'uni-admin-replace-academic-catalog-english') { if(!confirm('سيتم جعل الاسم الإنجليزي هو الاسم الأساسي الظاهر للكليات والتخصصات، مع الاحتفاظ بالاسم العربي في حقل منفصل ومعرّفات السجلات كما هي. الأسماء التي لا تتوفر لها ترجمة مؤكدة ستُترك دون تغيير وتظهر في التقرير. هل تريد المتابعة؟'))return; await replaceBahriAcademicCatalogWithEnglish(); }
     else if (a === 'uni-admin-import-all-official-specializations') { if(!confirm('سيتم استيراد كل التخصصات المنشورة رسمياً للكليات النشطة دون تكرار الموجود. هل تريد المتابعة؟'))return; await importOfficialSpecializationsForAllColleges(); }
     else if (a === 'college-review-head') await reviewCollegeHeadRequest(b.dataset.id, b.dataset.status);
     else if (a === 'college-toggle-specialization') await toggleCollegeSpecialization(b.dataset.id, b.dataset.archived === 'true');
