@@ -430,7 +430,7 @@ service cloud.firestore {
       let specializationPath = /databases/$(database)/documents/specializations/$(data.specialization_id);
       let college = get(collegePath);
       let specialization = get(specializationPath);
-      return isUniversityAdmin() &&
+      return (isUniversityAdmin() || (isCollegeAdmin() && data.college_id == manager.college_id)) &&
         data.keys().hasAll(['id', 'full_name', 'email', 'role', 'created_at', 'updated_at']) &&
         data.id == uid &&
         data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 120 &&
@@ -1383,8 +1383,31 @@ match /test/connection {
           )
         );
       allow update: if isValidId(studentId) && (
-        
         (
+          isCollegeAdmin() &&
+          studentId == existing().user_id &&
+          existing().user_id == incoming().user_id &&
+          existing().university_id == myProfile().university_id &&
+          existing().college_id == myProfile().college_id &&
+          existing().specialization_id is string &&
+          existing().batch is string &&
+          existsAfter(/databases/$(database)/documents/head_requests/$(studentId)) &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.status == 'approved' &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.user_id == studentId &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.university_id == existing().university_id &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.college_id == existing().college_id &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.specialization_id == existing().specialization_id &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.batch == existing().batch &&
+          getAfter(/databases/$(database)/documents/head_requests/$(studentId)).data.gender == incoming().gender &&
+          incoming().gender in ['male','female'] &&
+          incoming().gender_verified == true &&
+          incoming().gender_verified_by == request.auth.uid &&
+          incoming().gender_verified_at == request.time &&
+          incoming().updated_at == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'gender','gender_verified','gender_verified_by','gender_verified_at','updated_at'
+          ])
+        ) || (
           canManagerAssignStudentAcademicData(existing(), incoming()) &&
           incoming().updated_at == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
@@ -1753,12 +1776,12 @@ match /test/connection {
         getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data.role == 'head';
       allow update: if (
         approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data) &&
-        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
-        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
+        incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
         incoming().is_active == true && incoming().approved_by == request.auth.uid &&
         incoming().approved_at == request.time &&
-        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().batch + '__' + incoming().gender &&
         (resource.data.is_active != true || resource.data.uid == incoming().uid) &&
         existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
@@ -1875,8 +1898,31 @@ match /test/connection {
         isNotArchived(incoming()) &&
         incoming().created_at == request.time &&
         incoming().updated_at == request.time;
-      // Approval and rejection are performed only by the scoped callable function.
-      allow update, delete: if false;
+      // The assigned college manager may review only a pending request in their own college.
+      allow update: if isValidId(requestId) && isCollegeAdmin() &&
+        requestId == existing().user_id && existing().user_id == requestId &&
+        existing().status == 'pending' && existing().is_archived != true &&
+        existing().university_id == myProfile().university_id &&
+        existing().college_id == myProfile().college_id &&
+        existing().user_id != request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status','college_reviewed_by','college_reviewed_at','college_review_note',
+          'college_approved_by','college_approved_at','updated_at'
+        ]) &&
+        incoming().updated_at == request.time &&
+        (
+          (incoming().status == 'rejected' &&
+            incoming().college_reviewed_by == request.auth.uid &&
+            incoming().college_reviewed_at == request.time &&
+            incoming().college_review_note is string &&
+            incoming().college_review_note.size() <= 240 &&
+            !('college_approved_by' in incoming())) ||
+          (incoming().status == 'approved' &&
+            incoming().college_approved_by == request.auth.uid &&
+            incoming().college_approved_at == request.time &&
+            !('college_reviewed_by' in incoming()))
+        );
+      allow delete: if false;
     }
 
     // Examination notices are visible only to students in the matching university and college.
