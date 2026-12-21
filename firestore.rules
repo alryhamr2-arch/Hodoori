@@ -488,7 +488,7 @@ service cloud.firestore {
         incomingProfile.batch == existingProfile.batch &&
         incomingProfile.is_active == false &&
         incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
-        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)) &&
+        existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)) &&
         getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.uid == uid &&
         getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.is_active == false &&
         !isProtectedAdminData(existingProfile);
@@ -500,7 +500,7 @@ service cloud.firestore {
         existingAssignment.is_active == true &&
         existingAssignment.university_id == myProfile().university_id &&
         slotId == existingAssignment.university_id + '__' +
-          existingAssignment.specialization_id + '__' + existingAssignment.batch + '__' + existingAssignment.gender &&
+          existingAssignment.specialization_id + '__' + existingAssignment.gender &&
         incomingAssignment.uid == existingAssignment.uid &&
         incomingAssignment.gender == existingAssignment.gender &&
         incomingAssignment.university_id == existingAssignment.university_id &&
@@ -1752,8 +1752,8 @@ match /test/connection {
     match /head_assignments/{slotId} {
       allow get: if
         (isHead() && (
-          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__' + headBatch() + '__male' ||
-          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__' + headBatch() + '__female'
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__male' ||
+          slotId == myProfile().university_id + '__' + myProfile().specialization_id + '__female'
         )) ||
         (isUniversityAdmin() && (resource == null || resource.data.university_id == myProfile().university_id)) ||
         (isCollegeAdmin() && (resource == null ||
@@ -1762,19 +1762,23 @@ match /test/connection {
         (isVerifiedUser() &&
           exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
           (slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch + '__male' ||
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__male' ||
            slotId == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__' +
-            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.batch + '__female'));
-      allow list: if universityTenantMatches(resource.data);
+            get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id + '__female'));
+      allow list: if universityTenantMatches(resource.data) ||
+        (isCollegeAdmin() && resource.data.university_id == myProfile().university_id &&
+          resource.data.college_id == myProfile().college_id) ||
+        (isVerifiedUser() &&
+          exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+          resource.data.university_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.university_id &&
+          resource.data.specialization_id == get(/databases/$(database)/documents/students/$(request.auth.uid)).data.specialization_id);
       allow create: if approvedManagerHeadRequest(incoming().uid, getAfter(/databases/$(database)/documents/profiles/$(incoming().uid)).data) &&
         incoming().keys().hasAll(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().keys().hasOnly(['uid', 'gender', 'university_id', 'college_id', 'specialization_id', 'batch', 'is_active', 'approved_by', 'approved_at']) &&
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
         incoming().is_active == true && incoming().approved_by == request.auth.uid &&
         incoming().approved_at == request.time &&
-        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().batch + '__' + incoming().gender &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
         existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.user_id == incoming().uid &&
