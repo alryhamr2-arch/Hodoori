@@ -6305,7 +6305,26 @@ async function afterLogin(passedUser = null) {
       return;
     }
 
-    // 6. New student completing the 5 required academic fields inside Student Portal
+    // If the verified email handoff still has a saved registration, never ask the
+    // student to type the same data again. Keep it and offer a safe Firestore retry.
+    const savedStudentRegistration = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
+    if (savedStudentRegistration) {
+      profile = null;
+      studentRecord = null;
+      headRequestRecord = null;
+      authorizedPortal = 'student_registration_pending';
+      setRouteHash('student');
+      mountPortalTemplate('tpl-student-portal', 'student_complete');
+      $('studentVerifyCard')?.classList.add('hidden');
+      $('studentCompleteCard')?.classList.remove('hidden');
+      $('studentMainCard')?.classList.add('hidden');
+      $('studentHistoryCard')?.classList.add('hidden');
+      const card = $('studentCompleteCard');
+      if (card) card.innerHTML = '<div class="section-title"><h2>جارٍ تثبيت تسجيلك</h2></div><div class="notice warn">تم تأكيد بريدك واحتفظنا ببيانات تسجيلك. لم نطلب منك إعادة كتابتها؛ تعذر إكمال الحفظ في قاعدة البيانات حالياً. اضغط إعادة المحاولة بعد التأكد من اتصال الإنترنت.</div><div class="item"><strong>' + esc(savedStudentRegistration.full_name || user.displayName || 'الطالب') + '</strong><small>الرقم الجامعي: ' + esc(savedStudentRegistration.university_number || '—') + '</small><small>الكلية: ' + esc(savedStudentRegistration.college_name || '—') + ' · التخصص: ' + esc(savedStudentRegistration.major || '—') + '</small></div><button class="btn full" type="button" data-action="retry-student-registration">إعادة محاولة تثبيت البيانات وفتح صفحتي</button>';
+      return;
+    }
+
+    // 6. Legacy account without a saved registration payload.
     profile = null;
     studentRecord = null;
     headRequestRecord = null;
@@ -11736,6 +11755,7 @@ document.addEventListener('click', async e => {
     else if (a === 'student-lock') await lockStudentPortal();
     else if (a === 'student-passkey-unlock') await unlockStudentPortal();
     else if (a === 'student-full-signout') await studentFullSignOut();
+    else if (a === 'retry-student-registration' && auth?.currentUser) { studentPortalExplicitLoginThisLoad = true; await afterLogin(auth.currentUser); }
     else if (a === 'check-verification') await checkEmailVerification();
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
