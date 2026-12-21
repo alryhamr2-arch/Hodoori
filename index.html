@@ -9282,7 +9282,7 @@ async function reviewUniversityManagerRequest(id, status) {
         notify('تم اعتماد مدير جامعة بحري مسبقاً. لا يمكن اعتماد حساب مدير ثانٍ.', 'error');
         return;
       }
-      batch.set(managerSlotRef, { user_id: req.user_id, email: String(req.email || '').slice(0, 150), university_id: university.id, created_by: profile.id, created_at: serverTimestamp() });
+      batch.set(managerSlotRef, { user_id: req.user_id, email: String(req.email || '').slice(0, 150), university_id: university.id, created_by: auth.currentUser.uid, created_at: serverTimestamp() });
       batch.set(profileRef, {
         id: req.user_id,
         full_name: String(req.full_name || '').slice(0, 120),
@@ -9300,7 +9300,7 @@ async function reviewUniversityManagerRequest(id, status) {
       });
     }
     batch.update(doc(db, 'university_manager_requests', id), {
-      status, reviewed_by: profile.id, updated_at: serverTimestamp()
+      status, reviewed_by: auth.currentUser.uid, updated_at: serverTimestamp()
     });
     await batch.commit();
     await writeAuditLog(status === 'approved' ? 'approve_university_manager_request' : 'reject_university_manager_request',
