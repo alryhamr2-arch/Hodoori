@@ -9258,10 +9258,13 @@ async function reviewUniversityManagerRequest(id, status) {
   if (!requireDb() || !roleIsAdmin() || !['approved','rejected'].includes(status)) return;
   const req = universityManagerRequests.find(r => r.id === id);
   if (!req || req.status !== 'pending') return;
+  let approvalStage = 'تحديث رمز دخول مدير النظام';
   try {
+    await auth.currentUser.getIdToken(true);
     const batch = writeBatch(db);
     let university = null;
     if (status === 'approved') {
+      approvalStage = 'التحقق من سجل جامعة بحري النشط';
       const resolution = await resolveCanonicalBahriUniversity();
       university = resolution.university;
       if (!university) {
@@ -9270,12 +9273,14 @@ async function reviewUniversityManagerRequest(id, status) {
           : 'توجد سجلات نشطة مكررة لجامعة بحري ولم يمكن تمييز السجل المرتبط بالكليات والطلاب تلقائياً. لم يتم اعتماد الحساب أو تعديل أي سجل.', 'error');
         return;
       }
+      approvalStage = 'التحقق من ملف الحساب المطلوب اعتماده';
       const profileRef = doc(db, 'profiles', req.user_id);
       const existingProfile = await getDoc(profileRef);
       if (existingProfile.exists()) {
         notify('يوجد ملف صلاحيات مسبق لهذا الحساب. راجعه يدوياً قبل اعتماد الطلب لتجنب تغيير دور قائم.', 'error');
         return;
       }
+      approvalStage = 'التحقق من مقعد مدير جامعة بحري';
       const managerSlotRef = doc(db, 'university_manager_slots', 'bahri');
       const managerSlot = await getDoc(managerSlotRef);
       if (managerSlot.exists()) {
@@ -9299,10 +9304,12 @@ async function reviewUniversityManagerRequest(id, status) {
         updated_at: serverTimestamp()
       });
     }
+    approvalStage = 'حفظ اعتماد الطلب وإنشاء الصلاحيات ضمن عملية آمنة واحدة';
     batch.update(doc(db, 'university_manager_requests', id), {
       status, reviewed_by: auth.currentUser.uid, updated_at: serverTimestamp()
     });
     await batch.commit();
+    approvalStage = 'تسجيل سجل المراجعة وتحديث القوائم';
     await writeAuditLog(status === 'approved' ? 'approve_university_manager_request' : 'reject_university_manager_request',
       'university_manager_requests', id, req.full_name,
       `${status === 'approved' ? 'اعتماد وربط' : 'رفض'} طلب مدير جامعة بحري`,
@@ -9312,8 +9319,9 @@ async function reviewUniversityManagerRequest(id, status) {
       : 'تم رفض طلب مدير جامعة بحري.', 'good');
     await Promise.all([loadUniversityManagerRequests(), loadStaffProfiles(), loadAuditLogs()]);
   } catch (error) {
-    try { handleFirestoreError(error, OperationType.UPDATE, `university_manager_requests/${id}`); }
-    catch (e) { notify('تعذر تحديث الطلب: ' + friendlyError(e), 'error'); }
+    console.error('University manager approval failed at:', approvalStage, error);
+    const code = error?.code ? ' (' + error.code + ')' : '';
+    notify('تعذر الاعتماد عند مرحلة: ' + approvalStage + code + '. التفاصيل: ' + friendlyError(error), 'error');
   }
 }
 
