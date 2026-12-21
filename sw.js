@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hodoori-shell-v70';
+const CACHE_NAME = 'hodoori-shell-v71';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html'];
 
 self.addEventListener('install', event => {
