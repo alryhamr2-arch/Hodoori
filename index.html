@@ -6779,11 +6779,14 @@ function renderStudentPortal(st) {
       '<p>الحالة: <b>' + (isActiveRecord(st) ? 'نشط ومثبت' : 'معلق') + '</b></p>';
   {
     loadStudentHeadRequestPanel(st);
-    loadStudentOwnResult(st).catch(error => {
+    try {
+      // This function uses Firestore onSnapshot and is intentionally not Promise-based.
+      loadStudentOwnResult(st);
+    } catch (error) {
       console.warn('Student result lookup failed:', error);
       const target = $('studentResultContent');
       if (target) target.textContent = 'تعذر تحميل نتيجتك حالياً. حاول تحديث الصفحة لاحقاً.';
-    });
+    }
     // Load the saved college/batch exam schedule as soon as the student portal opens.
     // Do not wait for the attendance-history panel to be opened.
     loadExams(st).catch(error => {
