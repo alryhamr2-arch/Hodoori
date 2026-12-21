@@ -1287,7 +1287,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
       <div id="loginModeStudent" class="hidden">
         <div class="section-title">
           <h2>بوابة الطالب</h2>
-          <span class="pill">دخول وتسجيل الطلاب</span>
+          <span class="pill">دخول الطالب</span>
         </div>
         <div class="auth-tabs" id="studentAuthTabs">
           <button type="button" class="auth-tab-btn active" data-action="student-auth-tab" data-tab="login">تسجيل الدخول</button>
@@ -1296,7 +1296,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
         <div id="studentAuthLoginPane">
           
           <form id="loginForm">
-            <div class="field"><label>البريد الإلكتروني</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+            <div class="field" id="studentLoginEmailField"><label>البريد الإلكتروني</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="name@example.com"></div>
             <div class="field"><label>كلمة المرور</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور"></div>
             <button class="btn full" type="submit">دخول بوابة الطالب</button>
           </form>
@@ -2818,17 +2818,27 @@ function applyKnownStudentAccountRestriction() {
   const tabs = $('studentAuthTabs');
   const signupPane = $('studentAuthSignupPane');
   const loginPane = $('studentAuthLoginPane');
-  if (!known?.uid) {
+  if (!known?.uid || !known.email) {
     signupTab?.classList.remove('hidden');
     tabs?.classList.remove('hidden');
+    $('studentLoginEmailField')?.classList.remove('hidden');
+    const email = $('loginEmail');
+    if (email) email.readOnly = false;
     return;
   }
+  // This device has a previously registered student account: password-only login.
+  // Keep the email internally for Firebase authentication, but do not ask the
+  // student to re-enter it or expose the new-registration flow.
   signupTab?.classList.add('hidden');
   signupPane?.classList.add('hidden');
   loginPane?.classList.remove('hidden');
   tabs?.classList.add('hidden');
+  $('studentLoginEmailField')?.classList.add('hidden');
   const email = $('loginEmail');
-  if (email && known.email) email.value = known.email;
+  if (email) {
+    email.value = known.email;
+    email.readOnly = true;
+  }
 }
 function studentBytesToBase64Url(bytes) {
   let binary = '';
@@ -3063,6 +3073,9 @@ async function studentFullSignOut() {
   studentPasskeyUnlockedUid = null;
   if (uid) studentStorageRemove(studentLockKey(uid));
   await logout();
+  // Return directly to the student login panel; the remembered account
+  // restriction keeps registration hidden and requests only the password.
+  showLoginMode('student');
 }
 
 const $ = id => document.getElementById(id);
