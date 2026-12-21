@@ -1509,6 +1509,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
         <div class="actions" style="margin:12px 0">
           <button class="btn" id="studentPasskeyEnrollBtn" type="button" data-action="student-passkey-enroll">تفعيل البصمة أو قفل شاشة الهاتف</button>
           <button class="btn secondary hidden" id="studentLockBtn" type="button" data-action="student-lock">قفل بوابة الطالب</button>
+          <button class="btn light" type="button" data-action="student-full-signout">تسجيل الخروج</button>
         </div>
         <div class="notice good" id="studentLockNotice" style="margin-bottom:12px">
           بياناتك الأساسية ورمز QR الخاص بك مثبتة بشكل دائم ولا يمكن تعديلها من حساب الطالب. أي تصحيح لاحق يتم عبر إجراء إداري معتمد فقط.
@@ -2777,6 +2778,7 @@ let loginIntent = 'auto';
 let authorizedPortal = null;
 let currentPortal = null;
 let suppressAuthListener = false;
+let studentPortalExplicitLoginThisLoad = false;
 let afterLoginLock = Promise.resolve();
 
 const STUDENT_LOCK_PREFIX = 'hodoori_student_lock_v1_';
@@ -6201,6 +6203,22 @@ async function afterLogin(passedUser = null) {
         await signOut(auth);
         return;
       }
+      const pendingStudentAfterVerification = readPendingRecord(PENDING_STUDENT_KEY, user.uid);
+      if (!studentPortalExplicitLoginThisLoad && !pendingStudentAfterVerification && !isStudentPortalLocked(user.uid)) {
+        rememberKnownStudentAccount(user);
+        suppressAuthListener = true;
+        try { await signOut(auth); } finally { suppressAuthListener = false; }
+        studentRecord = null;
+        profile = null;
+        dualHeadProfile = null;
+        headRequestRecord = null;
+        authorizedPortal = null;
+        setSavedIntent('auto');
+        setRouteHash('');
+        resetPortalsToLogin();
+        showLoginMode('student');
+        return;
+      }
       profile = null;
       dualHeadProfile = null;
       studentRecord = st;
@@ -6577,25 +6595,18 @@ function renderStudentPortal(st) {
   const hasStudentPasskey = !!getStudentPasskey(auth?.currentUser?.uid);
   $('studentPasskeyEnrollBtn')?.classList.toggle('hidden', hasStudentPasskey);
   $('studentLockBtn')?.classList.toggle('hidden', !hasStudentPasskey);
-  $('studentPasskeyRequiredNotice')?.classList.toggle('hidden', hasStudentPasskey);
-  $('studentPortalDetails')?.classList.toggle('hidden', !hasStudentPasskey);
-  $('studentLockNotice')?.classList.toggle('hidden', !hasStudentPasskey);
-  $('studentQr')?.closest('.qrbox')?.classList.toggle('hidden', !hasStudentPasskey);
+  $('studentPasskeyRequiredNotice')?.classList.add('hidden');
+  $('studentPortalDetails')?.classList.remove('hidden');
+  $('studentLockNotice')?.classList.remove('hidden');
+  $('studentQr')?.closest('.qrbox')?.classList.remove('hidden');
   ['studentHeadRequestCard','studentExamsCard','studentResultCard','studentHistoryCard',
-   'adminSciencesCountdownCard','adminSciencesCoursesCard'].forEach(id => {
-    $(id)?.classList.toggle('hidden', !hasStudentPasskey);
-  });
-  if (!hasStudentPasskey) {
-    $('studentPortalName').textContent = 'تأمين حسابك أولاً';
-    $('welcomeLine').textContent = 'أكمل حماية حسابك لفتح بوابة الطالب';
-  }
+   'adminSciencesCountdownCard','adminSciencesCoursesCard'].forEach(id => $(id)?.classList.remove('hidden'));
   const statusEl = $('studentPortalStatusBadge');
   if (statusEl) {
     statusEl.textContent = isActiveRecord(st) ? 'نشط · بيانات مثبتة' : 'غير نشط';
     statusEl.className = isActiveRecord(st) ? 'pill' : 'pill warn';
   }
-  if (hasStudentPasskey) {
-    $('studentPortalDetails').innerHTML =
+  $('studentPortalDetails').innerHTML =
       '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
       '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
       '<p>التخصص: <b>' + esc(st.major||st.specialization_name||'—') + '</b></p>' +
@@ -6608,7 +6619,7 @@ function renderStudentPortal(st) {
   } else {
     $('studentPortalDetails').textContent = '';
   }
-  if (hasStudentPasskey) {
+  {
     loadStudentHeadRequestPanel(st);
     loadStudentOwnResult(st).catch(error => {
       console.warn('Student result lookup failed:', error);
@@ -6617,7 +6628,7 @@ function renderStudentPortal(st) {
     });
     renderAdminSciencesStudentExtras(st);
   }
-  if (hasStudentPasskey && window.QRCode && $('studentQr')) {
+  if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
   }
@@ -6985,6 +6996,7 @@ async function login(e) {
   e.preventDefault();
   if (!requireDb()) return;
   setSavedIntent('student');
+  studentPortalExplicitLoginThisLoad = true;
   suppressAuthListener = true;
   try {
     const cred = await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPassword').value);
@@ -7145,6 +7157,7 @@ async function studentSignup(e) {
     return;
   }
   setSavedIntent('student');
+  studentPortalExplicitLoginThisLoad = true;
   await loadPublicAcademicCatalogs();
   const fullName = $('signupStudentName').value.trim().replace(/\s+/g, ' ').slice(0, 120);
   const universityNumber = $('signupStudentNumber').value.trim().slice(0, 40);
@@ -7476,6 +7489,7 @@ async function checkEmailVerification() {
   }
 
   try {
+    if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
     await afterLogin(user);
   } catch (err) {
     console.error('Post-verification account initialization failed:', err);
@@ -7504,6 +7518,7 @@ async function resendVerificationEmail() {
 
 async function logout() {
   studentPasskeyUnlockedUid = null;
+  studentPortalExplicitLoginThisLoad = false;
   if (scanner) await stopScan();
   if (headScanner) await stopHeadScan();
   suppressAuthListener = true;
