@@ -1430,22 +1430,22 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
       <button type="button" data-preview-role="university">🏛️ مدير الجامعة</button>
       <button type="button" data-preview-role="admin">🛡️ مدير النظام</button>
     </div>
-    <div class="hodoori-preview-warning">وضع معاينة آمن — لا يوجد تسجيل دخول، ولا اتصال ببيانات الحسابات، وجميع الإجراءات المعروضة غير قابلة للتنفيذ.</div>
+    <div class="hodoori-preview-warning">وضع معاينة آمن — يمكنك تجربة التعديلات والتنقل بين البوابات. التغييرات مؤقتة داخل ذاكرة الصفحة فقط ولا تصل إلى Firebase.</div>
     <div id="hodooriPreviewPanels">
       <section class="hodoori-preview-panel" data-preview-panel="student">
-        <div class="hodoori-preview-hero"><span>بوابة الطالب</span><h3>مرحباً، طالب تجريبي</h3><p>جامعة بحري · كلية العلوم الإدارية · إدارة الأعمال · الدفعة 2024</p></div>
+        <div class="hodoori-preview-hero"><span>بوابة الطالب</span><h3 id="previewStudentGreeting">مرحباً، طالب تجريبي</h3><p>جامعة بحري · كلية العلوم الإدارية · إدارة الأعمال · الدفعة 2024</p></div>
         <div class="hodoori-preview-stats"><article><b>18</b><small>محاضرة</small></article><article><b>15</b><small>حضور</small></article><article><b>3</b><small>غياب</small></article><article><b>83%</b><small>نسبة الحضور</small></article></div>
-        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>الهوية ورمز الحضور</h4><div class="hodoori-preview-qr">QR<br><small>تجريبي</small></div><p>رمز توضيحي فقط، غير صالح لتسجيل الحضور.</p></article><article class="hodoori-preview-card"><h4>الاختبارات النهائية</h4><div class="hodoori-preview-count">موعد تجريبي</div><p>يظهر هنا العدّ التنازلي عند إعلان الموعد من الإدارة.</p></article><article class="hodoori-preview-card"><h4>سجل الحضور</h4><p>محاضرة المحاسبة المالية — حاضر</p><p>مبادئ الإدارة — حاضر</p><p>الإحصاء — غائب</p></article><article class="hodoori-preview-card"><h4>النتيجة الأكاديمية</h4><p>تظهر نتيجة الطالب عند اعتمادها ونشرها.</p></article></div>
+        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>الهوية ورمز الحضور</h4><div class="hodoori-preview-qr">QR<br><small>تجريبي</small></div><p>رمز توضيحي فقط، غير صالح لتسجيل الحضور.</p></article><article class="hodoori-preview-card"><h4>الاختبارات النهائية</h4><div class="hodoori-preview-count">موعد تجريبي</div><p>يظهر هنا العدّ التنازلي عند إعلان الموعد من الإدارة.</p></article><article class="hodoori-preview-card"><h4>سجل الحضور</h4><p>محاضرة المحاسبة المالية — حاضر</p><p>مبادئ الإدارة — حاضر</p><p>الإحصاء — غائب</p><div class="hodoori-preview-field"><label for="previewStudentNameInput">تغيير اسم العرض التجريبي</label><input id="previewStudentNameInput" value="طالب تجريبي" maxlength="60"><button type="button" class="btn secondary small" id="previewSaveStudentName">تطبيق مؤقت</button></div></article><article class="hodoori-preview-card"><h4>النتيجة الأكاديمية</h4><p>تظهر نتيجة الطالب عند اعتمادها ونشرها.</p></article></div>
       </section>
       <section class="hodoori-preview-panel hidden" data-preview-panel="head">
         <div class="hodoori-preview-hero"><span>بوابة رئيس التخصص</span><h3>لوحة متابعة التخصص</h3><p>إدارة الأعمال · كلية العلوم الإدارية · جامعة بحري</p></div>
         <div class="hodoori-preview-stats"><article><b>42</b><small>طالباً</small></article><article><b>8</b><small>محاضرات</small></article><article><b>126</b><small>سجل حضور</small></article><article><b>2</b><small>تقارير جاهزة</small></article></div>
-        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>تسجيل الحضور عبر QR</h4><div class="hodoori-preview-qr">كاميرا<br><small>عرض تجريبي</small></div><p>المسح الفعلي غير متاح في وضع المعاينة.</p></article><article class="hodoori-preview-card"><h4>طلاب التخصص</h4><p>أحمد محمد — 2024</p><p>سارة علي — 2024</p><p>محمد عمر — 2023</p></article><article class="hodoori-preview-card"><h4>المحاضرات</h4><p>المحاسبة المالية</p><p>الإحصاء</p><p>السلوك التنظيمي</p></article><article class="hodoori-preview-card"><h4>التقارير</h4><p>ملخص الحضور والغياب</p><p>تصدير PDF / CSV — معطل في المعاينة</p></article></div>
+        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>تسجيل الحضور عبر QR</h4><div class="hodoori-preview-qr">كاميرا<br><small>عرض تجريبي</small></div><p>المسح الفعلي غير متاح في وضع المعاينة.</p></article><article class="hodoori-preview-card"><h4>طلاب التخصص</h4><p>أحمد محمد — 2024</p><p>سارة علي — 2024</p><p>محمد عمر — 2023</p><div class="hodoori-preview-field"><button type="button" class="btn secondary small" id="previewToggleAttendance">تبديل حالة حضور أحمد (تجريبي)</button><p id="previewAttendanceState">الحالة الحالية: حاضر</p></div></article><article class="hodoori-preview-card"><h4>المحاضرات</h4><div id="previewLectureList"><p>المحاسبة المالية</p><p>الإحصاء</p><p>السلوك التنظيمي</p></div><div class="hodoori-preview-field"><label for="previewLectureInput">إضافة محاضرة للمعاينة</label><input id="previewLectureInput" maxlength="80" placeholder="اسم المحاضرة"><button type="button" class="btn secondary small" id="previewAddLecture">إضافة مؤقتة</button></div></article><article class="hodoori-preview-card"><h4>التقارير</h4><p>ملخص الحضور والغياب</p><p>تصدير PDF / CSV — معطل في المعاينة</p></article></div>
       </section>
       <section class="hodoori-preview-panel hidden" data-preview-panel="college">
         <div class="hodoori-preview-hero"><span>بوابة مدير الكلية</span><h3>إدارة الكلية ومتابعة الأداء</h3><p>كلية العلوم الإدارية · جامعة بحري</p></div>
         <div class="hodoori-preview-stats"><article><b>8</b><small>تخصصات</small></article><article><b>640</b><small>طالباً</small></article><article><b>24</b><small>رئيس تخصص</small></article><article><b>76%</b><small>متوسط الحضور</small></article></div>
-        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>التخصصات</h4><p>إدارة الأعمال</p><p>المحاسبة والتمويل</p><p>إدارة الموارد البشرية</p></article><article class="hodoori-preview-card"><h4>طلبات الاعتماد</h4><p>طلبات رؤساء التخصصات — بيانات تجريبية</p></article><article class="hodoori-preview-card"><h4>الطلاب</h4><p>عرض الطلاب حسب التخصص والدفعة.</p></article><article class="hodoori-preview-card"><h4>التقارير</h4><p>تقارير الحضور والنتائج على مستوى الكلية.</p></article></div>
+        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>التخصصات</h4><p>إدارة الأعمال</p><p>المحاسبة والتمويل</p><p>إدارة الموارد البشرية</p></article><article class="hodoori-preview-card"><h4>طلبات الاعتماد</h4><p>طلبات رؤساء التخصصات — بيانات تجريبية</p><div class="hodoori-preview-field"><label for="previewCollegeInput">إضافة كلية تجريبية</label><input id="previewCollegeInput" maxlength="80" placeholder="اسم الكلية"><button type="button" class="btn secondary small" id="previewAddCollege">إضافة مؤقتة</button><div id="previewCollegeList"><p>كلية العلوم الإدارية</p><p>كلية الهندسة والعمارة</p></div></div></article><article class="hodoori-preview-card"><h4>الطلاب</h4><p>عرض الطلاب حسب التخصص والدفعة.</p></article><article class="hodoori-preview-card"><h4>التقارير</h4><p>تقارير الحضور والنتائج على مستوى الكلية.</p></article></div>
       </section>
       <section class="hodoori-preview-panel hidden" data-preview-panel="university">
         <div class="hodoori-preview-hero"><span>إدارة جامعة بحري</span><h3>لوحة الإدارة الجامعية</h3><p>متابعة الكليات والتخصصات والطلاب والاعتمادات.</p></div>
@@ -1455,7 +1455,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
       <section class="hodoori-preview-panel hidden" data-preview-panel="admin">
         <div class="hodoori-preview-hero"><span>بوابة مدير النظام</span><h3>الإشراف العام على المنصة</h3><p>إدارة الصلاحيات والإعدادات وسجل العمليات.</p></div>
         <div class="hodoori-preview-stats"><article><b>5</b><small>بوابات</small></article><article><b>نشط</b><small>حالة المنصة</small></article><article><b>3</b><small>طلبات معلقة</small></article><article><b>سليم</b><small>حالة المراجعة</small></article></div>
-        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>إدارة الحسابات</h4><p>مراجعة الأدوار والصلاحيات.</p></article><article class="hodoori-preview-card"><h4>إعدادات المنصة</h4><p>إعدادات عامة وخيارات التشغيل.</p></article><article class="hodoori-preview-card"><h4>سجل التدقيق</h4><p>متابعة العمليات الإدارية.</p></article><article class="hodoori-preview-card"><h4>حالة النظام</h4><p>مؤشرات فنية توضيحية فقط.</p></article></div>
+        <div class="hodoori-preview-grid"><article class="hodoori-preview-card"><h4>إدارة الحسابات</h4><p>مراجعة الأدوار والصلاحيات.</p></article><article class="hodoori-preview-card"><h4>إعدادات المنصة</h4><p>إعدادات عامة وخيارات التشغيل.</p></article><article class="hodoori-preview-card"><h4>سجل التدقيق</h4><p>متابعة العمليات الإدارية.</p><div class="hodoori-preview-field"><label for="previewNoticeInput">إضافة إعلان تجريبي</label><input id="previewNoticeInput" maxlength="160" placeholder="نص الإعلان"><button type="button" class="btn secondary small" id="previewAddNotice">إضافة مؤقتة</button><div id="previewNoticeList"></div></div></article><article class="hodoori-preview-card"><h4>حالة النظام</h4><p>مؤشرات فنية توضيحية فقط.</p></article></div>
       </section>
     </div>
   </section>
@@ -12364,6 +12364,7 @@ html[data-theme="dark"] .hodoori-preview-rolebar button{background:#1b3036;borde
 html[data-theme="dark"] .hodoori-preview-rolebar button.active{background:#21483f;color:#9be3cb;border-color:#397966}
 html[data-theme="dark"] .hodoori-preview-warning{background:#493b25;border-color:#705b34;color:#f0d59c}
 html[data-theme="dark"] .hodoori-preview-open{background:#1e3a36;color:#bde9d9;border-color:#41675a}
+.hodoori-preview-field{margin-top:12px;padding-top:10px;border-top:1px solid #e5eeeb}.hodoori-preview-field label{display:block;margin-bottom:6px;font-size:11px;color:#607773}.hodoori-preview-field input{width:100%;min-height:38px;padding:8px 10px;border:1px solid #d7e5df;border-radius:10px;font:inherit;font-size:12px}.hodoori-preview-field .btn{margin-top:7px}.hodoori-preview-field p{margin:6px 0;font-size:11px}
 </style>
 <script id="hodoori-theme-controller">
 (function(){
@@ -12425,6 +12426,52 @@ html[data-theme="dark"] .hodoori-preview-open{background:#1e3a36;color:#bde9d9;b
     previousState=null;
     window.scrollTo({top:0,behavior:'smooth'});
   }
+  // All preview edits live only in this closure; reload discards them.
+  const previewState={studentName:'طالب تجريبي',attendance:'حاضر',lectures:['المحاسبة المالية','الإحصاء','السلوك التنظيمي'],colleges:['كلية العلوم الإدارية','كلية الهندسة والعمارة'],notices:[]};
+  const safeText=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const bindPreviewAction=(id,handler)=>{const element=document.getElementById(id);if(element)element.addEventListener('click',handler);};
+  const refreshPreviewLists=()=>{
+    const lectures=document.getElementById('previewLectureList');
+    if(lectures)lectures.innerHTML=previewState.lectures.map(item=>'<p>'+safeText(item)+'</p>').join('');
+    const colleges=document.getElementById('previewCollegeList');
+    if(colleges)colleges.innerHTML=previewState.colleges.map(item=>'<p>'+safeText(item)+'</p>').join('');
+    const notices=document.getElementById('previewNoticeList');
+    if(notices)notices.innerHTML=previewState.notices.map(item=>'<p>'+safeText(item)+'</p>').join('');
+    const greeting=document.getElementById('previewStudentGreeting');
+    if(greeting)greeting.textContent='مرحباً، '+previewState.studentName;
+    const attendance=document.getElementById('previewAttendanceState');
+    if(attendance)attendance.textContent='الحالة الحالية: '+previewState.attendance;
+  };
+  bindPreviewAction('previewSaveStudentName',()=>{
+    const input=document.getElementById('previewStudentNameInput');
+    const value=input?.value.trim();
+    if(!value)return;
+    previewState.studentName=value;
+    refreshPreviewLists();
+  });
+  bindPreviewAction('previewToggleAttendance',()=>{
+    previewState.attendance=previewState.attendance==='حاضر'?'غائب':'حاضر';
+    refreshPreviewLists();
+  });
+  bindPreviewAction('previewAddLecture',()=>{
+    const input=document.getElementById('previewLectureInput');
+    const value=input?.value.trim();
+    if(!value)return;
+    previewState.lectures.unshift(value);input.value='';refreshPreviewLists();
+  });
+  bindPreviewAction('previewAddCollege',()=>{
+    const input=document.getElementById('previewCollegeInput');
+    const value=input?.value.trim();
+    if(!value)return;
+    previewState.colleges.unshift(value);input.value='';refreshPreviewLists();
+  });
+  bindPreviewAction('previewAddNotice',()=>{
+    const input=document.getElementById('previewNoticeInput');
+    const value=input?.value.trim();
+    if(!value)return;
+    previewState.notices.unshift(value);input.value='';refreshPreviewLists();
+  });
+  refreshPreviewLists();
   openButton.addEventListener('click',openPreview);
   closeButton.addEventListener('click',closePreview);
   document.querySelectorAll('[data-preview-role]').forEach(button=>{
