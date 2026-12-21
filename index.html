@@ -4117,6 +4117,7 @@ async function reviewCollegeHeadRequest(id, status) {
       reviewStage = 'تحديث بيانات الطالب';
       const write = writeBatch(db);
       write.update(doc(db, 'students', id), {
+        major: matchedSpecialization.name,
         gender: req.gender,
         gender_verified: true,
         gender_verified_by: auth.currentUser.uid,
@@ -12210,7 +12211,7 @@ initDb();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=69').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js?v=70').catch(function (error) {
       console.warn('تعذر تجهيز وضع التطبيق:', error);
     });
   });
