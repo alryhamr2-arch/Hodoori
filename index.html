@@ -4047,8 +4047,97 @@ async function reviewCollegeHeadRequest(id, status) {
     }
   }
   try {
-    const review = httpsCallable(functions, 'reviewHeadAppointmentByCollege');
-    await review({ requestId: id, status, note: '' });
+    const requestRef = doc(db, 'head_requests', id);
+    if (status === 'rejected') {
+      await updateDoc(requestRef, {
+        status: 'rejected',
+        college_reviewed_by: auth.currentUser.uid,
+        college_reviewed_at: serverTimestamp(),
+        college_review_note: '',
+        updated_at: serverTimestamp()
+      });
+    } else {
+      const [studentSnap, profileSnap] = await Promise.all([
+        getDoc(doc(db, 'students', id)),
+        getDoc(doc(db, 'profiles', id))
+      ]);
+      if (!studentSnap.exists()) throw new Error('سجل الطالب المرتبط بالطلب غير موجود.');
+      const student = studentSnap.data();
+      if (student.user_id !== id || student.university_id !== req.university_id ||
+          student.college_id !== req.college_id || student.specialization_id !== req.specialization_id ||
+          String(student.batch || '').trim() !== String(req.batch || '').trim() ||
+          !academicNamesEquivalent(student.major, spec.name) ||
+          (student.gender_verified === true && student.gender !== req.gender) ||
+          student.is_active === false || student.is_archived === true) {
+        throw new Error('بيانات الطالب لا تطابق طلب الرئاسة أو أن سجل الطالب غير نشط.');
+      }
+      const batchValue = String(student.batch || req.batch || '').trim();
+      if (!batchValue) throw new Error('دفعة الطالب غير محددة.');
+      const slotId = [req.university_id, req.specialization_id, batchValue, req.gender].join('__');
+      const [slotSnap] = await Promise.all([getDoc(doc(db, 'head_assignments', slotId))]);
+      if (slotSnap.exists() && slotSnap.data().is_active === true && slotSnap.data().uid !== id) {
+        throw new Error('يوجد رئيس نشط معتمد بالفعل لهذا النوع في التخصص والدفعة.');
+      }
+      const existingProfile = profileSnap.exists() ? profileSnap.data() : null;
+      if (existingProfile && ['admin', 'university_admin'].includes(existingProfile.role)) {
+        throw new Error('لا يمكن تحويل حساب إداري إلى رئيس تخصص.');
+      }
+      if (existingProfile?.role === 'head' &&
+          (existingProfile.university_id !== req.university_id ||
+           existingProfile.specialization_id !== req.specialization_id ||
+           existingProfile.gender !== req.gender)) {
+        throw new Error('الحساب مرتبط بتعيين رئيس تخصص مختلف.');
+      }
+      const now = serverTimestamp();
+      const profileData = {
+        ...(existingProfile || {
+          id,
+          full_name: req.full_name,
+          email: req.email,
+          created_at: now
+        }),
+        role: 'head',
+        roles: ['head', 'student'],
+        gender: req.gender,
+        university_id: req.university_id,
+        university_name: req.university_name,
+        college_id: req.college_id,
+        college_name: req.college_name,
+        specialization_id: req.specialization_id,
+        major: spec.name,
+        batch: batchValue,
+        is_active: true,
+        is_archived: false,
+        updated_at: now
+      };
+      const write = writeBatch(db);
+      write.update(doc(db, 'students', id), {
+        gender: req.gender,
+        gender_verified: true,
+        gender_verified_by: auth.currentUser.uid,
+        gender_verified_at: now,
+        updated_at: now
+      });
+      write.set(doc(db, 'profiles', id), profileData);
+      write.set(doc(db, 'head_assignments', slotId), {
+        uid: id,
+        gender: req.gender,
+        university_id: req.university_id,
+        college_id: req.college_id,
+        specialization_id: req.specialization_id,
+        batch: batchValue,
+        is_active: true,
+        approved_by: auth.currentUser.uid,
+        approved_at: now
+      });
+      write.update(requestRef, {
+        status: 'approved',
+        college_approved_by: auth.currentUser.uid,
+        college_approved_at: now,
+        updated_at: now
+      });
+      await write.commit();
+    }
     await loadCollegeAdminPortalData();
     notify(status === 'approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته.' : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
