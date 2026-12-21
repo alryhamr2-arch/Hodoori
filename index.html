@@ -5949,6 +5949,9 @@ async function afterLogin(passedUser = null) {
     const deviceAllowed = await verifyAndBindDevice(user, preliminaryHint);
     if (!deviceAllowed) return;
 
+    // A verified student returning from the email link must finish the pending
+    // first-time registration in this browser before any normal-login redirect.
+    if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
     await flushPendingRegistrations(user);
 
     let staffProfile = null;
