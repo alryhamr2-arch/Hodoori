@@ -72,7 +72,9 @@ service cloud.firestore {
         (isCollegeAdmin() && data.audience == 'college' && data.university_id == myProfile().university_id && data.college_id == myProfile().college_id) ||
         (isVerifiedUser() && exists(studentPath) && (
           (data.audience == 'university' && data.university_id == get(studentPath).data.university_id) ||
-          (data.audience == 'college' && data.university_name == get(studentPath).data.university_name && data.college_name == get(studentPath).data.college_name)
+          (data.audience == 'college' &&
+          data.university_id == get(studentPath).data.university_id &&
+          data.college_id == get(studentPath).data.college_id)
         ));
     }
 
