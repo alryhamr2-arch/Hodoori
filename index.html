@@ -7484,6 +7484,8 @@ async function submitLoggedHeadRequest(e) {
   }
 }
 async function checkEmailVerification(manual = false) {
+  if (emailVerificationCheckInFlight) return;
+  emailVerificationCheckInFlight = true;
   const user = auth?.currentUser;
   if (!user) {
     if (manual) notify('لا يوجد حساب مسجل دخوله حالياً. ارجع إلى بوابة الطالب وسجّل الدخول بنفس البريد الذي استلم رابط التأكيد.', 'error');
@@ -7520,6 +7522,10 @@ async function checkEmailVerification(manual = false) {
     try {
       if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
       await afterLogin(user);
+      if (!authorizedPortal || authorizedPortal === 'verify_email' || authorizedPortal === 'unauthorized') {
+        notify('تم تأكيد البريد الإلكتروني، لكن لم تكتمل تهيئة البوابة. راجع رسالة الخطأ السابقة؛ لم نعتبر الدخول ناجحاً.', 'error');
+        return;
+      }
     } catch (err) {
       console.error('Post-verification account initialization failed:', err);
       notify('تم تأكيد البريد الإلكتروني، لكن تعذر إكمال تهيئة الحساب: ' + friendlyError(err), 'error');
@@ -7533,6 +7539,7 @@ async function checkEmailVerification(manual = false) {
       'good'
     );
   } finally {
+    emailVerificationCheckInFlight = false;
     buttons.forEach((button, index) => {
       button.disabled = false;
       button.textContent = previousLabels[index] || 'تحقق من التفعيل الآن';
@@ -7541,7 +7548,7 @@ async function checkEmailVerification(manual = false) {
 }
 
 
-let emailVerificationAutoCheckInFlight = false;
+let emailVerificationCheckInFlight = false;
 async function autoCheckEmailVerificationOnReturn() {
   if (emailVerificationAutoCheckInFlight || !auth?.currentUser) return;
   const verificationScreen = $('emailVerificationPortal');
