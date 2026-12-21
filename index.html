@@ -7485,12 +7485,12 @@ async function submitLoggedHeadRequest(e) {
 }
 async function checkEmailVerification(manual = false) {
   if (emailVerificationCheckInFlight) return;
-  emailVerificationCheckInFlight = true;
   const user = auth?.currentUser;
   if (!user) {
     if (manual) notify('لا يوجد حساب مسجل دخوله حالياً. ارجع إلى بوابة الطالب وسجّل الدخول بنفس البريد الذي استلم رابط التأكيد.', 'error');
     return;
   }
+  emailVerificationCheckInFlight = true;
 
   const buttons = [...document.querySelectorAll('[data-action="check-verification"]')];
   const previousLabels = buttons.map(button => button.textContent);
