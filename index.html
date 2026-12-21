@@ -4085,9 +4085,21 @@ async function reviewCollegeHeadRequest(id, status) {
       if (!batchValue) throw new Error('دفعة الطالب غير محددة.');
       // One assignment slot per specialization and gender, regardless of student batch.
       const slotId = [req.university_id, req.specialization_id, req.gender].join('__');
-      const [slotSnap] = await Promise.all([getDoc(doc(db, 'head_assignments', slotId))]);
-      if (slotSnap.exists() && slotSnap.data().is_active === true && slotSnap.data().uid !== id) {
-        throw new Error('يوجد رئيس نشط معتمد بالفعل لهذا النوع في التخصص والدفعة.');
+      // Also inspect legacy batch-specific assignment documents so an older
+      // active head cannot be duplicated when moving to specialization-wide slots.
+      const assignmentDocs = await getDocs(query(
+        collection(db, 'head_assignments'),
+        where('university_id', '==', req.university_id),
+        where('college_id', '==', req.college_id)
+      ));
+      const existingGenderAssignment = assignmentDocs.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .find(x => x.is_active === true &&
+          x.specialization_id === req.specialization_id &&
+          x.gender === req.gender &&
+          x.uid !== id);
+      if (existingGenderAssignment) {
+        throw new Error('يوجد بالفعل رئيس أو رئيسة نشط معتمد لهذا النوع في التخصص. لا يسمح النظام بأكثر من واحد لكل نوع مهما اختلفت الدفعة.');
       }
       const existingProfile = profileSnap.exists() ? profileSnap.data() : null;
       if (existingProfile && ['admin', 'university_admin'].includes(existingProfile.role)) {
