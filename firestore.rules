@@ -1181,7 +1181,10 @@ match /test/connection {
     match /profiles/{uid} {
       allow get: if isValidId(uid) && (
         (isVerifiedUser() && request.auth.uid == uid) ||
-        (isAdmin() && resource != null && resource.data.role in ['admin', 'university_admin', 'college_admin', 'head']) ||
+        (isAdmin() && (
+          resource == null ||
+          resource.data.role in ['admin', 'university_admin', 'college_admin', 'head']
+        )) ||
         (isUniversityAdmin() && (
           resource == null ||
           resource.data.university_id == myProfile().university_id ||
