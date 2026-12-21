@@ -4083,7 +4083,8 @@ async function reviewCollegeHeadRequest(id, status) {
       }
       const batchValue = String(student.batch || req.batch || '').trim();
       if (!batchValue) throw new Error('دفعة الطالب غير محددة.');
-      const slotId = [req.university_id, req.specialization_id, batchValue, req.gender].join('__');
+      // One assignment slot per specialization and gender, regardless of student batch.
+      const slotId = [req.university_id, req.specialization_id, req.gender].join('__');
       const [slotSnap] = await Promise.all([getDoc(doc(db, 'head_assignments', slotId))]);
       if (slotSnap.exists() && slotSnap.data().is_active === true && slotSnap.data().uid !== id) {
         throw new Error('يوجد رئيس نشط معتمد بالفعل لهذا النوع في التخصص والدفعة.');
@@ -4519,7 +4520,7 @@ async function disableUniversityAdminHead(uid) {
   }
   if (!confirm('سيتم إيقاف صلاحيات رئيس التخصص (' + (head.full_name || head.email || uid) +
       ') وإلغاء تعيينه النشط. هل تريد المتابعة؟')) return;
-  const slotId = [head.university_id, head.specialization_id, head.batch, head.gender].join('__');
+  const slotId = [head.university_id, head.specialization_id, head.gender].join('__');
   const profileRef = doc(db, 'profiles', uid);
   const slotRef = doc(db, 'head_assignments', slotId);
   try {
@@ -6637,13 +6638,16 @@ async function loadStudentHeadRequestPanel(st) {
       return;
     }
 
-    const slotBase = resolvedUniversityId + '__' + resolvedSpec.id + '__' + String(st.batch || '').trim() + '__';
-    const [maleSlot, femaleSlot] = await Promise.all([
-      getDoc(doc(db, 'head_assignments', slotBase + 'male')),
-      getDoc(doc(db, 'head_assignments', slotBase + 'female'))
-    ]);
-    const maleFilled = maleSlot.exists() && maleSlot.data().is_active === true;
-    const femaleFilled = femaleSlot.exists() && femaleSlot.data().is_active === true;
+    // Check all active assignments for this specialization, not only this student's batch.
+    const assignmentsSnap = await getDocs(query(
+      collection(db, 'head_assignments'),
+      where('university_id', '==', resolvedUniversityId),
+      where('specialization_id', '==', resolvedSpec.id),
+      where('is_active', '==', true)
+    ));
+    const activeAssignments = assignmentsSnap.docs.map(d => d.data());
+    const maleFilled = activeAssignments.some(x => x.gender === 'male');
+    const femaleFilled = activeAssignments.some(x => x.gender === 'female');
     if (maleFilled && femaleFilled) {
       showStatus('اكتمل اعتماد رئيس التخصص ورئيسة التخصص. تم إغلاق باب طلبات الرئاسة لهذا التخصص.', 'good', 'اكتمل التعيين');
       return;
