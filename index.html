@@ -7483,45 +7483,61 @@ async function submitLoggedHeadRequest(e) {
     notify('تعذر إرسال الطلب: ' + friendlyError(error), 'error');
   }
 }
-async function checkEmailVerification() {
+async function checkEmailVerification(manual = false) {
   const user = auth?.currentUser;
-  if (!user) return;
-
-  // Keep email verification errors separate from failures in device binding,
-  // pending-registration persistence, or portal initialization.
-  try {
-    await user.reload();
-    if (!user.emailVerified) {
-      notify('لم يتم تأكيد البريد الإلكتروني بعد. افتح رابط التفعيل المرسل لبريدك ثم حاول مجدداً.', 'error');
-      return;
-    }
-    await user.getIdToken(true);
-    const tokenResult = await user.getIdTokenResult(true);
-    if (tokenResult?.claims?.email_verified !== true) {
-      notify('تم تأكيد البريد، لكن جلسة الدخول لم تتحدث بعد. سجّل الخروج ثم ادخل مجدداً.', 'error');
-      return;
-    }
-  } catch (err) {
-    console.error('Email verification refresh failed:', err);
-    notify('تعذر تحديث حالة تأكيد البريد: ' + friendlyError(err), 'error');
+  if (!user) {
+    if (manual) notify('لا يوجد حساب مسجل دخوله حالياً. ارجع إلى بوابة الطالب وسجّل الدخول بنفس البريد الذي استلم رابط التأكيد.', 'error');
     return;
   }
 
-  try {
-    if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
-    await afterLogin(user);
-  } catch (err) {
-    console.error('Post-verification account initialization failed:', err);
-    notify('تم تأكيد البريد الإلكتروني، لكن تعذر إكمال تهيئة الحساب أو حفظ بيانات الطالب: ' + friendlyError(err), 'error');
-    return;
-  }
+  const buttons = [...document.querySelectorAll('[data-action="check-verification"]')];
+  const previousLabels = buttons.map(button => button.textContent);
+  buttons.forEach(button => {
+    button.disabled = true;
+    button.textContent = 'جارٍ التحقق من البريد…';
+  });
+  if (manual) notify('جارٍ التحقق من تأكيد البريد وتهيئة حسابك…', 'info');
 
-  notify(
-    roleIsAdmin()
-      ? 'تم التحقق من البريد الإلكتروني وتفعيل صلاحيات مدير النظام بنجاح.'
-      : 'تم التحقق من البريد الإلكتروني بنجاح.',
-    'good'
-  );
+  try {
+    try {
+      await user.reload();
+      if (!user.emailVerified) {
+        notify('لم يتم تأكيد البريد الإلكتروني بعد. افتح رابط التفعيل المرسل لبريدك ثم ارجع واضغط تحقق من التفعيل الآن.', 'error');
+        return;
+      }
+      await user.getIdToken(true);
+      const tokenResult = await user.getIdTokenResult(true);
+      if (tokenResult?.claims?.email_verified !== true) {
+        notify('تم تأكيد البريد، لكن جلسة الدخول لم تتحدث بعد. سجّل الخروج ثم ادخل مجدداً بنفس البريد.', 'error');
+        return;
+      }
+    } catch (err) {
+      console.error('Email verification refresh failed:', err);
+      notify('تعذر تحديث حالة تأكيد البريد: ' + friendlyError(err), 'error');
+      return;
+    }
+
+    try {
+      if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
+      await afterLogin(user);
+    } catch (err) {
+      console.error('Post-verification account initialization failed:', err);
+      notify('تم تأكيد البريد الإلكتروني، لكن تعذر إكمال تهيئة الحساب: ' + friendlyError(err), 'error');
+      return;
+    }
+
+    notify(
+      roleIsAdmin()
+        ? 'تم التحقق من البريد الإلكتروني وتفعيل صلاحيات مدير النظام بنجاح.'
+        : 'تم التحقق من البريد الإلكتروني بنجاح.',
+      'good'
+    );
+  } finally {
+    buttons.forEach((button, index) => {
+      button.disabled = false;
+      button.textContent = previousLabels[index] || 'تحقق من التفعيل الآن';
+    });
+  }
 }
 
 
@@ -11785,7 +11801,7 @@ document.addEventListener('click', async e => {
     else if (a === 'student-passkey-unlock') await unlockStudentPortal();
     else if (a === 'student-full-signout') await studentFullSignOut();
     else if (a === 'retry-student-registration' && auth?.currentUser) { studentPortalExplicitLoginThisLoad = true; await afterLogin(auth.currentUser); }
-    else if (a === 'check-verification') await checkEmailVerification();
+    else if (a === 'check-verification') await checkEmailVerification(true);
     else if (a === 'resend-verification') await resendVerificationEmail();
     else if (a === 'refresh-student-history' && auth?.currentUser) await loadStudentHistory(studentRecord || auth.currentUser.uid);
 
