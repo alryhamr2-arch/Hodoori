@@ -4037,12 +4037,12 @@ async function reviewCollegeHeadRequest(id, status) {
     notify('الطلب غير صالح أو لا يتبع كليتك، أو تمت مراجعته مسبقاً.', 'error');
     return;
   }
-  let spec = null;
+  let matchedSpecialization = null;
   if (status === 'approved') {
-    spec = specializations.find(s => s.id === req.specialization_id &&
+    matchedSpecialization = specializations.find(s => s.id === req.specialization_id &&
       s.university_id === profile.university_id && s.college_id === profile.college_id &&
       isActiveRecord(s) && academicNamesEquivalent(s.name, req.major));
-    if (!spec || !['male', 'female'].includes(req.gender)) {
+    if (!matchedSpecialization || !['male', 'female'].includes(req.gender)) {
       notify('لا يمكن اعتماد الطلب: راجع نشاط الكلية والتخصص وتطابق النوع أولاً.', 'error');
       return;
     }
@@ -4069,7 +4069,7 @@ async function reviewCollegeHeadRequest(id, status) {
       if (student.user_id !== id || student.university_id !== req.university_id ||
           student.college_id !== req.college_id || student.specialization_id !== req.specialization_id ||
           String(student.batch || '').trim() !== String(req.batch || '').trim() ||
-          !academicNamesEquivalent(student.major, spec.name) ||
+          !academicNamesEquivalent(student.major, matchedSpecialization.name) ||
           (student.gender_verified === true && student.gender !== req.gender) ||
           student.is_active === false || student.is_archived === true) {
         throw new Error('بيانات الطالب لا تطابق طلب الرئاسة أو أن سجل الطالب غير نشط.');
@@ -4107,7 +4107,7 @@ async function reviewCollegeHeadRequest(id, status) {
         college_id: req.college_id,
         college_name: req.college_name,
         specialization_id: req.specialization_id,
-        major: spec.name,
+        major: matchedSpecialization.name,
         batch: batchValue,
         is_active: true,
         is_archived: false,
@@ -12210,7 +12210,7 @@ initDb();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js?v=69').catch(function (error) {
       console.warn('تعذر تجهيز وضع التطبيق:', error);
     });
   });
