@@ -4046,6 +4046,7 @@ async function reviewCollegeHeadRequest(id, status) {
       return;
     }
   }
+  let reviewStage = 'التحقق من الطلب';
   try {
     const requestRef = doc(db, 'head_requests', id);
     if (status === 'rejected') {
@@ -4057,6 +4058,7 @@ async function reviewCollegeHeadRequest(id, status) {
         updated_at: serverTimestamp()
       });
     } else {
+      reviewStage = 'قراءة سجل الطالب وملف الحساب';
       const [studentSnap, profileSnap] = await Promise.all([
         getDoc(doc(db, 'students', id)),
         getDoc(doc(db, 'profiles', id))
@@ -4111,6 +4113,7 @@ async function reviewCollegeHeadRequest(id, status) {
         is_primary_admin: false,
         updated_at: now
       };
+      reviewStage = 'تحديث بيانات الطالب';
       const write = writeBatch(db);
       write.update(doc(db, 'students', id), {
         gender: req.gender,
@@ -4119,7 +4122,9 @@ async function reviewCollegeHeadRequest(id, status) {
         gender_verified_at: now,
         updated_at: now
       });
+      reviewStage = 'تفعيل ملف رئيس التخصص';
       write.set(doc(db, 'profiles', id), profileData);
+      reviewStage = 'إنشاء تكليف رئيس التخصص';
       write.set(doc(db, 'head_assignments', slotId), {
         uid: id,
         gender: req.gender,
@@ -4131,19 +4136,23 @@ async function reviewCollegeHeadRequest(id, status) {
         approved_by: auth.currentUser.uid,
         approved_at: now
       });
+      reviewStage = 'تحديث حالة طلب الرئاسة';
       write.update(requestRef, {
         status: 'approved',
         college_approved_by: auth.currentUser.uid,
         college_approved_at: now,
         updated_at: now
       });
+      reviewStage = 'حفظ الاعتماد والصلاحيات في قاعدة البيانات';
       await write.commit();
     }
     await loadCollegeAdminPortalData();
     notify(status === 'approved' ? 'تم اعتماد رئيس التخصص وتفعيل صلاحياته.' : 'تم رفض طلب رئاسة التخصص.', 'good');
   } catch (error) {
-    console.error('College head request review failed:', error);
-    notify('تعذرت مراجعة الطلب: ' + friendlyError(error), 'error');
+    console.error('College head request review failed at ' + reviewStage + ':', error);
+    const errorCode = String(error?.code || error?.name || 'unknown');
+    const errorMessage = String(error?.message || friendlyError(error) || 'خطأ غير معروف').slice(0, 260);
+    notify('تعذرت مراجعة الطلب عند مرحلة: ' + reviewStage + ' (' + errorCode + '). ' + errorMessage, 'error');
   }
 }
 
