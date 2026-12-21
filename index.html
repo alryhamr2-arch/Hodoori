@@ -7527,6 +7527,38 @@ async function checkEmailVerification() {
   );
 }
 
+
+let emailVerificationAutoCheckInFlight = false;
+async function autoCheckEmailVerificationOnReturn() {
+  if (emailVerificationAutoCheckInFlight || !auth?.currentUser) return;
+  const verificationScreen = $('emailVerificationPortal');
+  const studentVerificationCard = $('studentVerifyCard');
+  const verificationVisible = authorizedPortal === 'verify_email' ||
+    Boolean(verificationScreen && !verificationScreen.closest('.hidden')) ||
+    Boolean(studentVerificationCard && !studentVerificationCard.classList.contains('hidden'));
+  if (!verificationVisible) return;
+  emailVerificationAutoCheckInFlight = true;
+  try {
+    await checkEmailVerification();
+  } catch (error) {
+    console.warn('Automatic email verification check did not complete:', error);
+  } finally {
+    emailVerificationAutoCheckInFlight = false;
+  }
+}
+
+// When the user returns from the email app/browser, refresh Firebase's
+// verification state and continue to the correct portal without requiring
+// a manual page reload or another login.
+window.addEventListener('focus', () => {
+  void autoCheckEmailVerificationOnReturn();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    void autoCheckEmailVerificationOnReturn();
+  }
+});
+
 async function resendVerificationEmail() {
   const user = auth?.currentUser;
   if (!user) return;
