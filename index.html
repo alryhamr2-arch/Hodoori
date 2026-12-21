@@ -4116,8 +4116,8 @@ async function reviewCollegeHeadRequest(id, status) {
       // Firestore rules intentionally reject unknown profile fields during role promotion.
       const profileData = {
         id,
-        full_name: String(existingProfile?.full_name || req.full_name || student.full_name || '').trim().slice(0, 120),
-        email: String(existingProfile?.email || req.email || auth.currentUser.email || '').trim().slice(0, 150),
+        full_name: String(req.full_name || existingProfile?.full_name || student.full_name || '').trim().slice(0, 120),
+        email: String(req.email || existingProfile?.email || auth.currentUser.email || '').trim().slice(0, 150),
         role: 'head',
         roles: ['head', 'student'],
         gender: req.gender,
@@ -6989,8 +6989,7 @@ async function loadExams(student = studentRecord) {
         collection(db,'exams'),
         where('audience','==','college'),
         where('university_id','==',student.university_id),
-        where('university_name','==',student.university_name || INSTITUTIONAL_TITLE),
-        where('college_name','==',student.college_name),
+        where('college_id','==',student.college_id),
         orderBy('exam_date','asc'),
         limit(100)
       ));
