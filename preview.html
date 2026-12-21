@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123c3b">
+<title>معاينة حضوري | جامعة بحري</title>
+<style>
+:root{--green:#087d70;--deep:#123c3b;--mint:#e8f5ef;--ink:#19353b;--muted:#687d80;--line:#dce9e5;--gold:#c5a15e}
+*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:var(--ink);font:14px/1.7 Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102d3b,#087d70);color:#fff;padding:20px max(16px,calc((100% - 1100px)/2));box-shadow:0 10px 28px #123c3b22}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.seal{width:48px;height:48px;border:1px solid #c5a15e;border-radius:15px;display:grid;place-items:center;background:#ffffff20;font-size:25px}.brand h1{font-size:22px;margin:0}.brand small{display:block;color:#d8ebe5}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:10px 15px;min-height:42px;background:var(--green);color:#fff;font-weight:800;font:inherit;cursor:pointer}.btn.light{background:#ffffff18;border:1px solid #ffffff55;color:#fff}.btn.soft{background:#eaf5ef;color:#125b4c;border:1px solid #d3e8dc}.btn.danger{background:#fff1ef;color:#9e3328;border:1px solid #f0d5d1}
+main{max-width:1100px;margin:auto;padding:18px 14px 40px}.banner{background:#fff8e6;border:1px solid #f0dfb8;color:#795717;border-radius:15px;padding:12px 15px;margin-bottom:15px}.nav{display:flex;gap:8px;overflow:auto;padding:5px 1px 13px}.nav button{white-space:nowrap;background:#fff;border:1px solid var(--line);color:#385b50;border-radius:13px;padding:11px 15px;font-weight:800}.nav button.active{background:var(--deep);color:#fff;border-color:var(--deep)}
+.hero{background:linear-gradient(115deg,#073d32,#087b58 70%,#14966d);color:#fff;border-radius:22px;padding:22px;margin:12px 0 16px}.hero h2{margin:0 0 5px;font-size:22px}.hero p{margin:0;color:#e0f1e9}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.stat,.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 7px 20px #0a49300a}.stat b{display:block;color:#087d70;font-size:25px}.stat small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card h3{margin:0 0 12px;color:#14513f;font-size:16px}.muted{color:var(--muted);font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #edf2ef}.row:last-child{border:0}.tag{display:inline-block;border-radius:30px;padding:4px 9px;background:#eaf5ef;color:#176448;font-size:11px;font-weight:bold}.field{margin:10px 0}.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:5px;color:#355b4d}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid #d6e5dc;border-radius:11px;background:#fbfdfb;font:inherit;color:var(--ink)}.field textarea{min-height:70px}.actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.page{display:none}.page.active{display:block}.empty{padding:15px;background:#f7faf8;border:1px dashed #d3e3da;border-radius:13px;color:#6a7d73}.notice{padding:10px 12px;border-radius:12px;background:#eef8f2;color:#176448;margin:10px 0}.footer{text-align:center;color:#7a8c84;font-size:11px;padding:20px}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.hero{padding:18px}.brand h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="head">
+ <div class="brand"><div class="seal">🎓</div><div><h1>حضوري — جامعة بحري</h1><small>معاينة تفاعلية للبوابات الجامعية</small></div></div>
+ <div class="actions"><a class="btn light" href="./index.html" style="text-decoration:none;display:inline-flex;align-items:center">العودة للموقع</a><button class="btn light" id="resetPreview" type="button">إعادة ضبط المعاينة</button></div>
+</div></header>
+<main>
+ <div class="banner"><b>وضع المعاينة فقط:</b> هذه بيانات تجريبية محلية. يمكنك التنقل والتعديل والإضافة، وستظل التغييرات موجودة ما دمت لا تحدّث الصفحة. عند تحديث الصفحة أو إغلاقها تعود البيانات إلى حالتها الأصلية. لا يتم حفظ أي شيء في Firebase أو حسابات حقيقية.</div>
+ <nav class="nav" aria-label="بوابات المعاينة">
+  <button class="active" data-page="student">🎓 بوابة الطالب</button>
+  <button data-page="head">📚 رئيس التخصص</button>
+  <button data-page="college">🏢 مدير الكلية</button>
+  <button data-page="university">🏛️ مدير الجامعة</button>
+  <button data-page="system">🛡️ مدير النظام</button>
+ </nav>
+ <section class="page active" id="page-student">
+  <div class="hero"><h2>مرحباً، أحمد محمد</h2><p>هذه معاينة لواجهة الطالب وخدماته الأكاديمية.</p></div>
+  <div class="grid">
+   <article class="card"><h3>بطاقتك الجامعية</h3><div class="row"><span>الاسم</span><b id="demoName">أحمد محمد علي</b></div><div class="row"><span>الرقم الجامعي</span><b>2024-00125</b></div><div class="row"><span>الكلية</span><b>العلوم الإدارية</b></div><div class="row"><span>التخصص</span><b>إدارة الأعمال</b></div><div class="row"><span>الدفعة</span><b>2024</b></div><div class="field"><label>تجربة تعديل الاسم في المعاينة</label><input id="demoNameInput" value="أحمد محمد علي"></div><button class="btn" id="saveDemoName">تطبيق التعديل مؤقتاً</button></article>
+   <article class="card"><h3>رمز الحضور QR</h3><div style="text-align:center;font-size:70px;line-height:1.5">▦</div><p class="muted" style="text-align:center">رمز توضيحي للعرض فقط — لا يُستخدم لتسجيل حضور حقيقي.</p><div class="notice">حالة الحساب: نشط · بيانات تجريبية</div></article>
+   <article class="card"><h3>سجل الحضور</h3><div id="studentAttendance"></div></article>
+   <article class="card"><h3>المواعيد الأكاديمية</h3><div class="row"><span>الاختبارات النهائية</span><span class="tag">قريباً</span></div><div class="row"><span>إعلان النتائج</span><span class="tag">حسب الاعتماد</span></div></article>
+  </div>
+ </section>
+ <section class="page" id="page-head">
+  <div class="hero"><h2>بوابة رئيس التخصص</h2><p>متابعة الطلاب والمحاضرات والحضور ضمن التخصص المعتمد.</p></div>
+  <div class="stats"><div class="stat"><b id="headStudentsCount">24</b><small>الطلاب</small></div><div class="stat"><b id="headLecturesCount">3</b><small>المحاضرات</small></div><div class="stat"><b id="headPresentCount">18</b><small>حاضر اليوم</small></div><div class="stat"><b>75%</b><small>نسبة الحضور</small></div></div>
+  <div class="grid"><article class="card"><h3>طلاب التخصص</h3><div id="headRoster"></div></article><article class="card"><h3>إضافة محاضرة تجريبية</h3><form id="lectureForm"><div class="field"><label>اسم المحاضرة</label><input id="lectureName" required placeholder="مثال: المحاسبة المالية"></div><div class="field"><label>التاريخ</label><input id="lectureDate" type="date" required></div><button class="btn" type="submit">إضافة مؤقتة</button></form><hr><h3>المحاضرات</h3><div id="headLectures"></div></article></div>
+ </section>
+ <section class="page" id="page-college">
+  <div class="hero"><h2>بوابة مدير الكلية</h2><p>نظرة عامة على الطلاب والنتائج والتخصصات التابعة للكلية.</p></div>
+  <div class="stats"><div class="stat"><b>1,240</b><small>إجمالي الطلاب</small></div><div class="stat"><b>8</b><small>التخصصات</small></div><div class="stat"><b>36</b><small>المحاضرات</small></div><div class="stat"><b>92%</b><small>اكتمال البيانات</small></div></div>
+  <div class="grid"><article class="card"><h3>ملخص التخصصات</h3><div id="collegeSpecs"></div></article><article class="card"><h3>بحث تجريبي عن طالب</h3><div class="field"><label>الاسم أو الرقم الجامعي</label><input id="collegeSearch" placeholder="اكتب للبحث"></div><div id="collegeSearchResult" class="empty">اكتب كلمة للبحث في بيانات المعاينة.</div></article></div>
+ </section>
+ <section class="page" id="page-university">
+  <div class="hero"><h2>إدارة جامعة بحري</h2><p>معاينة إدارة الكليات والتخصصات والاعتمادات والإعلانات.</p></div>
+  <div class="stats"><div class="stat"><b id="uniCollegeCount">20</b><small>الكليات</small></div><div class="stat"><b>87</b><small>التخصصات</small></div><div class="stat"><b>1,240</b><small>الطلاب</small></div><div class="stat"><b>5</b><small>طلبات المراجعة</small></div></div>
+  <div class="grid"><article class="card"><h3>الكليات المعروضة</h3><div id="uniColleges"></div></article><article class="card"><h3>إضافة كلية تجريبية</h3><form id="collegeForm"><div class="field"><label>اسم الكلية</label><input id="newCollegeName" required maxlength="80" placeholder="اسم الكلية"></div><button class="btn" type="submit">إضافة مؤقتة</button></form><p class="muted">ستظهر الكلية في هذه المعاينة فقط.</p></article></div>
+ </section>
+ <section class="page" id="page-system">
+  <div class="hero"><h2>بوابة مدير النظام</h2><p>معاينة الإشراف العام وحالة المنصة وسجل الأنشطة.</p></div>
+  <div class="stats"><div class="stat"><b>5</b><small>البوابات</small></div><div class="stat"><b>نشط</b><small>حالة النظام</small></div><div class="stat"><b>Firebase</b><small>قاعدة الإنتاج (غير متصلة هنا)</small></div><div class="stat"><b>0</b><small>تغييرات إنتاجية</small></div></div>
+  <div class="grid"><article class="card"><h3>إعلان تجريبي</h3><form id="noticeForm"><div class="field"><label>نص الإعلان</label><textarea id="demoNoticeText" required maxlength="180" placeholder="اكتب إعلاناً تجريبياً"></textarea></div><button class="btn" type="submit">عرض الإعلان مؤقتاً</button></form><div id="demoNoticeList"></div></article><article class="card"><h3>سجل نشاط المعاينة</h3><div id="activityLog"></div></article></div>
+ </section>
+ <div class="footer">حضوري — جامعة بحري · بيئة معاينة منفصلة لا تتصل بحسابات أو بيانات الإنتاج.</div>
+</main>
+<script>
+(function(){
+ const state={
+  student:{name:'أحمد محمد علي'},
+  attendance:[{date:'2026-12-15',lecture:'الإحصاء',status:'حاضر'},{date:'2026-12-17',lecture:'المحاسبة المالية',status:'حاضر'},{date:'2026-12-19',lecture:'علوم الحاسوب',status:'غائب'}],
+  roster:[{name:'أحمد محمد علي',number:'2024-00125',present:true},{name:'سارة عبد الله',number:'2024-00126',present:true},{name:'محمد عثمان',number:'2024-00127',present:false},{name:'مريم خالد',number:'2024-00128',present:true}],
+  lectures:[{name:'الإحصاء',date:'2026-12-15'},{name:'المحاسبة المالية',date:'2026-12-17'},{name:'علوم الحاسوب',date:'2026-12-19'}],
+  colleges:['كلية العلوم الإدارية','كلية الهندسة والعمارة','كلية علوم الحاسوب والرياضيات','كلية الطب','كلية التربية'],
+  specs:['إدارة الأعمال','إدارة عامة','المحاسبة والتمويل','إدارة الموارد البشرية','التسويق'],
+  notices:[],activity:[]
+ };
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function log(message){state.activity.unshift(message);renderActivity();}
+ function renderAttendance(){$('studentAttendance').innerHTML=state.attendance.map(x=>'<div class="row"><span>'+esc(x.date)+' · '+esc(x.lecture)+'</span><span class="tag">'+esc(x.status)+'</span></div>').join('');}
+ function renderRoster(){$('headRoster').innerHTML=state.roster.map((x,i)=>'<div class="row"><span>'+esc(x.name)+' <small class="muted">('+esc(x.number)+')</small></span><button class="btn '+(x.present?'soft':'')+'" data-att="'+i+'" type="button">'+(x.present?'حاضر':'تسجيل حضور تجريبي')+'</button></div>').join('');$('headStudentsCount').textContent=state.roster.length;$('headPresentCount').textContent=state.roster.filter(x=>x.present).length;}
+ function renderLectures(){$('headLectures').innerHTML=state.lectures.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><span class="muted">'+esc(x.date)+'</span></div>').join('');$('headLecturesCount').textContent=state.lectures.length;}
+ function renderColleges(){$('uniColleges').innerHTML=state.colleges.map((x,i)=>'<div class="row"><span>'+esc(x)+'</span><button class="btn danger" data-remove-college="'+i+'" type="button">حذف تجريبي</button></div>').join('');$('uniCollegeCount').textContent=state.colleges.length;}
+ function renderSpecs(){$('collegeSpecs').innerHTML=state.specs.map(x=>'<div class="row"><span>'+esc(x)+'</span><span class="tag">نشط</span></div>').join('');}
+ function renderActivity(){$('activityLog').innerHTML=state.activity.length?state.activity.map(x=>'<div class="row">'+esc(x)+'</div>').join(''):'<div class="empty">لا توجد عمليات بعد.</div>';}
+ function renderNotices(){$('demoNoticeList').innerHTML=state.notices.map(x=>'<div class="notice">'+esc(x)+'</div>').join('');}
+ function renderAll(){ $('demoName').textContent=state.student.name;$('demoNameInput').value=state.student.name;renderAttendance();renderRoster();renderLectures();renderColleges();renderSpecs();renderActivity();renderNotices();}
+ document.querySelectorAll('[data-page]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+btn.dataset.page));}));
+ $('saveDemoName').addEventListener('click',()=>{const value=$('demoNameInput').value.trim();if(!value)return;state.student.name=value;renderAll();log('تم تعديل اسم الطالب في الذاكرة المؤقتة.');});
+ $('headRoster').addEventListener('click',e=>{const b=e.target.closest('[data-att]');if(!b)return;const item=state.roster[Number(b.dataset.att)];item.present=!item.present;renderRoster();log('تم تحديث حالة حضور '+item.name+' تجريبياً.');});
+ $('lectureForm').addEventListener('submit',e=>{e.preventDefault();state.lectures.unshift({name:$('lectureName').value.trim(),date:$('lectureDate').value});e.target.reset();renderLectures();log('تمت إضافة محاضرة تجريبية.');});
+ $('collegeForm').addEventListener('submit',e=>{e.preventDefault();const name=$('newCollegeName').value.trim();if(!name)return;state.colleges.push(name);e.target.reset();renderColleges();log('تمت إضافة كلية للمعاينة فقط.');});
+ $('uniColleges').addEventListener('click',e=>{const b=e.target.closest('[data-remove-college]');if(!b)return;state.colleges.splice(Number(b.dataset.removeCollege),1);renderColleges();log('تم حذف كلية من بيانات المعاينة فقط.');});
+ $('collegeSearch').addEventListener('input',()=>{const q=$('collegeSearch').value.trim().toLowerCase();const found=state.roster.filter(x=>(x.name+' '+x.number).toLowerCase().includes(q));$('collegeSearchResult').innerHTML=q?found.map(x=>'<div class="row"><span>'+esc(x.name)+'</span><b>'+esc(x.number)+'</b></div>').join('')||'لا توجد نتائج':'اكتب كلمة للبحث في بيانات المعاينة.';});
+ $('noticeForm').addEventListener('submit',e=>{e.preventDefault();const value=$('demoNoticeText').value.trim();if(!value)return;state.notices.unshift(value);e.target.reset();renderNotices();log('تم نشر إعلان تجريبي داخل المعاينة.');});
+ $('resetPreview').addEventListener('click',()=>{if(confirm('إعادة تحميل المعاينة ومسح جميع التغييرات المؤقتة؟'))location.reload();});
+ renderAll();
+})();
+</script>
+</body>
+</html>
