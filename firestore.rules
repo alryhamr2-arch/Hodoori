@@ -448,7 +448,7 @@ service cloud.firestore {
         approvedRequest.data.college_id == data.college_id &&
         approvedRequest.data.college_name == data.college_name &&
         approvedRequest.data.specialization_id == data.specialization_id &&
-        approvedRequest.data.major == data.major &&
+        // Request spelling may vary; the profile major is checked against the canonical active specialization below.
         approvedRequest.data.batch == data.batch &&
         data.batch is string && data.batch.size() >= 1 &&
         approvedRequest.data.gender == data.gender &&
