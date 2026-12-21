@@ -489,8 +489,8 @@ service cloud.firestore {
         incomingProfile.is_active == false &&
         incomingProfile.diff(existingProfile).affectedKeys().hasOnly(['is_active', 'updated_at']) &&
         existsAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)) &&
-        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.uid == uid &&
-        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.batch + '__' + existingProfile.gender)).data.is_active == false &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.uid == uid &&
+        getAfter(/databases/$(database)/documents/head_assignments/$(existingProfile.university_id + '__' + existingProfile.specialization_id + '__' + existingProfile.gender)).data.is_active == false &&
         !isProtectedAdminData(existingProfile);
     }
 
@@ -1795,7 +1795,7 @@ match /test/connection {
         incoming().uid is string && incoming().gender in ['male', 'female'] &&
         incoming().is_active == true && incoming().approved_by == request.auth.uid &&
         incoming().approved_at == request.time &&
-        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().batch + '__' + incoming().gender &&
+        slotId == incoming().university_id + '__' + incoming().specialization_id + '__' + incoming().gender &&
         (resource.data.is_active != true || resource.data.uid == incoming().uid) &&
         existsAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)) &&
         getAfter(/databases/$(database)/documents/head_requests/$(incoming().uid)).data.status == 'approved' &&
