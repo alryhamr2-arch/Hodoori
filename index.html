@@ -1445,6 +1445,20 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
   <datalist id="specializationsDatalist"></datalist>
   <datalist id="departmentsDatalist"></datalist>
 
+  <template id="tpl-email-verification-portal">
+    <section id="emailVerificationPortal" class="email-verification-screen">
+      <div class="card email-verification-card">
+        <div class="email-verification-mark" aria-hidden="true">✉</div>
+        <h2>تأكيد البريد الإلكتروني</h2>
+        <p class="hint">تم إرسال رابط تأكيد إلى بريدك الإلكتروني. افتح الرسالة واضغط رابط التأكيد، ثم ارجع إلى هذه الصفحة واضغط زر التحقق.</p>
+        <div class="email-verification-actions">
+          <button class="btn" type="button" data-action="check-verification">تحقق من التفعيل الآن</button>
+          <button class="btn secondary" type="button" data-action="resend-verification">إعادة إرسال رابط التأكيد</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
   <template id="tpl-student-portal">
     <section id="studentPortal">
       <div id="studentVerifyCard" class="card hidden">
@@ -3331,10 +3345,11 @@ function mountPortalTemplate(templateId, portalKey) {
   if (portalKey === 'student' && (!auth?.currentUser?.emailVerified || roleIsAdmin() || (roleIsHead() && !(dualHeadProfile && studentRecord)) || roleIsUniversityAdmin() || !studentRecord)) return false;
 
   $('loginView')?.classList.add('hidden');
+  document.body.classList.toggle('hodoori-email-verification', portalKey === 'verify_email');
   mount.innerHTML = '';
   mount.appendChild(tpl.content.cloneNode(true));
   currentPortal = portalKey;
-  if (portalKey === 'student') $('logoutTop')?.classList.add('hidden');
+  if (portalKey === 'student' || portalKey === 'verify_email') $('logoutTop')?.classList.add('hidden');
   else $('logoutTop')?.classList.remove('hidden');
   return true;
 }
@@ -5048,6 +5063,7 @@ function resetPortalsToLogin() {
   headReportCsvRows = [];
   const mount = $('portalMount');
   if (mount) mount.innerHTML = '';
+  document.body.classList.remove('hodoori-email-verification');
   $('loginView')?.classList.remove('hidden');
   $('logoutTop')?.classList.add('hidden');
   $('platformBannerNotice')?.classList.add('hidden');
@@ -5769,15 +5785,8 @@ async function afterLogin(passedUser = null) {
       studentRecord = null;
       headRequestRecord = null;
       authorizedPortal = 'verify_email';
-      if (requestedRoute === 'admin') {
-        showUnauthorizedAccess('تم رفض الوصول: يجب تأكيد البريد الإلكتروني والتحقق من صلاحية مدير النظام أولاً.', false);
-        return;
-      }
-      mountPortalTemplate('tpl-student-portal', 'verify_email');
-      $('studentVerifyCard')?.classList.remove('hidden');
-      $('studentCompleteCard')?.classList.add('hidden');
-      $('studentMainCard')?.classList.add('hidden');
-      $('studentHistoryCard')?.classList.add('hidden');
+      setRouteHash('');
+      mountPortalTemplate('tpl-email-verification-portal', 'verify_email');
       return;
     }
 
@@ -12314,6 +12323,20 @@ html[data-theme="dark"] body :where(a){color:#83d7bd}
 html[data-theme="dark"] body :where(button,.btn,[role="button"]){color:inherit}
 html[data-theme="dark"] body :where(input,select,textarea){color:#e7f0ef}
 html[data-theme="dark"] body :where(input,select,textarea)::placeholder{color:#a6b9b8}
+
+/* Isolated email-verification screen: no site header, notices, or other portal content. */
+body.hodoori-email-verification header.top,
+body.hodoori-email-verification #globalNotice,
+body.hodoori-email-verification #platformBannerNotice { display:none !important; }
+body.hodoori-email-verification main.wrap { width:min(100% - 28px, 620px); min-height:100svh; margin:0 auto; padding:clamp(28px,8vh,76px) 0 32px; display:flex; align-items:center; justify-content:center; }
+.email-verification-screen { width:100%; }
+.email-verification-card { width:100%; margin:0 auto; padding:clamp(24px,5vw,42px); text-align:center; border-radius:26px; box-shadow:0 18px 55px rgba(10,55,55,.09); }
+.email-verification-mark { width:64px; height:64px; margin:0 auto 18px; display:grid; place-items:center; border-radius:20px; background:#e7f4ef; color:#087c68; font-size:30px; }
+.email-verification-card h2 { margin:0 0 14px; }
+.email-verification-card .hint { max-width:470px; margin:0 auto; line-height:1.9; }
+.email-verification-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:26px; }
+.email-verification-actions .btn { min-height:54px; white-space:normal; }
+@media(max-width:520px) { .email-verification-actions { grid-template-columns:1fr; } }
 </style>
 
 <script id="hodoori-theme-controller">
