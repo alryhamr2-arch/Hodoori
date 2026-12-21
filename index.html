@@ -4060,11 +4060,18 @@ async function reviewCollegeHeadRequest(id, status) {
       });
     } else {
       reviewStage = 'قراءة سجل الطالب وملف الحساب';
-      const [studentSnap, profileSnap] = await Promise.all([
+      const [studentSnap, profileSnap, collegeSnap] = await Promise.all([
         getDoc(doc(db, 'students', id)),
-        getDoc(doc(db, 'profiles', id))
+        getDoc(doc(db, 'profiles', id)),
+        getDoc(doc(db, 'colleges', req.college_id))
       ]);
       if (!studentSnap.exists()) throw new Error('سجل الطالب المرتبط بالطلب غير موجود.');
+      if (!collegeSnap.exists()) throw new Error('سجل الكلية المرتبطة بالطلب غير موجود.');
+      const approvedCollege = collegeSnap.data();
+      if (approvedCollege.university_id !== req.university_id ||
+          approvedCollege.is_active !== true || approvedCollege.is_archived !== false) {
+        throw new Error('الكلية المرتبطة بالطلب غير نشطة أو لا تتبع جامعة بحري.');
+      }
       const student = studentSnap.data();
       if (student.user_id !== id || student.university_id !== req.university_id ||
           student.college_id !== req.college_id || student.specialization_id !== req.specialization_id ||
@@ -4108,7 +4115,8 @@ async function reviewCollegeHeadRequest(id, status) {
         university_id: req.university_id,
         university_name: req.university_name,
         college_id: req.college_id,
-        college_name: req.college_name,
+        // Persist the canonical college name from the approved catalog, not a spelling variant in an older request.
+        college_name: approvedCollege.name,
         specialization_id: req.specialization_id,
         major: matchedSpecialization.name,
         batch: batchValue,
