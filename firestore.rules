@@ -1409,8 +1409,9 @@ match /test/connection {
           incoming().gender_verified_by == request.auth.uid &&
           incoming().gender_verified_at == request.time &&
           incoming().updated_at == request.time &&
+          activeCollegeSpecializationMatches(incoming(), myProfile()) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'gender','gender_verified','gender_verified_by','gender_verified_at','updated_at'
+            'major','gender','gender_verified','gender_verified_by','gender_verified_at','updated_at'
           ])
         ) || (
           canManagerAssignStudentAcademicData(existing(), incoming()) &&
