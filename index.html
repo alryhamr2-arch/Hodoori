@@ -1659,7 +1659,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
           <div class="field"><label for="uniAdminSpecCollege">اختر الكلية</label><select id="uniAdminSpecCollege" required><option value="">اختر كلية نشطة</option></select></div>
           <div class="field"><label for="uniAdminSpecName">اسم التخصص</label><input id="uniAdminSpecName" maxlength="120" required placeholder="اكتب اسم التخصص يدوياً"></div>
           <div class="field"><label for="uniAdminSpecCode">رمز التخصص (اختياري)</label><input id="uniAdminSpecCode" maxlength="30" placeholder="رمز مختصر"></div>
-          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><div class="actions"><button class="btn secondary" type="button" data-action="uni-admin-audit-specializations">فحص التخصصات الحالية دون تعديل</button><button class="btn secondary" type="button" data-action="uni-admin-replace-academic-catalog-english">استبدال أسماء الكليات والتخصصات بالعربية بالإنجليزية</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button></div>
+          <button class="btn" type="submit">إضافة التخصص</button><button class="btn secondary" type="button" data-action="uni-admin-import-official-specializations">إضافة التخصصات الرسمية الناقصة للكلية المختارة</button><div class="actions"><button class="btn secondary" type="button" data-action="uni-admin-audit-specializations">فحص التخصصات الحالية دون تعديل</button><button class="btn secondary" type="button" data-action="uni-admin-replace-academic-catalog-english">فحص الأسماء الإنجليزية المعروضة</button><button class="btn warn" type="button" data-action="uni-admin-import-all-official-specializations">استيراد تخصصات جميع الكليات الرسمية</button></div>
         </form>
         <div id="uniAdminOfficialImportReport" class="notice hidden" style="margin-top:14px" aria-live="polite"></div>
         <div id="uniAdminSpecList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التخصصات...</div></div>
@@ -3612,7 +3612,7 @@ async function toggleCollegeStudentArchive(studentId, archive) {
 function applyCollegeAdminPortal() {
   if (!roleIsCollegeAdmin() || currentPortal !== 'college') return;
   $('collegeAdminName').textContent = profile.full_name || 'مدير الكلية';
-  $('collegeAdminCollegeBadge').textContent = profile.college_name || 'الكلية المسندة';
+  $('collegeAdminCollegeBadge').textContent = academicDisplayName(profile.college_name,'college') || 'Assigned College';
   if ($('uniResultCollege')) $('uniResultCollege').value = profile.college_id;
   if ($('examUniversity')) $('examUniversity').value = profile.university_id;
   if ($('examCollege')) $('examCollege').value = profile.college_id;
@@ -3893,7 +3893,7 @@ async function auditUniversitySpecializations(){
    '<p>إجمالي السجلات: '+specs.length+' · الكليات: '+collegeRows.length+' · مجموعات التكرار: '+duplicates.length+' · تخصصات بلا كلية صحيحة: '+unlinked.length+' · اختلاف اسم الكلية: '+wrongCollege.length+' · أسماء تحتاج مراجعة مقابل الدليل: '+unofficial.length+' · برامج رسمية غير مسجلة: '+missing.reduce((n,x)=>n+x.names.length,0)+'</p>'+
    section('تخصصات مكررة داخل الكلية نفسها',duplicates,items=>'<p>'+esc(collegeById.get(items[0].college_id)?.name||'كلية غير معروفة')+' — '+esc(items[0].name)+' ('+items.length+' سجلات)</p>')+
    section('سجلات لا ترتبط بمعرّف كلية موجود',unlinked,sp=>'<p>'+esc(academicDisplayName(sp,'specialization'))+' — college_id: '+esc(sp.college_id||'فارغ')+'</p>')+
-   section('اسم الكلية في سجل التخصص لا يطابق اسم الكلية المرجعي',wrongCollege,x=>'<p>'+esc(academicDisplayName(x.sp,'specialization'))+' — المسجل: '+esc(x.sp.college_name)+' — الصحيح: '+esc(academicDisplayName(x.college,'college'))+'</p>')+
+   section('اسم الكلية في سجل التخصص لا يطابق اسم الكلية المرجعي',wrongCollege,x=>'<p>'+esc(academicDisplayName(x.sp,'specialization'))+' — المسجل: '+esc(academicDisplayName(x.sp.college_name,'college'))+' — الصحيح: '+esc(academicDisplayName(x.college,'college'))+'</p>')+
    section('تخصصات غير موجودة حرفياً ضمن القائمة المنشورة (تحتاج مراجعة، لا تُحذف)',unofficial,x=>'<p>'+esc(academicDisplayName(x.college,'college'))+': '+esc(academicDisplayName(x.sp,'specialization'))+'</p>')+
    section('برامج منشورة غير مسجلة في قاعدة البيانات',missing,x=>'<p><b>'+esc(academicDisplayName(x.college,'college'))+'</b>: '+x.names.map(esc).join('، ')+'</p>')+
    '<p class="hint">المقارنة مع الموقع الرسمي إرشادية: اختلاف الاسم أو غياب برنامج من صفحة الموقع لا يعني أن السجل خاطئ أو يجب حذفه. راجع النتائج قبل أي تعديل.</p>';
@@ -6776,7 +6776,7 @@ function renderStudentPortal(st) {
       '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
       '<p>التخصص: <b>' + esc(academicDisplayName(st.major||st.specialization_name||'','specialization')||'—') + '</b></p>' +
       (st.study_year ? '<p>السنة الدراسية: <b>' + esc(st.study_year) + '</b></p>' : '') +
-      (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
+      (st.college_name ? '<p>College: <b>' + esc(academicDisplayName(st.college_name,'college')) + '</b></p>' : '') +
       (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
       (st.department ? '<p>القسم: <b>' + esc(st.department) + '</b></p>' : '') +
       (st.university_name ? '<p>الجامعة: <b>' + esc(st.university_name) + '</b></p>' : '') +
