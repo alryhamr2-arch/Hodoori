@@ -3310,7 +3310,7 @@ function roleIsHead() {
     isActiveRecord(profile) &&
     Boolean(String(profile?.university_id || '').trim()) &&
     Boolean(String(profile?.specialization_id || '').trim()) &&
-    Boolean(String(profile?.major || '').trim());
+    Boolean(String(academicDisplayName(profile?.major,'specialization')).trim());
 }
 
 function roleIsUniversityAdmin() {
@@ -3617,7 +3617,7 @@ function applyCollegeAdminPortal() {
   if ($('examUniversity')) $('examUniversity').value = profile.university_id;
   if ($('examCollege')) $('examCollege').value = profile.college_id;
   if ($('uniAdminResultsStatus')) $('uniAdminResultsStatus').classList.remove('hidden');
-  $('collegeAdminWelcome').textContent = 'هذه المساحة مخصصة لكلية ' + (profile.college_name || '') + ' فقط.';
+  $('collegeAdminWelcome').textContent = 'This workspace is dedicated to ' + academicDisplayName(profile.college_name,'college') + ' only.';
   $('welcomeLine').textContent = 'أهلاً ' + (profile.full_name || '') + ' في بوابة مدير الكلية';
   $('collegeExamStartForm')?.addEventListener('submit', saveCollegeExamStart);
   $('collegeSpecializationForm')?.addEventListener('submit', saveCollegeSpecialization);
@@ -3662,7 +3662,7 @@ function renderCollegeSpecializationStudentCounts(activeStudents){
   if(key)counts.set(key,(counts.get(key)||0)+1);
  });
  const sorted=rows.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
- target.innerHTML=sorted.length?sorted.map(sp=>'<div class="item"><div class="item-main"><strong>'+esc(sp.name)+'</strong></div><span class="pill">'+(counts.get(sp.id)||0)+' طالب</span></div>').join(''):'<div class="empty">لا توجد تخصصات نشطة مسجلة لهذه الكلية.</div>';
+ target.innerHTML=sorted.length?sorted.map(sp=>'<div class="item"><div class="item-main"><strong>'+esc(academicDisplayName(sp,'specialization'))+'</strong></div><span class="pill">'+(counts.get(sp.id)||0)+' طالب</span></div>').join(''):'<div class="empty">لا توجد تخصصات نشطة مسجلة لهذه الكلية.</div>';
 }
 
 async function loadCollegeAdminPortalData() {
@@ -3809,6 +3809,12 @@ const BAHRI_SPECIALIZATION_EN = {
  'إدارة المكاتب':'Office Management','الإنتاج الحيواني':'Animal Production',
  'الإعلام والعلاقات العامة':'Media and Public Relations'
 };
+function academicDisplayName(record,kind='specialization'){
+ const isObject=record&&typeof record==='object';
+ const source=String(isObject?(record.name_ar||record.name||record.college_name||''):record||'').trim();
+ const stored=String(isObject?(record.name_en||record.english_name||''):'').trim();
+ return stored||academicEnglishName(source,kind)||source;
+}
 function academicEnglishName(value,kind='specialization'){
  const source=String(value||'').trim();
  const map=kind==='college'?BAHRI_COLLEGE_EN:BAHRI_SPECIALIZATION_EN;
@@ -3831,34 +3837,20 @@ function academicStudentSpecializationMatches(student,value){
 async function replaceBahriAcademicCatalogWithEnglish(){
  if(!requireDb()||!roleIsUniversityAdmin()||currentPortal!=='university')return;
  const target=$('uniAdminOfficialImportReport');
- if(target){target.classList.remove('hidden');target.textContent='جارٍ استبدال أسماء الكليات والتخصصات بالعربية بالإنجليزية…';}
+ if(target){target.classList.remove('hidden');target.textContent='جارٍ فحص الأسماء الإنجليزية…';}
  try{
   const universityId=String(profile.university_id||'');
   const [collegeDocs,specDocs]=await Promise.all([
    getAllDocsPaged('colleges',[where('university_id','==',universityId)]),
    getAllDocsPaged('specializations',[where('university_id','==',universityId)])
   ]);
-  const ops=[],untranslated=[];
-  const prepare=(docSnap,kind)=>{
-   const row={id:docSnap.id,...docSnap.data()};
-   const sourceArabic=String(row.name_ar||row.name||'').trim();
-   const translated=String(row.name_en||row.english_name||academicEnglishName(sourceArabic,kind)||'').trim();
-   if(!translated){untranslated.push((kind==='college'?'College: ':'Specialization: ')+sourceArabic);return;}
-   if(row.name!==translated||row.name_ar!==sourceArabic||row.name_en!==translated||row.english_name!==translated){
-    ops.push({ref:docSnap.ref,data:{name:translated,name_ar:sourceArabic,name_en:translated,english_name:translated,updated_at:serverTimestamp()}});
-   }
-  };
-  collegeDocs.forEach(d=>prepare(d,'college'));
-  specDocs.forEach(d=>prepare(d,'specialization'));
-  for(let i=0;i<ops.length;i+=400){const batch=writeBatch(db);ops.slice(i,i+400).forEach(op=>batch.update(op.ref,op.data));await batch.commit();}
-  const summary='تم اعتماد الإنجليزية اسماً أساسياً وتحديث '+ops.length+' سجلاً. '+(untranslated.length?'تبقى '+untranslated.length+' أسماء بلا ترجمة مؤكدة ولم يتم تغييرها حتى لا نعتمد ترجمة خاطئة.':'جميع سجلات الكليات والتخصصات لها أسماء إنجليزية معتمدة.');
-  if(target){target.innerHTML='<strong>'+esc(summary)+'</strong>'+(untranslated.length?'<p>أسماء تحتاج ترجمة ومراجعة:</p><ul>'+untranslated.slice(0,100).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');}
-  notify(summary,untranslated.length?'warn':'good');
-  await loadUniversityAdminData();
- }catch(error){
-  console.error('English academic catalog replacement failed:',error);
-  notify('تعذر استبدال الأسماء: '+friendlyError(error),'error');
- }
+  const missing=[];
+  collegeDocs.forEach(d=>{const row={id:d.id,...d.data()};if(!academicDisplayName(row,'college')||academicDisplayName(row,'college')===String(row.name||''))missing.push('College: '+String(row.name||''));});
+  specDocs.forEach(d=>{const row={id:d.id,...d.data()};if(!academicDisplayName(row,'specialization')||academicDisplayName(row,'specialization')===String(row.name||''))missing.push('Specialization: '+String(row.name||''));});
+  const summary='تم تفعيل العرض الإنجليزي دون تعديل قاعدة البيانات. الكليات: '+collegeDocs.length+' · التخصصات: '+specDocs.length+'.';
+  if(target)target.innerHTML='<strong>'+esc(summary)+'</strong>'+(missing.length?'<p>أسماء لم تتوفر لها ترجمة في القاموس وتحتاج مراجعة:</p><ul>'+missing.slice(0,100).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'');
+  notify(summary+(missing.length?' توجد أسماء تحتاج مراجعة.':''),missing.length?'warn':'good');
+ }catch(error){console.error('English academic catalog audit failed:',error);notify('تعذر فحص الأسماء: '+friendlyError(error),'error');}
 }
 
 function officialSpecializationsForCurrentCollege(){
@@ -3900,10 +3892,10 @@ async function auditUniversitySpecializations(){
   target.innerHTML='<strong>تقرير فحص التخصصات الحالية — لم يتم تعديل أو حذف أي سجل</strong>'+
    '<p>إجمالي السجلات: '+specs.length+' · الكليات: '+collegeRows.length+' · مجموعات التكرار: '+duplicates.length+' · تخصصات بلا كلية صحيحة: '+unlinked.length+' · اختلاف اسم الكلية: '+wrongCollege.length+' · أسماء تحتاج مراجعة مقابل الدليل: '+unofficial.length+' · برامج رسمية غير مسجلة: '+missing.reduce((n,x)=>n+x.names.length,0)+'</p>'+
    section('تخصصات مكررة داخل الكلية نفسها',duplicates,items=>'<p>'+esc(collegeById.get(items[0].college_id)?.name||'كلية غير معروفة')+' — '+esc(items[0].name)+' ('+items.length+' سجلات)</p>')+
-   section('سجلات لا ترتبط بمعرّف كلية موجود',unlinked,sp=>'<p>'+esc(sp.name)+' — college_id: '+esc(sp.college_id||'فارغ')+'</p>')+
-   section('اسم الكلية في سجل التخصص لا يطابق اسم الكلية المرجعي',wrongCollege,x=>'<p>'+esc(x.sp.name)+' — المسجل: '+esc(x.sp.college_name)+' — الصحيح: '+esc(x.college.name)+'</p>')+
-   section('تخصصات غير موجودة حرفياً ضمن القائمة المنشورة (تحتاج مراجعة، لا تُحذف)',unofficial,x=>'<p>'+esc(x.college.name)+': '+esc(x.sp.name)+'</p>')+
-   section('برامج منشورة غير مسجلة في قاعدة البيانات',missing,x=>'<p><b>'+esc(x.college.name)+'</b>: '+x.names.map(esc).join('، ')+'</p>')+
+   section('سجلات لا ترتبط بمعرّف كلية موجود',unlinked,sp=>'<p>'+esc(academicDisplayName(sp,'specialization'))+' — college_id: '+esc(sp.college_id||'فارغ')+'</p>')+
+   section('اسم الكلية في سجل التخصص لا يطابق اسم الكلية المرجعي',wrongCollege,x=>'<p>'+esc(academicDisplayName(x.sp,'specialization'))+' — المسجل: '+esc(x.sp.college_name)+' — الصحيح: '+esc(academicDisplayName(x.college,'college'))+'</p>')+
+   section('تخصصات غير موجودة حرفياً ضمن القائمة المنشورة (تحتاج مراجعة، لا تُحذف)',unofficial,x=>'<p>'+esc(academicDisplayName(x.college,'college'))+': '+esc(academicDisplayName(x.sp,'specialization'))+'</p>')+
+   section('برامج منشورة غير مسجلة في قاعدة البيانات',missing,x=>'<p><b>'+esc(academicDisplayName(x.college,'college'))+'</b>: '+x.names.map(esc).join('، ')+'</p>')+
    '<p class="hint">المقارنة مع الموقع الرسمي إرشادية: اختلاف الاسم أو غياب برنامج من صفحة الموقع لا يعني أن السجل خاطئ أو يجب حذفه. راجع النتائج قبل أي تعديل.</p>';
  }catch(error){console.error('University specialization audit failed:',error);target.innerHTML='<strong>تعذر إكمال الفحص:</strong> '+esc(friendlyError(error));}
 }
@@ -4019,7 +4011,7 @@ function renderCollegeHeadRequests() {
       isActiveRecord(s) && academicNamesEquivalent(s.name, r.major));
     const gender = r.gender === 'female' ? 'رئيسة التخصص' : r.gender === 'male' ? 'رئيس التخصص' : 'نوع غير محدد';
     return '<div class="item"><div class="item-main"><strong>' + esc(r.full_name || 'طالب') + '</strong>' +
-      '<small>' + esc(r.major || 'تخصص غير محدد') + ' · ' + esc(gender) + ' · ' + esc(r.email || '') + '</small></div>' +
+      '<small>' + esc(academicDisplayName(r.major,'specialization') || 'Specialization not specified') + ' · ' + esc(gender) + ' · ' + esc(r.email || '') + '</small></div>' +
       '<div class="item-actions">' +
       (spec ? '<button class="btn small" data-action="college-review-head" data-id="' + esc(r.id) + '" data-status="approved">اعتماد وتفعيل</button>' : '<span class="pill warn">راجع مطابقة التخصص</span>') +
       '<button class="btn danger small" data-action="college-review-head" data-id="' + esc(r.id) + '" data-status="rejected">رفض</button>' +
@@ -4244,7 +4236,7 @@ async function loadCollegeManagerRequests() {
     target.innerHTML = pending.length ? pending.map(x => {
       const matchingColleges = collegesList.filter(c=>academicNamesEquivalent(c.name,x.requested_college_name,'college'));
       const selectedCollegeId = x.requested_college_id || (matchingColleges.length === 1 ? matchingColleges[0].id : '');
-      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(selectedCollegeId===c.id?'selected':'')+'>'+esc(c.name)+'</option>').join('');
+      const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(selectedCollegeId===c.id?'selected':'')+'>'+esc(academicDisplayName(c,'college'))+'</option>').join('');
       return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small><div style="margin-top:12px;width:100%"><button type="button" class="btn secondary" style="display:block;width:100%;min-height:44px;font-weight:800;border:2px solid #26734b;background:#edf8f0;color:#17452f" data-action="edit-college-manager-request" data-id="'+esc(x.id)+'">✎ تعديل بيانات هذا الطلب</button></div></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div><div id="collegeManagerEdit_'+esc(x.id)+'" class="notice hidden" style="width:100%;margin-top:10px"><label>اسم مقدم الطلب</label><input id="collegeManagerEditName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120"><label>رقم الهاتف</label><input id="collegeManagerEditPhone_'+esc(x.id)+'" value="'+esc(x.phone||'')+'" maxlength="30"><label>اسم الكلية في الطلب</label><input id="collegeManagerEditCollege_'+esc(x.id)+'" value="'+esc(x.requested_college_name||'')+'" maxlength="140" list="uniAdminCollegeSuggestions"><div class="item-actions"><button class="btn small" data-action="save-college-manager-request" data-id="'+esc(x.id)+'">حفظ التعديلات</button><button class="btn light small" data-action="cancel-edit-college-manager-request" data-id="'+esc(x.id)+'">إلغاء</button></div></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
   } catch(error) {
@@ -4494,7 +4486,7 @@ function renderUniversityAdminHeads() {
     ? heads.map(p => {
         const active = isActiveRecord(p);
         return '<div class="item"><div class="item-main"><strong>' + esc(p.full_name || 'رئيس تخصص') +
-          '</strong><small>' + esc(p.major || '') + ' · ' + esc(p.email || '') + '</small></div>' +
+          '</strong><small>' + esc(academicDisplayName(p.major,'specialization')) + ' · ' + esc(p.email || '') + '</small></div>' +
           '<div class="item-actions"><span class="pill ' + (active ? '' : 'warn') + '">' +
           (active ? 'معتمد ونشط' : 'موقوف') + '</span>' +
           (active ? '<button class="btn danger small" data-action="uni-admin-disable-head" data-id="' + esc(p.id) + '">إيقاف التعيين</button>' : '') +
@@ -4610,7 +4602,7 @@ function renderUniversityAdminStudents() {
   });
   target.innerHTML = rows.length ? rows.map(s => {
     const archived = isArchived(s);
-    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(s.college_name || 'كلية غير محددة')} · ${esc(s.major || '')} · ${archived ? 'مؤرشف' : !isActiveRecord(s) ? 'معطل' : 'نشط'}</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-student" data-id="${esc(s.id)}">تعديل البيانات</button><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
+    return `<div class="item"><div class="item-main"><strong>${esc(s.full_name || 'طالب')}</strong><small>${esc(s.university_number || '')} · ${esc(academicDisplayName(s.college_name,'college') || 'College not specified')} · ${esc(academicDisplayName(s.major,'specialization'))} · ${archived ? 'مؤرشف' : !isActiveRecord(s) ? 'معطل' : 'نشط'}</small></div><div class="item-actions"><button class="btn secondary small" data-action="uni-admin-edit-student" data-id="${esc(s.id)}">تعديل البيانات</button><button class="btn ${archived ? 'secondary' : 'danger'} small" data-action="${archived ? 'restore-student' : 'archive-student'}" data-id="${esc(s.id)}">${archived ? 'استرجاع' : 'أرشفة'}</button></div></div>`;
   }).join('') : '<div class="empty">لا توجد سجلات مطابقة.</div>';
 }
 
@@ -4871,7 +4863,7 @@ function renderUniversityAdminCatalogs() {
   const collegeSelect=$('uniAdminSpecCollege');
   if(collegeSelect){
     const previous=collegeSelect.value;
-    collegeSelect.innerHTML='<option value="">اختر كلية نشطة</option>'+(universityAdminCache.colleges||[]).filter(c=>isActiveRecord(c)&&c.university_id===profile.university_id).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+    collegeSelect.innerHTML='<option value="">اختر كلية نشطة</option>'+(universityAdminCache.colleges||[]).filter(c=>isActiveRecord(c)&&c.university_id===profile.university_id).map(c=>'<option value="'+esc(c.id)+'">'+esc(academicDisplayName(c,'college'))+'</option>').join('');
     if(previous&&[...collegeSelect.options].some(o=>o.value===previous))collegeSelect.value=previous;
   }
 
@@ -4880,7 +4872,7 @@ function renderUniversityAdminCatalogs() {
       ? universityAdminCache.colleges.map(c => {
           const archived = isArchived(c);
           return `<div class="item">
-            <div class="item-main"><strong>${esc(c.name)}</strong><small>${c.code ? 'الرمز: ' + esc(c.code) + ' · ' : ''}${archived ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
+            <div class="item-main"><strong>${esc(academicDisplayName(c,'college'))}</strong><small>${c.code ? 'الرمز: ' + esc(c.code) + ' · ' : ''}${archived ? 'مؤرشفة' : c.is_active === false ? 'معطلة' : 'نشطة'}</small></div>
             <div class="item-actions">
               <button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="college" data-id="${esc(c.id)}">تعديل</button>
               ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="college" data-id="${esc(c.id)}">${c.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
@@ -4899,7 +4891,7 @@ function renderUniversityAdminCatalogs() {
       ? universityAdminCache.specializations.map(sp => {
           const archived = isArchived(sp);
           return `<div class="item">
-            <div class="item-main"><strong>${esc(sp.name)}</strong><small>${esc(sp.college_name || 'كلية غير محددة')} · ${archived ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط'}</small></div>
+            <div class="item-main"><strong>${esc(academicDisplayName(sp,'specialization'))}</strong><small>${esc(academicDisplayName(sp.college_name,'college') || 'College not specified')} · ${archived ? 'مؤرشف' : sp.is_active === false ? 'معطل' : 'نشط'}</small></div>
             <div class="item-actions">
               <button class="btn secondary small" data-action="uni-admin-edit-catalog" data-kind="specialization" data-id="${esc(sp.id)}">تعديل</button>
               ${archived ? '' : `<button class="btn light small" data-action="uni-admin-toggle-catalog" data-kind="specialization" data-id="${esc(sp.id)}">${sp.is_active === false ? 'تفعيل' : 'تعطيل'}</button>`}
@@ -4996,7 +4988,7 @@ function renderUniversityAdminLectures() {
     const current = select.value;
     const activeSpecs = universityAdminCache.specializations.filter(sp => isActiveRecord(sp));
     select.innerHTML = '<option value="">اختر التخصص</option>' + activeSpecs.map(sp =>
-      '<option value="' + esc(sp.id) + '">' + esc(sp.name) + ' · ' + esc(sp.college_name || '') + '</option>'
+      '<option value="' + esc(sp.id) + '">' + esc(academicDisplayName(sp,'specialization')) + ' · ' + esc(sp.college_name || '') + '</option>'
     ).join('');
     if (activeSpecs.some(sp => sp.id === current)) select.value = current;
   }
@@ -5233,7 +5225,7 @@ async function addUniversityAdminSpecialization(e) {
 
 function applyHeadPortal() {
   if (!roleIsHead() || currentPortal !== 'head') return;
-  const majorName = String(profile?.major || '').trim();
+  const majorName = String(academicDisplayName(profile?.major,'specialization')).trim();
   $('headProfileName').textContent = profile?.full_name || 'رئيس التخصص';
   $('headProfileAvatar').textContent = (profile?.full_name || '🏫').trim().slice(0, 1);
   $('headProfileMajorBadge').textContent = 'رئيس تخصص: ' + (majorName || 'غير محدد');
@@ -6782,7 +6774,7 @@ function renderStudentPortal(st) {
   $('studentPortalDetails').innerHTML =
       '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
       '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
-      '<p>التخصص: <b>' + esc(st.major||st.specialization_name||'—') + '</b></p>' +
+      '<p>التخصص: <b>' + esc(academicDisplayName(st.major||st.specialization_name||'','specialization')||'—') + '</b></p>' +
       (st.study_year ? '<p>السنة الدراسية: <b>' + esc(st.study_year) + '</b></p>' : '') +
       (st.college_name ? '<p>الكلية: <b>' + esc(st.college_name) + '</b></p>' : '') +
       (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
@@ -6970,7 +6962,7 @@ function fillExamCollegeOptions(universityId) {
   const previous = collegeSelect.value;
   const options = examColleges.filter(c => c.university_id === universityId && isActiveRecord(c));
   collegeSelect.innerHTML = '<option value="">اختر الكلية</option>' +
-    options.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+    options.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + '</option>').join('');
   collegeSelect.disabled = !universityId || options.length === 0;
   if (options.some(c => c.id === previous)) collegeSelect.value = previous;
 }
@@ -8112,7 +8104,7 @@ function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = 
   const el = $(prefix + 'CollegeId');
   if (!el) return;
   const rows = colleges.filter(c => c.university_id === (universityId || '') && isActiveRecord(c));
-  el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + (c.name_en?' — '+esc(c.name_en):'') + '</option>').join('');
+  el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + (c.name_en?' — '+esc(c.name_en):'') + '</option>').join('');
   el.disabled = !universityId || rows.length === 0;
   if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
   if (universityId && rows.length === 0) el.innerHTML = '<option value="">لا توجد كليات معتمدة لهذه الجامعة حالياً</option>';
@@ -8255,7 +8247,7 @@ function populateHeadRequestCatalogs() {
       specializationEl.innerHTML = !collegeId
         ? '<option value="">اختر الكلية أولاً</option>'
         : options.length
-          ? '<option value="">اختر التخصص المعتمد</option>' + options.map(sp => `<option value="${esc(sp.id)}">${esc(sp.name)}</option>`).join('')
+          ? '<option value="">اختر التخصص المعتمد</option>' + options.map(sp => `<option value="${esc(sp.id)}">${esc(academicDisplayName(sp,'specialization'))}</option>`).join('')
           : '<option value="">لا توجد تخصصات معتمدة لهذه الكلية بعد</option>';
       specializationEl.disabled = !collegeId || options.length === 0;
       if (previousSpecialization && options.some(sp => sp.id === previousSpecialization)) specializationEl.value = previousSpecialization;
@@ -8267,7 +8259,7 @@ function populateHeadRequestCatalogs() {
       collegeEl.innerHTML = !universityId
         ? '<option value="">اختر الجامعة أولاً</option>'
         : rows.length
-          ? '<option value="">اختر الكلية المعتمدة</option>' + rows.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')
+          ? '<option value="">اختر الكلية المعتمدة</option>' + rows.map(c => `<option value="${esc(c.id)}">${esc(academicDisplayName(c,'college'))}</option>`).join('')
           : '<option value="">لا توجد كليات معتمدة لهذه الجامعة بعد</option>';
       collegeEl.disabled = !universityId || rows.length === 0;
       if (previousCollege && rows.some(c => c.id === previousCollege)) collegeEl.value = previousCollege;
@@ -8290,7 +8282,7 @@ function populateSpecializationCollegeSelect(selectId, universityId, selectedCol
   if (!el) return;
   const uniId = universityId || '';
   const rows = colleges.filter(c => c.university_id === uniId && c.is_active !== false && !isArchived(c));
-  el.innerHTML = !uniId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+  el.innerHTML = !uniId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + '</option>').join('');
   el.disabled = !uniId || rows.length === 0;
   if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
   if (uniId && rows.length === 0) el.innerHTML = '<option value="">لا توجد كليات نشطة لهذه الجامعة</option>';
@@ -8357,7 +8349,7 @@ function renderColleges() {
     const uni = findUniversityById(c.university_id);
     const badge = archived ? '<span class="pill danger">مؤرشفة</span>' : active ? '<span class="pill">نشطة</span>' : '<span class="pill warn">معطلة</span>';
     return `<div class="item"><div class="item-main">
-      <div class="item-title-row"><strong>${esc(c.name)}</strong>${c.code ? `<span class="pill neutral">${esc(c.code)}</span>` : ''}${badge}</div>
+      <div class="item-title-row"><strong>${esc(academicDisplayName(c,'college'))}</strong>${c.code ? `<span class="pill neutral">${esc(c.code)}</span>` : ''}${badge}</div>
       <small>${esc(uni?.name || c.university_name || 'جامعة غير محددة')}${c.description ? ' · ' + esc(c.description) : ''}</small>
     </div><div class="item-actions">
       <button class="btn secondary small" data-action="edit-college" data-id="${esc(c.id)}">تعديل</button>
@@ -11803,7 +11795,7 @@ async function switchCollegeAuthTab(tab) {
       const activeUniversity = universities.find(u => isBahriUniversityRecord(u) && isActiveRecord(u));
       const active = colleges.filter(c => isActiveRecord(c) && c.university_id === activeUniversity?.id);
       select.innerHTML = active.length
-        ? '<option value="">اختر الكلية من القائمة</option>' + active.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('')
+        ? '<option value="">اختر الكلية من القائمة</option>' + active.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + '</option>').join('')
         : '<option value="">لا توجد كليات نشطة مسجلة حالياً</option>';
       select.disabled = active.length === 0;
     } catch (error) {
