@@ -1527,10 +1527,10 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
         </div>
         <p class="hint">Submit your request using your current student account. It will be automatically linked to your student profile and university number. No new account is required.</p>
         <form id="loggedHeadRequestForm">
-          <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required readonly></div>
+          <div class="field"><label for="loggedHeadName">Full Name</label><input id="loggedHeadName" maxlength="120" required readonly></div>
           <div class="grid">
             <div class="field"><label for="loggedHeadUniName">Registered University</label><input id="loggedHeadUniName" type="text" readonly aria-readonly="true" placeholder="Loading your information…"></div>
-            <div class="field"><label for="loggedHeadCollegeName">Registered College</label><input id="loggedHeadCollegeName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadCollegeName">Registered College</label><input id="loggedHeadCollegeName" type="text" readonly aria-readonly="true" placeholder="Loading your information…"></div>
             <div class="field"><label for="loggedHeadMajorName">Registered Specialization (request applies to this specialization only)</label><input id="loggedHeadMajorName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
             <div class="field"><label for="loggedHeadGender">Gender</label><select id="loggedHeadGender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option></select></div>
           </div>
@@ -6599,12 +6599,12 @@ async function loadStudentHeadRequestPanel(st) {
   const badge = $('studentHeadRequestBadge');
   if (!form || !statusBox || !requireDb() || !auth?.currentUser) return;
 
-  $('loggedHeadName').value = st.full_name || auth.currentUser.displayName || '';
-  $('loggedHeadUniName').value = st.university_name || 'غير مسجلة';
-  $('loggedHeadCollegeName').value = st.college_name || 'غير مسجلة';
-  $('loggedHeadMajorName').value = st.major || 'غير مسجل';
+  $('loggedHeadName').value = st.full_name_en || st.name_en || st.full_name || auth.currentUser.displayName || '';
+  $('loggedHeadUniName').value = 'University of Bahri';
+  $('loggedHeadCollegeName').value = academicDisplayName(st.college_name_en || st.college_name, 'college') || 'Not registered';
+  $('loggedHeadMajorName').value = academicDisplayName(st.major_en || st.specialization_name_en || st.major, 'specialization') || 'Not registered';
 
-  const showStatus = (message, tone = 'warn', label = 'معلومة') => {
+  const showStatus = (message, tone = 'warn', label = 'Information') => {
     form.classList.add('hidden');
     statusBox.classList.remove('hidden');
     statusBox.className = 'notice ' + tone;
@@ -6617,29 +6617,24 @@ async function loadStudentHeadRequestPanel(st) {
     if (requestSnap.exists()) {
       const req = requestSnap.data();
       if (req.status === 'pending') {
-        showStatus('طلب رئاسة تخصصك قيد المراجعة لدى مدير الكلية.', 'warn', 'قيد المراجعة');
+        showStatus('Your specialization head request is under review by the College Administrator.', 'warn', 'Under Review');
       } else if (req.status === 'university_approved') {
-        showStatus('طلبك ينتظر مراجعة مدير الكلية المختص.', 'warn', 'قيد المراجعة');
+        showStatus('Your request is awaiting review by the relevant College Administrator.', 'warn', 'Under Review');
       } else if (req.status === 'approved') {
-        showStatus('تم اعتماد طلبك. أعد تسجيل الدخول لتحديث صلاحيات حسابك.', 'good', 'معتمد');
+        showStatus('Your request has been approved. Sign in again to refresh your account permissions.', 'good', 'Approved');
       } else {
-        showStatus('تم رفض الطلب. يمكنك مراجعة مدير الكلية لمعرفة التفاصيل.', 'error', 'مرفوض');
+        showStatus('Your request was rejected. Contact the College Administrator for further information.', 'error', 'Rejected');
       }
       return;
     }
 
-    // Student-entered academic names remain sufficient to submit a request.
-    // The Bahri university and specialization IDs are resolved during submission;
-    // missing catalog links must not block the student or force a second registration.
     if (!String(st.university_name || '').trim() ||
         !String(st.college_name || '').trim() ||
         !String(st.major || '').trim()) {
-      showStatus('بيانات الجامعة أو الكلية أو التخصص غير مكتملة في ملفك. تواصل مع إدارة الجامعة لتصحيحها.', 'warn', 'بيانات ناقصة');
+      showStatus('Your university, college, or specialization information is incomplete. Please contact the University Administration.', 'warn', 'Incomplete Information');
       return;
     }
 
-    // Resolve old student records by normalized academic names; missing catalog IDs
-    // must not hide the request form or force students to register again.
     const activeUniversities = universities.filter(x => isActiveRecord(x) && isBahriUniversityRecord(x));
     const matchedUniversity = activeUniversities.find(x =>
       academicNamesEquivalent(x.name, st.university_name || INSTITUTIONAL_TITLE, 'university'));
@@ -6657,13 +6652,12 @@ async function loadStudentHeadRequestPanel(st) {
       form.classList.remove('hidden');
       statusBox.classList.add('hidden');
       if (badge) {
-        badge.textContent = 'متاح للتقديم';
+        badge.textContent = 'Open for Applications';
         badge.className = 'pill neutral';
       }
       return;
     }
 
-    // Check all active assignments for this specialization, not only this student's batch.
     const assignmentsSnap = await getDocs(query(
       collection(db, 'head_assignments'),
       where('university_id', '==', resolvedUniversityId),
@@ -6674,19 +6668,19 @@ async function loadStudentHeadRequestPanel(st) {
     const maleFilled = activeAssignments.some(x => x.gender === 'male');
     const femaleFilled = activeAssignments.some(x => x.gender === 'female');
     if (maleFilled && femaleFilled) {
-      showStatus('اكتمل اعتماد رئيس التخصص ورئيسة التخصص. تم إغلاق باب طلبات الرئاسة لهذا التخصص.', 'good', 'اكتمل التعيين');
+      showStatus('Both specialization head positions (male and female) have been filled. Applications for this specialization are now closed.', 'good', 'Positions Filled');
       return;
     }
     form.classList.remove('hidden');
     statusBox.classList.add('hidden');
     if (badge) {
-      const remaining = maleFilled ? 'الرئيسة' : femaleFilled ? 'الرئيس' : 'الرئيس أو الرئيسة';
-      badge.textContent = 'المتاح: ' + remaining;
+      const remaining = maleFilled ? 'Female Head' : femaleFilled ? 'Male Head' : 'Male or Female Head';
+      badge.textContent = 'Available: ' + remaining;
       badge.className = 'pill neutral';
     }
   } catch (error) {
     console.error('Student head request panel could not load:', error);
-    showStatus('تعذر التحقق من المقاعد المعتمدة حالياً. لم نفتح نموذج الطلب حتى لا نسمح بطلب مكرر؛ حدّث الصفحة وحاول مجدداً.', 'warn', 'تعذر التحقق');
+    showStatus('Unable to verify available positions right now. The request form remains closed to prevent duplicate requests. Refresh the page and try again.', 'warn', 'Verification Unavailable');
   }
 }
 
