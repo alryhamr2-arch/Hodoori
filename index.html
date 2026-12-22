@@ -1638,6 +1638,8 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
       <div class="grid-2">
         <div class="card stat-card"><strong id="uniAdminStatColleges">—</strong><span>الكليات التابعة للجامعة</span></div>
         <div class="card stat-card"><strong id="uniAdminStatSpecs">—</strong><span>التخصصات والبرامج</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatStudents">—</strong><span>الطلاب النشطون</span></div>
+        <div class="card stat-card"><strong id="uniAdminStatLectures">—</strong><span>المحاضرات المسجلة</span></div>
       </div>
 
 
@@ -1667,16 +1669,9 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
 
 
       <div class="card">
-        <div class="section-title"><h2>إدارة المحاضرات والمقررات</h2><span class="pill">جامعتك فقط</span></div>
-        <form id="uniAdminLectureForm" class="form-grid">
-          <div class="field"><label for="uniAdminLectureTitle">اسم المقرر أو المحاضرة</label><input id="uniAdminLectureTitle" maxlength="160" required></div>
-          <div class="field"><label for="uniAdminLectureDate">التاريخ</label><input id="uniAdminLectureDate" type="date" required></div>
-          <div class="field"><label for="uniAdminLectureSpecialization">التخصص</label><select id="uniAdminLectureSpecialization" required><option value="">اختر التخصص</option></select></div>
-          <div class="field"><label for="uniAdminLectureYear">السنة الدراسية</label><input id="uniAdminLectureYear" inputmode="numeric" maxlength="2" required placeholder="مثال 2"></div>
-          <div class="field"><label for="uniAdminLectureDepartment">القسم</label><input id="uniAdminLectureDepartment" maxlength="120" placeholder="الكل أو اسم القسم"></div>
-          <button class="btn" type="submit">إضافة المقرر</button>
-        </form>
-        <div id="uniAdminLectureList" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل المحاضرات...</div></div>
+        <div class="section-title"><h2>ملخص المحاضرات</h2><span class="pill">عرض فقط</span></div>
+        <p class="hint">تظهر هنا أعداد المحاضرات المسجلة في الجامعة. إدارة المحاضرات والمقررات ليست ضمن مهام بوابة مدير الجامعة حالياً.</p>
+        <div class="stat-card"><strong id="uniAdminLectureSummary">—</strong><span>إجمالي المحاضرات المسجلة</span></div>
       </div>
 
       <div id="uniAdminDataNotice" class="hidden" aria-hidden="true"></div>
@@ -4256,7 +4251,20 @@ async function loadCollegeManagerRequests() {
       })
     ]);
     collegeManagerRequests = requestSnapshot.docs.map(d=>({id:d.id,...d.data()}));
-    const collegesList = (universityAdminCache.colleges || []).filter(isActiveRecord);
+    let collegesList = (universityAdminCache.colleges || []).filter(c =>
+      c.university_id === String(profile.university_id) && isActiveRecord(c)
+    );
+    if (!collegesList.length) {
+      const collegeDocs = await getAllDocsPaged('colleges', [
+        where('university_id', '==', String(profile.university_id)),
+        where('is_active', '==', true),
+        where('is_archived', '==', false)
+      ]);
+      collegesList = collegeDocs.map(d => ({id:d.id,...d.data()}))
+        .filter(c => c.university_id === String(profile.university_id) && isActiveRecord(c));
+      universityAdminCache.colleges = collegeDocs.map(d => ({id:d.id,...d.data()}));
+      renderUniversityAdminCatalogs();
+    }
     const pending = collegeManagerRequests.filter(x=>x.status==='pending');
     console.info('[Hodoori] College manager requests loaded', {
       total: collegeManagerRequests.length,
@@ -4266,7 +4274,8 @@ async function loadCollegeManagerRequests() {
       const matchingColleges = collegesList.filter(c=>academicNamesEquivalent(c.name,x.requested_college_name,'college'));
       const selectedCollegeId = x.requested_college_id || (matchingColleges.length === 1 ? matchingColleges[0].id : '');
       const options = collegesList.map(c=>'<option value="'+esc(c.id)+'" '+(selectedCollegeId===c.id?'selected':'')+'>'+esc(academicDisplayName(c,'college'))+'</option>').join('');
-      return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small><div style="margin-top:12px;width:100%"><button type="button" class="btn secondary" style="display:block;width:100%;min-height:44px;font-weight:800;border:2px solid #26734b;background:#edf8f0;color:#17452f" data-action="edit-college-manager-request" data-id="'+esc(x.id)+'">✎ تعديل بيانات هذا الطلب</button></div></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select"><option value="">اختر الكلية المعتمدة</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div><div id="collegeManagerEdit_'+esc(x.id)+'" class="notice hidden" style="width:100%;margin-top:10px"><label>اسم مقدم الطلب</label><input id="collegeManagerEditName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120"><label>رقم الهاتف</label><input id="collegeManagerEditPhone_'+esc(x.id)+'" value="'+esc(x.phone||'')+'" maxlength="30"><label>اسم الكلية في الطلب</label><input id="collegeManagerEditCollege_'+esc(x.id)+'" value="'+esc(x.requested_college_name||'')+'" maxlength="140" list="uniAdminCollegeSuggestions"><div class="item-actions"><button class="btn small" data-action="save-college-manager-request" data-id="'+esc(x.id)+'">حفظ التعديلات</button><button class="btn light small" data-action="cancel-edit-college-manager-request" data-id="'+esc(x.id)+'">إلغاء</button></div></div></div>';
+      const collegePlaceholder = collegesList.length ? 'اختر الكلية المعتمدة' : 'لا توجد كليات نشطة؛ أضف الكليات أولاً من قسم الكليات';
+      return '<div class="item"><div class="item-main"><strong>'+esc(x.full_name)+'</strong><small>'+esc(x.email)+' · '+esc(x.phone||'')+'</small><small>الكلية المطلوبة: '+esc(x.requested_college_name||'غير محددة')+'</small><div style="margin-top:12px;width:100%"><button type="button" class="btn secondary" style="display:block;width:100%;min-height:44px;font-weight:800;border:2px solid #26734b;background:#edf8f0;color:#17452f" data-action="edit-college-manager-request" data-id="'+esc(x.id)+'">✎ تعديل بيانات هذا الطلب</button></div></div><div class="item-actions"><select id="collegeManagerCollege_'+esc(x.id)+'" class="uni-context-select" '+(collegesList.length?'':'disabled')+'><option value="">'+collegePlaceholder+'</option>'+options+'</select><button class="btn small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="approved">اعتماد</button><button class="btn danger small" data-action="review-college-manager" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></div><div id="collegeManagerEdit_'+esc(x.id)+'" class="notice hidden" style="width:100%;margin-top:10px"><label>اسم مقدم الطلب</label><input id="collegeManagerEditName_'+esc(x.id)+'" value="'+esc(x.full_name||'')+'" maxlength="120"><label>رقم الهاتف</label><input id="collegeManagerEditPhone_'+esc(x.id)+'" value="'+esc(x.phone||'')+'" maxlength="30"><label>اسم الكلية في الطلب</label><input id="collegeManagerEditCollege_'+esc(x.id)+'" value="'+esc(x.requested_college_name||'')+'" maxlength="140" list="uniAdminCollegeSuggestions"><div class="item-actions"><button class="btn small" data-action="save-college-manager-request" data-id="'+esc(x.id)+'">حفظ التعديلات</button><button class="btn light small" data-action="cancel-edit-college-manager-request" data-id="'+esc(x.id)+'">إلغاء</button></div></div></div>';
     }).join('') : '<div class="empty">لا توجد طلبات مديري كليات معلقة.</div>';
   } catch(error) {
     console.error('[Hodoori] College manager request loading failed:', error);
@@ -4486,9 +4495,12 @@ async function loadUniversityAdminData() {
     };
     $('uniAdminUniversityBadge').textContent = universityAdminCache.university.name || profile.university_name || 'الجامعة';
     universityAdminCache.studentCount = universityAdminCache.students.filter(isActiveRecord).length;
-    $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(isActiveRecord).length);
-    $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(isActiveRecord).length);
+    universityAdminCache.lectureCount = universityAdminCache.lectures.filter(isActiveRecord).length;
+    $('uniAdminStatColleges').textContent = String(universityAdminCache.colleges.filter(c => c.university_id === universityId && isActiveRecord(c)).length);
+    $('uniAdminStatSpecs').textContent = String(universityAdminCache.specializations.filter(sp => sp.university_id === universityId && isActiveRecord(sp)).length);
     $('uniAdminStatStudents').textContent = String(universityAdminCache.studentCount);
+    $('uniAdminStatLectures').textContent = String(universityAdminCache.lectureCount);
+    $('uniAdminLectureSummary').textContent = String(universityAdminCache.lectureCount);
     renderUniversityAdminCatalogs();
     renderUniversityAdminStudents();
     renderUniversityAdminLectures();
@@ -12296,7 +12308,7 @@ initDb();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=76').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js?v=77').catch(function (error) {
       console.warn('تعذر تجهيز وضع التطبيق:', error);
     });
   });
