@@ -8104,7 +8104,7 @@ function populateStudentCollegeSelect(prefix, universityId, selectedCollegeId = 
   const el = $(prefix + 'CollegeId');
   if (!el) return;
   const rows = colleges.filter(c => c.university_id === (universityId || '') && isActiveRecord(c));
-  el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + (c.name_en?' — '+esc(c.name_en):'') + '</option>').join('');
+  el.innerHTML = !universityId ? '<option value="">اختر الجامعة أولاً</option>' : '<option value="">اختر الكلية</option>' + rows.map(c => '<option value="' + esc(c.id) + '">' + esc(academicDisplayName(c,'college')) + '</option>').join('');
   el.disabled = !universityId || rows.length === 0;
   if (selectedCollegeId && rows.some(c => c.id === selectedCollegeId)) el.value = selectedCollegeId;
   if (universityId && rows.length === 0) el.innerHTML = '<option value="">لا توجد كليات معتمدة لهذه الجامعة حالياً</option>';
@@ -8115,7 +8115,7 @@ function populateStudentSpecializationSelect(prefix, collegeId, selectedSpecId =
   const el = $(prefix + 'SpecializationId') || (prefix === 'student' ? $('studentSpecId') : null);
   if (!el) return;
   const rows = specializations.filter(x => x.college_id === (collegeId || '') && isActiveRecord(x));
-  el.innerHTML = !collegeId ? '<option value="">اختر الكلية أولاً</option>' : '<option value="">اختر التخصص / البرنامج</option>' + rows.map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.name_en?' — '+esc(x.name_en):'') + '</option>').join('');
+  el.innerHTML = !collegeId ? '<option value="">اختر الكلية أولاً</option>' : '<option value="">اختر التخصص / البرنامج</option>' + rows.map(x => '<option value="' + esc(x.id) + '">' + esc(academicDisplayName(x,'specialization')) + '</option>').join('');
   el.disabled = !collegeId || rows.length === 0;
   if (selectedSpecId && rows.some(x => x.id === selectedSpecId)) el.value = selectedSpecId;
   if (collegeId && rows.length === 0) el.innerHTML = '<option value="">لا توجد تخصصات معتمدة لهذه الكلية حالياً</option>';
