@@ -1374,7 +1374,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
         <div id="collegeAuthRequestPane" class="hidden">
           <div class="notice warn">يُراجع مدير جامعة بحري الطلب ويحدد الكلية ويعتمد مديرها. لا تُمنح صلاحية قبل الاعتماد.</div>
           <form id="collegeManagerRequestForm">
-            <div class="field"><label>الاسم الكامل</label><input id="collegeManagerApplicantName" maxlength="120" required></div>
+            <div class="field"><label>Full Name</label><input id="collegeManagerApplicantName" maxlength="120" required></div>
             <div class="field"><label>رقم الهاتف</label><input id="collegeManagerApplicantPhone" maxlength="30" required></div>
             <div class="field"><label for="collegeManagerApplicantCollege">اختر الكلية المطلوبة من الكليات المعتمدة</label><select id="collegeManagerApplicantCollege" required><option value="">جارٍ تحميل الكليات المعتمدة…</option></select><p class="hint">تظهر هنا الكليات النشطة المسجلة في قاعدة بيانات جامعة بحري فقط.</p></div>
             <div class="field"><label>البريد الإلكتروني</label><input id="collegeManagerApplicantEmail" type="email" maxlength="150" required></div>
@@ -1522,19 +1522,19 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
       </div>
       <section id="studentHeadRequestCard" class="card">
         <div class="section-title">
-          <h2>طلب رئاسة التخصص</h2>
-          <span class="pill neutral" id="studentHeadRequestBadge">تقديم طلب</span>
+          <h2>Specialization Head Request</h2>
+          <span class="pill neutral" id="studentHeadRequestBadge">Submit Request</span>
         </div>
-        <p class="hint">قدّم طلبك من حسابك الطلابي الحالي. سيُربط الطلب تلقائياً بملفك ورقمك الجامعي، ولن تحتاج إلى إنشاء حساب جديد.</p>
+        <p class="hint">Submit your request using your current student account. It will be automatically linked to your student profile and university number. No new account is required.</p>
         <form id="loggedHeadRequestForm">
           <div class="field"><label>الاسم الكامل</label><input id="loggedHeadName" maxlength="120" required readonly></div>
           <div class="grid">
-            <div class="field"><label for="loggedHeadUniName">الجامعة المسجلة في حسابك</label><input id="loggedHeadUniName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
-            <div class="field"><label for="loggedHeadCollegeName">الكلية المسجلة في حسابك</label><input id="loggedHeadCollegeName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
-            <div class="field"><label for="loggedHeadMajorName">تخصصك المسجل (طلب الرئاسة لهذا التخصص فقط)</label><input id="loggedHeadMajorName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
-            <div class="field"><label for="loggedHeadGender">النوع</label><select id="loggedHeadGender" required><option value="">اختر النوع</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
+            <div class="field"><label for="loggedHeadUniName">Registered University</label><input id="loggedHeadUniName" type="text" readonly aria-readonly="true" placeholder="Loading your information…"></div>
+            <div class="field"><label for="loggedHeadCollegeName">Registered College</label><input id="loggedHeadCollegeName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadMajorName">Registered Specialization (request applies to this specialization only)</label><input id="loggedHeadMajorName" type="text" readonly aria-readonly="true" placeholder="جارٍ تحميل بياناتك…"></div>
+            <div class="field"><label for="loggedHeadGender">Gender</label><select id="loggedHeadGender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option></select></div>
           </div>
-          <button class="btn full" type="submit">إرسال طلب الرئاسة للمراجعة</button>
+          <button class="btn full" type="submit">Submit Request for Review</button>
         </form>
         <div id="loggedHeadStatus" class="notice hidden"></div>
       </section>
@@ -1577,11 +1577,11 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
   <template id="tpl-head-applicant-portal">
     <section id="headApplicantPortal" class="card">
       <div class="section-title">
-        <h2>حالة طلب رئاسة التخصص</h2>
+        <h2>Specialization Head Request Status</h2>
         <span class="pill warn" id="headApplicantBadge">قيد المراجعة</span>
       </div>
-      <p class="hint">تقديم طلبات رئاسة التخصص متاح من داخل بوابة الطالب فقط، لضمان ارتباط الطلب بملف الطالب النشط.</p>
-      <div id="headApplicantStatus" class="notice warn">إذا كنت طالباً نشطاً، سجّل الدخول إلى بوابة الطالب لتقديم الطلب.</div>
+      <p class="hint">Specialization head requests can only be submitted from the student portal to ensure the request is linked to an active student profile.</p>
+      <div id="headApplicantStatus" class="notice warn">If you are an active student, sign in to the student portal to submit your request.</div>
       <button class="btn light full" data-action="logout" style="margin-top:10px">خروج</button>
     </section>
   </template>
@@ -7559,7 +7559,7 @@ async function submitLoggedHeadRequest(e) {
 
   const gender = $('loggedHeadGender')?.value || '';
   if (!['male', 'female'].includes(gender)) {
-    notify('اختر النوع بصورة صحيحة قبل إرسال الطلب.', 'error');
+    notify('Please select a valid gender before submitting your request.', 'error');
     return;
   }
 
@@ -7584,7 +7584,7 @@ async function submitLoggedHeadRequest(e) {
     }
 
     if (!student || !isActiveRecord(student)) {
-      notify('لم نعثر على سجل طالب نشط مرتبط بهذا الحساب. سجّل الدخول بالحساب الذي سُجلت به بيانات الطالب أو تواصل مع الإدارة لربط السجل.', 'warn');
+      notify('No active student record is linked to this account. Sign in with the account used for student registration or contact the administration.', 'warn');
       return;
     }
     const fullName = String(student.full_name || '').trim().slice(0, 120);
@@ -7593,7 +7593,7 @@ async function submitLoggedHeadRequest(e) {
     const major = String(student.major || '').trim();
 
     if (!fullName || !universityName || !collegeName || !major) {
-      notify('بيانات الجامعة أو الكلية أو التخصص غير مكتملة في حسابك. راجع إدارة المنصة لتصحيحها أولاً.', 'error');
+      notify('Your university, college, or specialization information is incomplete. Please contact the platform administration to correct it.', 'error');
       return;
     }
 
@@ -7611,7 +7611,7 @@ async function submitLoggedHeadRequest(e) {
           : activeUniversities.length === 1 ? activeUniversities[0] : null);
 
     if (!university?.id) {
-      notify('تعذر تحديد سجل جامعة بحري النشط. لم نرسل طلباً ناقص البيانات؛ راجع سجل الجامعة من لوحة المدير.', 'error');
+      notify('The active University of Bahri record could not be identified. No incomplete request was submitted. Please check the university record in the administration dashboard.', 'error');
       return;
     }
 
@@ -7633,7 +7633,7 @@ async function submitLoggedHeadRequest(e) {
     const requestRef = doc(db, 'head_requests', user.uid);
     const existingRequest = await getDoc(requestRef);
     if (existingRequest.exists()) {
-      notify('لديك طلب رئاسة تخصص مسجل بالفعل. راجع حالة الطلب الظاهرة في حسابك.', 'warn');
+      notify('You already have a specialization head request. Please check its status in your account.', 'warn');
       await loadStudentHeadRequestPanel(student);
       return;
     }
