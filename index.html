@@ -3807,12 +3807,33 @@ const BAHRI_SPECIALIZATION_EN = {
  'المحاسبة والإدارة المالية':'Accounting and Financial Management','إدارة الأعمال والتمويل':'Business Administration and Finance',
  'التكاليف والمحاسبة الإدارية':'Cost and Management Accounting','التسويق':'Marketing',
  'إدارة المكاتب':'Office Management','الإنتاج الحيواني':'Animal Production',
- 'الإعلام والعلاقات العامة':'Media and Public Relations'
+ 'الإعلام والعلاقات العامة':'Media and Public Relations',
+ // Common official spelling variants used in student and academic records.
+ 'السكرتارية التنفيذية':'Executive Secretarial Studies',
+ 'ادارة التسويق':'Marketing Management',
+ 'إدارة الموارد البشرية':'Human Resource Management',
+ 'ادارة الموارد البشرية':'Human Resource Management',
+ 'إدارة الموارد البشريه':'Human Resource Management',
+ 'الإدارة العامة':'Public Administration',
+ 'ادارة عامة':'Public Administration',
+ 'ادارة الأعمال':'Business Administration',
+ 'إدارة اعمال':'Business Administration',
+ 'المحاسبة والتمويل':'Accounting and Finance',
+ 'محاسبة و تمويل':'Accounting and Finance',
+ 'تكاليف ومحاسبة ادارية':'Cost and Management Accounting',
+ 'الدراسات المصرفية والمالية':'Banking and Financial Studies'
 };
 function academicDisplayName(record,kind='specialization'){
  const isObject=record&&typeof record==='object';
- const source=String(isObject?(record.name_ar||record.name||record.college_name||''):record||'').trim();
- const stored=String(isObject?(record.name_en||record.english_name||''):'').trim();
+ const source=String(isObject?(
+  record.name_ar||record.specialization_name_ar||record.major_ar||
+  record.name||record.specialization_name||record.major||
+  record.college_name_ar||record.college_name||record.title||''
+ ):record||'').trim();
+ const stored=String(isObject?(
+  record.name_en||record.english_name||record.specialization_name_en||
+  record.major_en||record.college_name_en||''
+ ):'').trim();
  return stored||academicEnglishName(source,kind)||source;
 }
 function academicEnglishName(value,kind='specialization'){
