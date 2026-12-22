@@ -3081,7 +3081,10 @@ async function studentFullSignOut() {
 const $ = id => document.getElementById(id);
 
 function readPendingRecord(prefix, uid) {
-  const keys = uid ? [`${prefix}_${uid}`, prefix] : [prefix];
+  // Pending registration data must belong to this exact Firebase account.
+  // Never fall back to a shared legacy key: it can leak a previous role's request
+  // into a different account on the same phone.
+  const keys = uid ? [`${prefix}_${uid}`] : [prefix];
   for (const key of keys) {
     try {
       const fromSession = sessionStorage.getItem(key);
@@ -3100,6 +3103,11 @@ function writePendingRecord(prefix, uid, data) {
   const scopedKey = uid ? `${prefix}_${uid}` : prefix;
   try { sessionStorage.setItem(scopedKey, json); } catch {}
   try { localStorage.setItem(scopedKey, json); } catch {}
+  // Remove obsolete unscoped records so they cannot be mistaken for another role.
+  if (uid) {
+    try { sessionStorage.removeItem(prefix); } catch {}
+    try { localStorage.removeItem(prefix); } catch {}
+  }
 }
 
 function clearPendingRecord(prefix, uid) {
@@ -5934,7 +5942,11 @@ async function flushPendingRegistrations(user) {
     }
   }
 
-  const pendingCollegeManager = readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid);
+  // A university-manager signup must never consume a leftover college-manager
+  // payload from this browser, even if an older build left one behind.
+  const pendingCollegeManager = getSavedIntent() === 'university_admin'
+    ? null
+    : readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid);
   if (pendingCollegeManager) {
     try {
       const reqRef = doc(db, 'college_manager_requests', user.uid);
@@ -6216,8 +6228,20 @@ async function afterLogin(passedUser = null) {
       return;
     }
 
+    // Resolve university-manager applications before college-manager applications.
+    // If both documents exist because of a legacy/stale local payload, the explicit
+    // university signup intent must win and must not be shown as a college request.
+    const universityRequestForApplicant = await getDoc(
+      doc(db, 'university_manager_requests', user.uid)
+    ).catch(() => null);
     const collegeRequestSnap = await getDoc(doc(db, 'college_manager_requests', user.uid)).catch(() => null);
-    if (collegeRequestSnap?.exists() && ['pending','rejected'].includes(collegeRequestSnap.data().status)) {
+    if (
+      collegeRequestSnap?.exists() &&
+      !universityRequestForApplicant?.exists() &&
+      effectiveIntent !== 'university_admin' &&
+      requestedRoute !== 'university' &&
+      ['pending','rejected'].includes(collegeRequestSnap.data().status)
+    ) {
       const requestData = collegeRequestSnap.data();
       profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
       authorizedPortal = 'college_applicant';
