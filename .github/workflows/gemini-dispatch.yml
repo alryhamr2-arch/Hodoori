@@ -30,12 +30,13 @@ jobs:
         uses: actions/github-script@v7
         env:
           REQUEST: ${{ github.event.comment.body || github.event.review.body }}
+          EVENT_TYPE: ${{ github.event_name }}.${{ github.event.action }}
         with:
           script: |
             const request = process.env.REQUEST || '';
             let command = 'invoke';
             let context = request.replace(/^@gemini-cli\s*/, '').trim();
-            if (context.eventName === 'issue_comment' && request.startsWith('@gemini-cli /approve')) {
+            if (process.env.EVENT_TYPE === 'issue_comment.created' && request.startsWith('@gemini-cli /approve')) {
               command = 'approve';
               context = request.replace(/^@gemini-cli\\s*\\/approve\\s*/, '').trim();
               if (!context) {
