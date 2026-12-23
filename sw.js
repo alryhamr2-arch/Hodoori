@@ -1,6 +1,12 @@
 const CACHE_NAME = 'hodoori-shell-v87';
 const RUNTIME_CACHE = 'hodoori-runtime-assets-v1';
-const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html'];
+const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './privacy.html', './firebase-applet-config.json'];
+const FIREBASE_MODULES = [
+  'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js',
+  'https://www.gstatic.com/firebasejs/11.4.0/firebase-functions.js'
+];
 const TRUSTED_STATIC_HOSTS = new Set([
   'www.gstatic.com',
   'gstatic.com',
@@ -9,10 +15,34 @@ const TRUSTED_STATIC_HOSTS = new Set([
   'cdn.jsdelivr.net'
 ]);
 
+async function cacheFirebaseModuleGraph(moduleUrl, cache, visited = new Set()) {
+  if (visited.has(moduleUrl)) return;
+  visited.add(moduleUrl);
+  try {
+    const response = await fetch(moduleUrl, { mode: 'cors' });
+    if (!response.ok) return;
+    await cache.put(moduleUrl, response.clone());
+    const source = await response.text();
+    const imports = source.matchAll(/(?:\\bfrom\\s*|\\bimport\\s*)["']([^"']+)["']/g);
+    for (const match of imports) {
+      const dependency = new URL(match[1], moduleUrl);
+      if (dependency.hostname === 'www.gstatic.com' && dependency.pathname.endsWith('.js')) {
+        await cacheFirebaseModuleGraph(dependency.href, cache, visited);
+      }
+    }
+  } catch (error) {
+    // A failed optional dependency must not prevent the app shell from installing.
+  }
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(APP_FILES))
+      .then(async () => {
+        const runtime = await caches.open(RUNTIME_CACHE);
+        await Promise.allSettled(FIREBASE_MODULES.map(url => cacheFirebaseModuleGraph(url, runtime)));
+      })
       .then(() => self.skipWaiting())
   );
 });
