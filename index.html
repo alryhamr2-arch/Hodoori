@@ -5337,8 +5337,14 @@ async function initDb() {
     loadPublicAcademicCatalogs();
     handleRouteNavigation();
 
+    // Firebase emits an initial auth-state event after startup. When that
+    // first event is signed out, do not reset the gateway: the user may already
+    // have selected a portal while Firebase was initializing.
+    let initialAuthStateEvent = true;
     onAuthStateChanged(auth, async user => {
       if (suppressAuthListener) return;
+      const isInitialEvent = initialAuthStateEvent;
+      initialAuthStateEvent = false;
       if (user) {
         if (isStudentPortalLocked(user.uid)) {
           showStudentLockScreen(user.uid);
@@ -5350,7 +5356,7 @@ async function initDb() {
           console.error(e);
           notify('تعذر تحميل بيانات الحساب: ' + friendlyError(e), 'error');
         }
-      } else {
+      } else if (!isInitialEvent) {
         resetPortalsToLogin();
         handleRouteNavigation();
       }
@@ -7858,7 +7864,8 @@ async function checkEmailVerification(manual = false) {
         notify('لم يتم تأكيد البريد الإلكتروني بعد. افتح رابط التفعيل المرسل لبريدك ثم ارجع واضغط تحقق من التفعيل الآن.', 'error');
         return;
       }
-      await user.getIdToken(true);
+      // A forced token-result refresh both refreshes the ID token and
+      // returns its updated claims; avoid a second forced token request.
       const tokenResult = await user.getIdTokenResult(true);
       if (tokenResult?.claims?.email_verified !== true) {
         notify('تم تأكيد البريد، لكن جلسة الدخول لم تتحدث بعد. سجّل الخروج ثم ادخل مجدداً بنفس البريد.', 'error');
