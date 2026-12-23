@@ -6242,8 +6242,14 @@ async function afterLogin(passedUser = null) {
       setRouteHash('admin');
       if (mountPortalTemplate('tpl-admin-portal', 'admin')) {
         applyRole();
-        await loadAllWorkspaceData();
+        // Open the authorized admin dashboard immediately after identity and
+        // role checks. Load its non-critical workspace lists in the background
+        // so email verification is not held open by dashboard data queries.
         setPage('dashboard');
+        loadAllWorkspaceData().catch(error => {
+          console.error('Background admin workspace loading failed:', error);
+          notify('تم فتح لوحة المدير، لكن تعذر تحميل بعض البيانات. يمكنك تحديث اللوحة للمحاولة مجدداً.', 'warn');
+        });
       }
       if (effectiveIntent === 'student' || effectiveIntent === 'head') {
         notify('تم توجيهك إلى بوابة مدير النظام حسب صلاحيات حسابك.', 'good');
