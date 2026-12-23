@@ -1,0 +1,56 @@
+name: Gemini Assistant
+
+on:
+  workflow_call:
+    inputs:
+      additional_context:
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  invoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Prepare request context
+        run: |
+          mkdir -p .gemini
+          jq -n --arg context "$ADDITIONAL_CONTEXT" --arg repo "$GITHUB_REPOSITORY" \
+            '{repository:$repo, additional_context:$context}' > .gemini/context.json
+        env:
+          ADDITIONAL_CONTEXT: ${{ inputs.additional_context }}
+
+      - name: Run Gemini CLI
+        uses: google-github-actions/run-gemini-cli@v0
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          workflow_name: gemini-invoke
+          github_pr_number: ${{ github.event.pull_request.number }}
+          github_issue_number: ${{ github.event.issue.number }}
+          settings: |-
+            {
+              "model": { "maxSessionTurns": 20 },
+              "mcpServers": {
+                "github": {
+                  "command": "docker",
+                  "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server:v0.27.0"],
+                  "includeTools": ["add_issue_comment", "issue_read", "pull_request_read", "get_file_contents", "search_code"],
+                  "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
+                }
+              },
+              "tools": { "core": [] }
+            }
+          prompt: '/gemini-invoke'
