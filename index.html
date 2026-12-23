@@ -6910,7 +6910,7 @@ function renderOfflineStudentCard(saved, user) {
     '<p>التخصص: <b>' + esc(academicDisplayName(st.major || '', 'specialization') || '—') + '</b></p>' +
     (st.college_name ? '<p>الكلية: <b>' + esc(academicDisplayName(st.college_name, 'college')) + '</b></p>' : '') +
     (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
-    '<p>الحالة المحفوظة: <b>آخر حالة تم التحقق منها عند الاتصال</b></p>';
+    '<p>آخر تحديث للبطاقة: <b>' + esc(saved.saved_at ? new Date(saved.saved_at).toLocaleString('ar') : 'غير معروف') + '</b></p>';
   const qrBox = $('studentQr');
   if (qrBox) {
     qrBox.innerHTML = '';
@@ -6929,7 +6929,7 @@ function renderOfflineStudentCard(saved, user) {
   const offlineNotice = document.createElement('div');
   offlineNotice.className = 'notice warn';
   offlineNotice.id = 'studentOfflineNotice';
-  offlineNotice.textContent = 'أنت الآن دون اتصال. المتاح حالياً هو عرض بطاقتك ورمز QR فقط. النتائج والإعلانات والطلبات وسجل الحضور تحتاج إلى الإنترنت.';
+  offlineNotice.textContent = 'أنت الآن دون اتصال. المتاح حالياً هو عرض بطاقتك ورمز QR فقط. قد تكون حالة الحساب تغيّرت بعد آخر تحديث؛ النتائج والإعلانات والطلبات وسجل الحضور وتسجيل الحضور تحتاج إلى الإنترنت.';
   $('studentMainCard')?.prepend(offlineNotice);
   $('studentMainCard')?.querySelectorAll('[data-action="student-full-signout"], [data-action="student-passkey-enroll"], [data-action="student-lock"]').forEach(el => el.classList.add('hidden'));
 }
