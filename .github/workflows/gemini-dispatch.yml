@@ -35,16 +35,16 @@ jobs:
           script: |
             const request = process.env.REQUEST || '';
             let command = 'invoke';
-            let context = request.replace(/^@gemini-cli\s*/, '').trim();
+            let requestContext = request.replace(/^@gemini-cli\s*/, '').trim();
             if (process.env.EVENT_TYPE === 'issue_comment.created' && request.startsWith('@gemini-cli /approve')) {
               command = 'approve';
-              context = request.replace(/^@gemini-cli\s*\/approve\s*/, '').trim();
+              requestContext = request.replace(/^@gemini-cli\s*\/approve\s*/, '').trim();
               if (!context) {
                 core.setFailed('Include the exact Gemini plan comment ID or URL after /approve.');
               }
             }
             core.setOutput('command', command);
-            core.setOutput('context', context);
+            core.setOutput('context', requestContext);
 
   invoke:
     needs: dispatch
