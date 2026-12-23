@@ -6288,59 +6288,6 @@ async function afterLogin(passedUser = null) {
       return;
     }
 
-    // Resolve university-manager applications before college-manager applications.
-    // If both documents exist because of a legacy/stale local payload, the explicit
-    // university signup intent must win and must not be shown as a college request.
-    const universityRequestForApplicant = await getDoc(
-      doc(db, 'university_manager_requests', user.uid)
-    ).catch(() => null);
-    const collegeRequestSnap = await getDoc(doc(db, 'college_manager_requests', user.uid)).catch(() => null);
-    if (
-      collegeRequestSnap?.exists() &&
-      !universityRequestForApplicant?.exists() &&
-      effectiveIntent !== 'university_admin' &&
-      requestedRoute !== 'university' &&
-      ['pending','rejected'].includes(collegeRequestSnap.data().status)
-    ) {
-      const requestData = collegeRequestSnap.data();
-      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
-      authorizedPortal = 'college_applicant';
-      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
-      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
-      if (requestData.status === 'rejected') {
-        if (badge) { badge.textContent = 'مرفوض'; badge.className = 'pill danger'; }
-        if (status) { status.textContent = 'تم رفض طلب إدارة الكلية. تواصل مع إدارة جامعة بحري لمعرفة التفاصيل.'; status.className = 'notice error'; }
-      }
-      $('welcomeLine').textContent = 'حالة طلب إدارة الكلية';
-      setRouteHash('college');
-      return;
-    }
-
-    // A first-time college-manager applicant must never fall through to the
-    // student registration portal if the request document could not be saved
-    // or read. Keep the account in the college-application flow until the
-    // university manager can review it.
-    if (
-      effectiveIntent === 'college_admin' &&
-      !universityRequestForApplicant?.exists() &&
-      !collegeRequestSnap?.exists()
-    ) {
-      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
-      authorizedPortal = 'college_applicant';
-      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
-      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
-      if (badge) { badge.textContent = 'تعذر تثبيت الطلب'; badge.className = 'pill danger'; }
-      if (status) {
-        status.textContent = readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid)
-          ? 'تم تأكيد البريد، لكن تعذر حفظ طلب إدارة الكلية في قاعدة البيانات. بيانات الطلب ما زالت محفوظة على هذا الجهاز؛ لا تُكمل تسجيل طالب بهذا الحساب. أعد المحاولة بعد التحقق من اتصال الإنترنت أو تواصل مع مدير النظام.'
-          : 'هذا الحساب بدأ من طلب إدارة الكلية، لكن لم يُعثر على طلب محفوظ له. لم يتم تحويله إلى بوابة الطالب؛ يلزم فحص الطلب من إدارة النظام قبل المتابعة.';
-        status.className = 'notice error';
-      }
-      $('welcomeLine').textContent = 'استكمال طلب إدارة الكلية';
-      setRouteHash('college');
-      return;
-    }
-
     if (staffProfile?.role === 'university_admin') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.university_id || '').trim()) {
         notify('تم تعطيل صلاحية مدير الجامعة أو لم تُسند له جامعة. تواصل مع مدير المنصة.', 'error');
@@ -6439,6 +6386,59 @@ async function afterLogin(passedUser = null) {
       } else if (effectiveIntent === 'student') {
         notify(`تم توجيهك إلى بوابة رئيس التخصص لإدارة تخصص (${staffProfile.major}).`, 'good');
       }
+      return;
+    }
+
+    // Resolve college-manager applications BEFORE the student-profile branch.
+    // A user may have student data and still be applying for a college manager role;
+    // explicit college intent must take precedence over the student dashboard.
+    const universityRequestForApplicant = await getDoc(
+      doc(db, 'university_manager_requests', user.uid)
+    ).catch(() => null);
+    const collegeRequestSnap = await getDoc(
+      doc(db, 'college_manager_requests', user.uid)
+    ).catch(error => {
+      console.error('College manager request lookup failed:', error);
+      return null;
+    });
+    if (
+      collegeRequestSnap?.exists() &&
+      !universityRequestForApplicant?.exists() &&
+      effectiveIntent !== 'university_admin' &&
+      requestedRoute !== 'university' &&
+      ['pending','rejected'].includes(collegeRequestSnap.data().status)
+    ) {
+      const requestData = collegeRequestSnap.data();
+      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
+      authorizedPortal = 'college_applicant';
+      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
+      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
+      if (requestData.status === 'rejected') {
+        if (badge) { badge.textContent = 'مرفوض'; badge.className = 'pill danger'; }
+        if (status) { status.textContent = 'تم رفض طلب إدارة الكلية. تواصل مع إدارة جامعة بحري لمعرفة التفاصيل.'; status.className = 'notice error'; }
+      }
+      $('welcomeLine').textContent = 'حالة طلب إدارة الكلية';
+      setRouteHash('college');
+      return;
+    }
+    if (
+      (effectiveIntent === 'college_admin' || requestedRoute === 'college') &&
+      !universityRequestForApplicant?.exists() &&
+      !collegeRequestSnap?.exists()
+    ) {
+      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
+      authorizedPortal = 'college_applicant';
+      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
+      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
+      if (badge) { badge.textContent = 'تعذر تثبيت الطلب'; badge.className = 'pill danger'; }
+      if (status) {
+        status.textContent = readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid)
+          ? 'تم تأكيد البريد، لكن تعذر حفظ طلب إدارة الكلية في قاعدة البيانات. بيانات الطلب ما زالت محفوظة على هذا الجهاز؛ لا تُكمل تسجيل طالب بهذا الحساب. أعد المحاولة بعد التحقق من اتصال الإنترنت أو تواصل مع مدير النظام.'
+          : 'لم يُعثر على طلب إدارة كلية محفوظ لهذا الحساب. لم يتم تحويلك إلى بوابة الطالب؛ يلزم إعادة إرسال طلب الإدارة أو فحص الحساب من مدير النظام.';
+        status.className = 'notice error';
+      }
+      $('welcomeLine').textContent = 'استكمال طلب إدارة الكلية';
+      setRouteHash('college');
       return;
     }
 
