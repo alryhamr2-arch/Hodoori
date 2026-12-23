@@ -34,6 +34,57 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
 
+      - name: Verify exact bot-authored plan approval
+        id: verify_plan
+        uses: actions/github-script@v7
+        env:
+          PLAN_REFERENCE: ${{ inputs.additional_context }}
+          APPROVAL_COMMENT_ID: ${{ github.event.comment.id }}
+          APPROVAL_CREATED_AT: ${{ github.event.comment.created_at }}
+        with:
+          script: |
+            const reference = (process.env.PLAN_REFERENCE || '').trim();
+            const match = reference.match(/(?:comments\\/)?(\\d+)(?:\\D*)$/);
+            if (!match) {
+              core.setFailed('Approval must include the exact plan comment ID or URL.');
+              return;
+            }
+            if (context.eventName !== 'issue_comment') {
+              core.setFailed('Plan approval must be a top-level issue/PR conversation comment.');
+              return;
+            }
+            const planId = Number(match[1]);
+            const { data: plan } = await github.rest.issues.getComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              comment_id: planId
+            });
+            const approvalTime = Date.parse(process.env.APPROVAL_CREATED_AT);
+            const planTime = Date.parse(plan.created_at);
+            const body = plan.body || '';
+            if (plan.issue_url !== `https://api.github.com/repos/${context.repo.owner}/${context.repo.repo}/issues/${context.issue.number}`) {
+              core.setFailed('The referenced plan belongs to a different issue or pull request.');
+              return;
+            }
+            if (plan.user?.type !== 'Bot' || !/AI Assistant: Plan of Action/i.test(body) ||
+                !/will not be executed until it is approved/i.test(body)) {
+              core.setFailed('The referenced comment is not a recognized bot-authored Gemini plan.');
+              return;
+            }
+            if (!Number.isFinite(planTime) || !Number.isFinite(approvalTime) || planTime >= approvalTime) {
+              core.setFailed('The plan must exist before the approval comment.');
+              return;
+            }
+            require('fs').writeFileSync('.gemini/approved_plan.json', JSON.stringify({
+              verified: true,
+              plan_comment_id: plan.id,
+              plan_author: plan.user.login,
+              plan_created_at: plan.created_at,
+              approved_at: process.env.APPROVAL_CREATED_AT,
+              plan: body
+            }, null, 2));
+            core.info(`Verified plan comment ${plan.id} by ${plan.user.login}`);
+
       - name: Run Gemini CLI for verified approval
         uses: google-github-actions/run-gemini-cli@v0.1.22
         env:
