@@ -31,7 +31,7 @@ jobs:
           ADDITIONAL_CONTEXT: ${{ inputs.additional_context }}
 
       - name: Run Gemini CLI
-        uses: google-github-actions/run-gemini-cli@v0.1.22
+        uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
           GITHUB_TOKEN: ${{ github.token }}
