@@ -1,0 +1,67 @@
+name: Gemini Assistant Dispatcher
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  dispatch:
+    if: >-
+      github.event.sender.type == 'User' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+      github.event.comment.author_association || github.event.review.author_association) &&
+      startsWith(github.event.comment.body || github.event.review.body, '@gemini-cli')
+    runs-on: ubuntu-latest
+    outputs:
+      command: ${{ steps.parse.outputs.command }}
+      context: ${{ steps.parse.outputs.context }}
+    steps:
+      - name: Parse request
+        id: parse
+        uses: actions/github-script@v7
+        env:
+          REQUEST: ${{ github.event.comment.body || github.event.review.body }}
+        with:
+          script: |
+            const request = process.env.REQUEST || '';
+            let command = 'invoke';
+            let context = request.replace(/^@gemini-cli\s*/, '').trim();
+            if (request.startsWith('@gemini-cli /approve')) {
+              command = 'approve';
+              context = request.replace(/^@gemini-cli\s*\/approve\s*/, '').trim();
+            }
+            core.setOutput('command', command);
+            core.setOutput('context', context);
+
+  invoke:
+    needs: dispatch
+    if: needs.dispatch.outputs.command == 'invoke'
+    uses: ./.github/workflows/gemini-invoke.yml
+    with:
+      additional_context: ${{ needs.dispatch.outputs.context }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    secrets: inherit
+
+  plan-execute:
+    needs: dispatch
+    if: needs.dispatch.outputs.command == 'approve'
+    uses: ./.github/workflows/gemini-plan-execute.yml
+    with:
+      additional_context: ${{ needs.dispatch.outputs.context }}
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    secrets: inherit
