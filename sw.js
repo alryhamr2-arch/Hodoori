@@ -23,7 +23,7 @@ async function cacheFirebaseModuleGraph(moduleUrl, cache, visited = new Set()) {
     if (!response.ok) return;
     await cache.put(moduleUrl, response.clone());
     const source = await response.text();
-    const imports = source.matchAll(/(?:\\bfrom\\s*|\\bimport\\s*)["']([^"']+)["']/g);
+    const imports = source.matchAll(/(?:\bfrom\s*|\bimport\s*)["']([^"']+)["']/g);
     for (const match of imports) {
       const dependency = new URL(match[1], moduleUrl);
       if (dependency.hostname === 'www.gstatic.com' && dependency.pathname.endsWith('.js')) {
