@@ -35,9 +35,12 @@ jobs:
             const request = process.env.REQUEST || '';
             let command = 'invoke';
             let context = request.replace(/^@gemini-cli\s*/, '').trim();
-            if (request.startsWith('@gemini-cli /approve')) {
+            if (context.eventName === 'issue_comment' && request.startsWith('@gemini-cli /approve')) {
               command = 'approve';
-              context = request.replace(/^@gemini-cli\s*\/approve\s*/, '').trim();
+              context = request.replace(/^@gemini-cli\\s*\\/approve\\s*/, '').trim();
+              if (!context) {
+                core.setFailed('Include the exact Gemini plan comment ID or URL after /approve.');
+              }
             }
             core.setOutput('command', command);
             core.setOutput('context', context);
