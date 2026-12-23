@@ -75,6 +75,7 @@ jobs:
               core.setFailed('The plan must exist before the approval comment.');
               return;
             }
+            require('fs').mkdirSync('.gemini', { recursive: true });
             require('fs').writeFileSync('.gemini/approved_plan.json', JSON.stringify({
               verified: true,
               plan_comment_id: plan.id,
