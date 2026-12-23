@@ -38,7 +38,7 @@ jobs:
             let context = request.replace(/^@gemini-cli\s*/, '').trim();
             if (process.env.EVENT_TYPE === 'issue_comment.created' && request.startsWith('@gemini-cli /approve')) {
               command = 'approve';
-              context = request.replace(/^@gemini-cli\\s*\\/approve\\s*/, '').trim();
+              context = request.replace(/^@gemini-cli\s*\/approve\s*/, '').trim();
               if (!context) {
                 core.setFailed('Include the exact Gemini plan comment ID or URL after /approve.');
               }
