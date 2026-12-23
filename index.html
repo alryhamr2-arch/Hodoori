@@ -6316,6 +6316,31 @@ async function afterLogin(passedUser = null) {
       return;
     }
 
+    // A first-time college-manager applicant must never fall through to the
+    // student registration portal if the request document could not be saved
+    // or read. Keep the account in the college-application flow until the
+    // university manager can review it.
+    if (
+      effectiveIntent === 'college_admin' &&
+      !universityRequestForApplicant?.exists() &&
+      !collegeRequestSnap?.exists()
+    ) {
+      profile = null; studentRecord = null; dualHeadProfile = null; headRequestRecord = null;
+      authorizedPortal = 'college_applicant';
+      mountPortalTemplate('tpl-college-manager-applicant', 'college_applicant');
+      const badge = $('collegeManagerApplicantBadge'), status = $('collegeManagerApplicantStatus');
+      if (badge) { badge.textContent = 'تعذر تثبيت الطلب'; badge.className = 'pill danger'; }
+      if (status) {
+        status.textContent = readPendingRecord(PENDING_COLLEGE_MANAGER_KEY, user.uid)
+          ? 'تم تأكيد البريد، لكن تعذر حفظ طلب إدارة الكلية في قاعدة البيانات. بيانات الطلب ما زالت محفوظة على هذا الجهاز؛ لا تُكمل تسجيل طالب بهذا الحساب. أعد المحاولة بعد التحقق من اتصال الإنترنت أو تواصل مع مدير النظام.'
+          : 'هذا الحساب بدأ من طلب إدارة الكلية، لكن لم يُعثر على طلب محفوظ له. لم يتم تحويله إلى بوابة الطالب؛ يلزم فحص الطلب من إدارة النظام قبل المتابعة.';
+        status.className = 'notice error';
+      }
+      $('welcomeLine').textContent = 'استكمال طلب إدارة الكلية';
+      setRouteHash('college');
+      return;
+    }
+
     if (staffProfile?.role === 'university_admin') {
       if (!isActiveRecord(staffProfile) || !String(staffProfile.university_id || '').trim()) {
         notify('تم تعطيل صلاحية مدير الجامعة أو لم تُسند له جامعة. تواصل مع مدير المنصة.', 'error');
