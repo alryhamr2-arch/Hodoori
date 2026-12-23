@@ -7868,6 +7868,7 @@ async function checkEmailVerification(manual = false) {
 
   try {
     try {
+      notify('الخطوة 1/3: جارٍ تحديث حالة الحساب من Firebase وفحص تأكيد البريد…', 'info');
       await user.reload();
       if (!user.emailVerified) {
         notify('لم يتم تأكيد البريد الإلكتروني بعد. افتح رابط التفعيل المرسل لبريدك ثم ارجع واضغط تحقق من التفعيل الآن.', 'error');
@@ -7875,6 +7876,7 @@ async function checkEmailVerification(manual = false) {
       }
       // A forced token-result refresh both refreshes the ID token and
       // returns its updated claims; avoid a second forced token request.
+      notify('الخطوة 2/3: البريد مؤكد، جارٍ تحديث صلاحية جلسة الدخول…', 'info');
       const tokenResult = await user.getIdTokenResult(true);
       if (tokenResult?.claims?.email_verified !== true) {
         notify('تم تأكيد البريد، لكن جلسة الدخول لم تتحدث بعد. سجّل الخروج ثم ادخل مجدداً بنفس البريد.', 'error');
@@ -7887,6 +7889,7 @@ async function checkEmailVerification(manual = false) {
     }
 
     try {
+      notify('الخطوة 3/3: تم تأكيد الجلسة، جارٍ تحميل صلاحيات البوابة وبيانات الحساب…', 'info');
       if (readPendingRecord(PENDING_STUDENT_KEY, user.uid)) studentPortalExplicitLoginThisLoad = true;
       await afterLogin(user);
       if (!authorizedPortal || authorizedPortal === 'verify_email' || authorizedPortal === 'unauthorized') {
