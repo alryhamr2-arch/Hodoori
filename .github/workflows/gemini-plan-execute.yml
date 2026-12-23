@@ -44,7 +44,7 @@ jobs:
         with:
           script: |
             const reference = (process.env.PLAN_REFERENCE || '').trim();
-            const match = reference.match(/(?:comments\\/)?(\\d+)(?:\\D*)$/);
+            const match = reference.match(/(?:comments\/)?(\d+)(?:\D*)$/);
             if (!match) {
               core.setFailed('Approval must include the exact plan comment ID or URL.');
               return;
@@ -87,7 +87,7 @@ jobs:
             core.info(`Verified plan comment ${plan.id} by ${plan.user.login}`);
 
       - name: Run Gemini CLI for verified approval
-        uses: google-github-actions/run-gemini-cli@v0.1.22
+        uses: google-github-actions/run-gemini-cli@v0
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
           GITHUB_TOKEN: ${{ github.token }}
