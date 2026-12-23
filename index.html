@@ -6108,7 +6108,9 @@ async function afterLogin(passedUser = null) {
     if (!navigator.onLine) {
       const savedCard = readOfflineStudentCard(user.uid);
       if (savedCard) {
-        if (isStudentPortalLocked(user.uid)) {
+        if (isStudentPortalLocked(user.uid) ||
+            (getStudentPasskey(user.uid) && studentPasskeyUnlockedUid !== user.uid)) {
+          studentStorageWrite(studentLockKey(user.uid), '1');
           showStudentLockScreen(user.uid);
           return;
         }
@@ -12446,7 +12448,7 @@ initDb();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js?v=79').catch(function (error) {
+    navigator.serviceWorker.register('./sw.js?v=87').catch(function (error) {
       console.warn('تعذر تجهيز وضع التطبيق:', error);
     });
   });
