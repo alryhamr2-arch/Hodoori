@@ -6103,6 +6103,22 @@ async function afterLogin(passedUser = null) {
     const user = passedUser || auth?.currentUser;
     if (!user) throw new Error('تعذر التحقق من المستخدم');
 
+    // Offline student-card mode: only the previously saved identity card and QR
+    // are available. All live services remain online-only.
+    if (!navigator.onLine) {
+      const savedCard = readOfflineStudentCard(user.uid);
+      if (savedCard) {
+        if (isStudentPortalLocked(user.uid)) {
+          showStudentLockScreen(user.uid);
+          return;
+        }
+        renderOfflineStudentCard(savedCard, user);
+        return;
+      }
+      notify('لا يوجد اتصال بالإنترنت ولا توجد بطاقة طالب محفوظة على هذا الجهاز. اتصل بالإنترنت مرة واحدة لفتح بطاقتك.', 'warn');
+      return;
+    }
+
     const requestedRoute = getRequestedRoutePortal();
     const effectiveIntent = getSavedIntent();
 
@@ -6814,6 +6830,108 @@ async function loadStudentOwnResult(student) {
   });
 }
 
+const OFFLINE_STUDENT_CARD_PREFIX = 'hodoori_offline_student_card_v1_';
+
+function readOfflineStudentCard(uid) {
+  if (!uid) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(OFFLINE_STUDENT_CARD_PREFIX + uid) || 'null');
+    if (!saved || saved.uid !== uid || !saved.student || !saved.qrDataUrl) return null;
+    return saved;
+  } catch { return null; }
+}
+
+function saveOfflineStudentCard(st, user) {
+  if (!st || !user?.uid || !st.qr_token) return false;
+  try {
+    const qrBox = $('studentQr');
+    const qrImage = qrBox?.querySelector('img');
+    let qrDataUrl = qrImage?.src || '';
+    if (!qrDataUrl) {
+      const qrCanvas = qrBox?.querySelector('canvas');
+      if (qrCanvas) qrDataUrl = qrCanvas.toDataURL('image/png');
+    }
+    if (!qrDataUrl.startsWith('data:image/')) return false;
+    const student = {
+      full_name: st.full_name || '',
+      university_number: st.university_number || '',
+      major: st.major || st.specialization_name || '',
+      college_name: st.college_name || '',
+      batch: st.batch || '',
+      study_year: st.study_year || '',
+      department: st.department || '',
+      university_name: st.university_name || '',
+      qr_token: st.qr_token,
+      is_active: st.is_active !== false,
+      is_archived: st.is_archived === true
+    };
+    localStorage.setItem(OFFLINE_STUDENT_CARD_PREFIX + user.uid, JSON.stringify({
+      uid: user.uid,
+      email: String(user.email || '').trim().toLowerCase(),
+      saved_at: Date.now(),
+      student,
+      qrDataUrl
+    }));
+    return true;
+  } catch (error) {
+    console.warn('تعذر حفظ بطاقة الطالب محلياً:', error);
+    return false;
+  }
+}
+
+function renderOfflineStudentCard(saved, user) {
+  const st = saved.student;
+  studentRecord = { id: user.uid, user_id: user.uid, ...st };
+  profile = null;
+  dualHeadProfile = null;
+  headRequestRecord = null;
+  authorizedPortal = 'student';
+  setRouteHash('student');
+  if (!mountPortalTemplate('tpl-student-portal', 'student')) return;
+  $('studentVerifyCard')?.classList.add('hidden');
+  $('studentCompleteCard')?.classList.add('hidden');
+  $('studentMainCard')?.classList.remove('hidden');
+  $('studentHistoryCard')?.classList.add('hidden');
+  $('welcomeLine').textContent = 'بطاقتك الطلابية المحفوظة دون اتصال';
+  $('studentPortalName').textContent = st.full_name || 'الطالب';
+  $('studentPortalStatusBadge').textContent = 'بطاقة محفوظة · دون اتصال';
+  $('studentPortalStatusBadge').className = 'pill';
+  $('studentReturnHeadBtn')?.classList.add('hidden');
+  $('studentPasskeyEnrollBtn')?.classList.add('hidden');
+  $('studentLockBtn')?.classList.add('hidden');
+  $('studentPasskeyRequiredNotice')?.classList.add('hidden');
+  $('studentLockNotice')?.classList.add('hidden');
+  $('studentPortalDetails').classList.remove('hidden');
+  $('studentPortalDetails').innerHTML =
+    '<p>الاسم الكامل: <b>' + esc(st.full_name) + '</b></p>' +
+    '<p>الرقم الجامعي: <b>' + esc(st.university_number) + '</b></p>' +
+    '<p>التخصص: <b>' + esc(academicDisplayName(st.major || '', 'specialization') || '—') + '</b></p>' +
+    (st.college_name ? '<p>الكلية: <b>' + esc(academicDisplayName(st.college_name, 'college')) + '</b></p>' : '') +
+    (st.batch ? '<p>الدفعة: <b>' + esc(st.batch) + '</b></p>' : '') +
+    '<p>الحالة المحفوظة: <b>آخر حالة تم التحقق منها عند الاتصال</b></p>';
+  const qrBox = $('studentQr');
+  if (qrBox) {
+    qrBox.innerHTML = '';
+    const image = document.createElement('img');
+    image.alt = 'رمز QR الخاص بالطالب';
+    image.width = 220;
+    image.height = 220;
+    image.src = saved.qrDataUrl;
+    qrBox.appendChild(image);
+  }
+  const onlineOnlyIds = [
+    'studentHeadRequestCard','studentExamsCard','studentResultCard','studentHistoryCard',
+    'adminSciencesCountdownCard','adminSciencesCoursesCard'
+  ];
+  onlineOnlyIds.forEach(id => $(id)?.classList.add('hidden'));
+  const offlineNotice = document.createElement('div');
+  offlineNotice.className = 'notice warn';
+  offlineNotice.id = 'studentOfflineNotice';
+  offlineNotice.textContent = 'أنت الآن دون اتصال. المتاح حالياً هو عرض بطاقتك ورمز QR فقط. النتائج والإعلانات والطلبات وسجل الحضور تحتاج إلى الإنترنت.';
+  $('studentMainCard')?.prepend(offlineNotice);
+  $('studentMainCard')?.querySelectorAll('[data-action="student-full-signout"], [data-action="student-passkey-enroll"], [data-action="student-lock"]').forEach(el => el.classList.add('hidden'));
+}
+
 function renderStudentPortal(st) {
   studentRecord = st;
   startExamCountdownTicker();
@@ -6872,6 +6990,8 @@ function renderStudentPortal(st) {
   if (window.QRCode && $('studentQr')) {
     $('studentQr').innerHTML = '';
     new QRCode($('studentQr'), { text: st.qr_token, width: 220, height: 220 });
+    // Save a minimal local copy of the student's card after a successful online render.
+    window.setTimeout(() => saveOfflineStudentCard(st, auth?.currentUser), 250);
   }
 }
 
