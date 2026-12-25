@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تصدير بيانات حضوري - Firestore</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f3f7f4;color:#173629;margin:0;padding:18px;line-height:1.7}
+main{max-width:720px;margin:24px auto;background:#fff;border:1px solid #dce9df;border-radius:18px;padding:22px;box-shadow:0 10px 30px #17362912}
+h1{font-size:22px;margin-top:0}.note{background:#fff8e6;border:1px solid #f0dfb2;padding:12px;border-radius:12px;font-size:13px}
+label{display:block;font-weight:bold;font-size:13px;margin:12px 0 5px}
+input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbdccf;border-radius:10px;font:inherit}
+button{border:0;border-radius:10px;background:#167447;color:white;padding:12px 18px;font:inherit;font-weight:bold;margin:12px 0 0;width:100%}
+button:disabled{opacity:.5}#status{white-space:pre-wrap;background:#f5f8f5;border-radius:10px;padding:12px;margin-top:14px;font-size:13px;min-height:44px}
+small{color:#65796c}
+</style>
+</head>
+<body><main>
+<h1>تصدير بيانات حضوري من Firebase</h1>
+<p class="note">أداة تصدير مؤقتة للانتقال إلى Supabase. تسجّل الدخول بحساب مدير النظام المعتمد، وتقرأ مجموعات Firestore المحددة وتُنزّل ملف JSON على جهازك. لا تحفظ كلمة المرور ولا ترفع البيانات إلى أي خادم خارجي. لا تحذف أو تعدّل أي بيانات في Firebase.</p>
+<label for="email">بريد مدير النظام</label><input id="email" type="email" autocomplete="username" value="omerabdelmoniem511@gmail.com">
+<label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password">
+<button id="export">تسجيل الدخول وتصدير البيانات</button>
+<div id="status">جاهز. استخدم حساب مدير النظام المعتمد فقط.</div>
+<small>المجموعات التي لا تسمح قواعد Firestore بقراءتها ستظهر في تقرير التصدير. احتفظ بملف JSON في مكان آمن ولا تشاركه علناً.</small>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, query, orderBy, documentId, limit, startAfter } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const firebaseConfig={
+ projectId:"hodoori-4f344",
+ appId:"1:605898990294:web:ee38100c18372dfc28df77",
+ apiKey:"AIzaSyAwgkfNBhjtoCjPlyLDB2AsDdJSvTbkzUA",
+ authDomain:"hodoori-4f344.firebaseapp.com",
+ firestoreDatabaseId:"ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641",
+ storageBucket:"hodoori-4f344.firebasestorage.app",
+ messagingSenderId:"605898990294"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app,firebaseConfig.firestoreDatabaseId);
+const collections=[
+"academic_submissions","attendance","audit_logs","college_manager_assignments",
+"college_manager_requests","colleges","departments","device_claims","exams",
+"head_assignments","head_attendance","head_requests","lectures","profiles",
+"result_review_cases","settings","specializations","student_locks","student_results",
+"students","test","universities","university_manager_requests",
+"university_manager_slots","user_devices"
+];
+const status=document.getElementById("status"),button=document.getElementById("export");
+button.addEventListener("click",async()=>{
+ const email=document.getElementById("email").value.trim().toLowerCase();
+ const password=document.getElementById("password").value;
+ if(email!=="omerabdelmoniem511@gmail.com"){status.textContent="لأمان التصدير، استخدم بريد مدير النظام الأساسي المعتمد.";return;}
+ if(!password){status.textContent="أدخل كلمة المرور.";return;}
+ button.disabled=true;
+ const result={format:"hodoori-firestore-export-v1",source:{projectId:firebaseConfig.projectId,databaseId:firebaseConfig.firestoreDatabaseId},exportedAt:new Date().toISOString(),collections:{},errors:[]};
+ try{
+  status.textContent="جارٍ تسجيل الدخول والتحقق من صلاحية الحساب...";
+  const credential=await signInWithEmailAndPassword(auth,email,password);
+  await credential.user.reload();
+  if(!credential.user.emailVerified) throw new Error("يجب تأكيد البريد الإلكتروني أولاً.");
+  status.textContent="تم التحقق. جارٍ تصدير المجموعات...\n";
+  for(const name of collections){
+   let rows=[],cursor=null,failed=null;
+   try{
+    while(true){
+     const base=collection(db,name);
+     const q=cursor
+      ? query(base,orderBy(documentId()),startAfter(cursor),limit(400))
+      : query(base,orderBy(documentId()),limit(400));
+     const snap=await getDocs(q);
+     if(snap.empty) break;
+     for(const d of snap.docs) rows.push({id:d.id,data:d.data()});
+     cursor=snap.docs[snap.docs.length-1];
+     if(snap.size<400) break;
+    }
+    result.collections[name]=rows;
+    status.textContent+=name+": "+rows.length+" مستند\n";
+   }catch(e){failed=String(e?.code||e?.message||e);result.collections[name]=rows;result.errors.push({collection:name,error:failed});status.textContent+=name+": تعذر القراءة ("+failed+")\n";}
+  }
+  const blob=new Blob([JSON.stringify(result)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="hodoori-firestore-export-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  status.textContent+="\nاكتمل التصدير. عدد المجموعات: "+Object.keys(result.collections).length+"؛ أخطاء القراءة: "+result.errors.length+". احتفظ بالملف وأرسله هنا كمرفق للمحادثة.";
+ }catch(e){status.textContent="فشل التصدير: "+String(e?.code||e?.message||e);}
+ finally{try{await signOut(auth);}catch{}button.disabled=false;document.getElementById("password").value="";}
+});
+</script></body></html>
