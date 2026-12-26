@@ -84,3 +84,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - It tests the existing account only: password sign-in, verified-email check, server-side trusted-claims synchronization, and active primary-admin profile validation.
 - This is deliberately separate from the main app because its dashboard still relies on Firebase identity and Firestore reads/writes. Do not route the production or staging dashboard through Supabase Auth until those dependent workflows are migrated.
 - Next gate: owner performs the real sign-in test on the isolated page; after that, migrate the admin dashboard's profile/bootstrap reads and then its protected data methods one workflow at a time.
+
+## Primary administrator read-only slice — 2026-12-26
+
+- The isolated primary-admin page now contains a read-only workspace summary for 12 core tables, gated by Supabase password sign-in, verified email, trusted primary-admin claim synchronization, and the caller's active primary-admin profile.
+- The summary only issues exact-count/head queries for universities, colleges, specializations, students, lectures, attendance, exams, student_results, head_requests, audit_logs, college_manager_requests, and university_manager_requests.
+- Database inspection confirmed RLS is enabled and a primary-admin-only authenticated policy exists on each of these 12 tables. Profile lookup remains caller-scoped through the dedicated profile policy; legacy identity tables remain outside the page.
+- No edit controls are present. This is a safe read-only migration slice while full admin CRUD and atomic workflows are being ported.
+- Real-browser verification remains a required gate: the account owner must sign in on the staging page so the JWT, edge-function claim refresh, own-profile read, and all 12 count queries can be tested end to end.
