@@ -257,3 +257,11 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Rechecked the database policy inventory: every one of the 12 summary tables has RLS enabled and a Primary admin full access policy targeting authenticated. The profiles table is intentionally not counted through that broad policy; it retains caller-scoped profile access. Legacy identity/archive tables and official public links are not included in the admin count surface.
 - Static fetch verification confirms the updated page contains the 12-table summary, refresh handler, and password clearing. The owner has not yet performed the browser sign-in, so real JWT/RLS query success remains unverified.
 - No production code, Firebase configuration, account records, or application data was changed.
+
+## Primary-admin RLS policy execution check — 2026-12-26
+
+- Executed a rollback-only SQL transaction under the PostgreSQL authenticated role with simulated JWT claims matching the existing primary administrator (verified email, app_metadata.role=admin, app_metadata.is_primary_admin=true).
+- The RLS-protected count queries returned: universities 1, colleges 20, specializations 113, students 1, lectures 0, attendance 0, exams 0, student_results 0, head_requests 1, audit_logs 36, college_manager_requests 1, university_manager_requests 1.
+- Repeated the same test without the primary-admin app_metadata claims: public academic catalog counts remained visible (1/20/113), while protected application tables returned zero rows. This confirms the tested policies are not granting protected data to a merely authenticated user.
+- This is a database-side policy simulation, not a real browser-issued JWT or an end-to-end Auth test. The browser sign-in, Edge Function claim synchronization, refreshed session and PostgREST requests must still be verified by the account owner on staging.
+- Transaction was rolled back; no rows or account metadata were changed.
