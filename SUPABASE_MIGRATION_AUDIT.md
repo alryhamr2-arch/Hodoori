@@ -317,3 +317,13 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Added client adapters and an isolated staging admin panel for listing, creating, editing, toggling, archiving, and restoring colleges.
 - A rollback-only simulated create succeeded and left the live count unchanged (20 colleges, 36 audit rows). An additional combined verification call was blocked by the security checker before it returned, so the final privilege/denial recheck and a real browser session test remain outstanding.
 - The main portal still uses Firebase for college administration; no production cutover has occurred.
+
+
+## Primary-admin specialization management workflow — 2026-12-26
+
+- Implemented `private.hodoori_admin_save_specialization` with an authenticated-only SECURITY INVOKER public wrapper. Supported actions: create, update, toggle active state, archive, and restore.
+- The RPC requires verified email, trusted primary-admin app_metadata claims, and an active/non-archived primary-admin profile. Create/update validates the active Bahri university and active college relationship, field limits, and duplicate names within the college using Arabic letter normalization.
+- Each specialization change and its audit event are committed atomically. Actor identity is derived from `auth.uid()`.
+- Added client adapters and a separate staging-only admin interface for listing and managing specializations. The editor uses the current 20 college records to populate its college selector.
+- A rollback-only simulated create succeeded. Final counts remain 113 specializations and 36 audit rows; no test records were persisted. Privileges verified: anon EXECUTE=false, authenticated EXECUTE=true.
+- No real browser session test has been performed. The main portal still uses Firebase for specialization administration.
