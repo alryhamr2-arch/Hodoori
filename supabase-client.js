@@ -198,6 +198,47 @@ export function onAuthStateChange(callback) {
 
 
 
+
+/** Read the single platform settings document for the verified primary admin. */
+export async function getPlatformSettings() {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
+    throw new Error('إعدادات المنصة مخصصة لمدير النظام الأساسي.');
+  }
+  const { data, error } = await supabase.from('settings')
+    .select('id,data,updated_at').eq('id','platform').maybeSingle();
+  if (error) throw error;
+  return data?.data && typeof data.data === 'object' ? data.data : {};
+}
+
+/**
+ * Atomically replace platform settings and append the matching audit event.
+ * The database rechecks trusted primary-admin claims and profile status.
+ */
+export async function updatePlatformSettings(settings) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
+    throw new Error('تعديل إعدادات المنصة مخصص لمدير النظام الأساسي.');
+  }
+  const { data, error } = await supabase.rpc('hodoori_update_platform_settings', {
+    p_settings: {
+      platform_name: String(settings?.platform_name ?? 'حضوري').trim().slice(0,120) || 'حضوري',
+      default_university_name: 'جامعة بحري',
+      academic_year: String(settings?.academic_year ?? '').trim().slice(0,40),
+      semester: String(settings?.semester ?? '').trim().slice(0,60),
+      banner_notice: String(settings?.banner_notice ?? '').trim().slice(0,300),
+      allow_student_self_signup: settings?.allow_student_self_signup === true,
+      allow_head_requests: settings?.allow_head_requests === true
+    }
+  });
+  if (error) throw error;
+  return data;
+}
+
 /**
  * Supabase equivalent of the legacy primary-admin audit query:
  * target_collection IN the same five collections, newest first, max 200.
