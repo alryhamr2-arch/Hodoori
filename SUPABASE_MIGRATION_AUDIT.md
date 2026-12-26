@@ -105,3 +105,12 @@ The current head-request SQL workflow assumes the request document's user identi
 - It does not emulate Firestore transactions, write batches, realtime listeners, compound indexes, or the full Firestore query API. It is not imported by `index.html` and is not a cutover-ready replacement.
 - Verified the adapter file through GitHub retrieval and confirmed the expected generic columns exist on the 22 listed tables. No authenticated browser runtime test has been performed.
 - Latest security advisor results: leaked-password protection remains disabled (WARN); one internal archive table has RLS enabled without a policy (INFO). No Auth settings were changed.
+
+
+## Deeper Firestore call-site scan (2026-12-26)
+
+A fresh source scan of the unchanged 755,506-character `index.html` confirms these call-site counts: getDoc 52, getDocs 22, getCountFromServer 6, setDoc 18, addDoc 16, updateDoc 40, onSnapshot 1, runTransaction 2, writeBatch 14, query 31, where 210, orderBy 3, limit 11, startAfter 1. There are 48 statically named collection() call sites across 13 collection names, plus one dynamic collectionName variable. The dynamic variable is selected between `colleges` and `specializations`; the other dynamic helper accepts a collection name and constraints for active counts and paged report reads.
+
+This confirms the new adapter is only a primitive layer: its equality-filter API does not yet cover all 210 where clauses, compound query semantics, Firestore ordering/pagination cursors, transactions, batch writes, or realtime subscriptions. These must be mapped per workflow before the adapter can replace Firestore.
+
+A current policy inventory confirms RLS is enabled on all 26 public tables. Policy counts vary by table; several have only the primary-admin policy, so RLS being enabled must not be mistaken for completed role access. Security advisor warnings remain as listed above.
