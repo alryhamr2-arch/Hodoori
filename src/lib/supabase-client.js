@@ -77,8 +77,8 @@ export async function signOutEverywhere() {
   if (error) throw error;
 }
 
-export async function getMyProfile() {
-  const user = await getCurrentUser();
+export async function getMyProfile(user = null) {
+  user = user || await getCurrentUser();
   if (!user) return null;
   const { data, error } = await supabase
     .from('profiles')
@@ -90,8 +90,9 @@ export async function getMyProfile() {
 }
 
 export async function resolveMyPortal() {
-  const [user, profile] = await Promise.all([getCurrentUser(), getMyProfile()]);
+  const user = await getCurrentUser();
   if (!user) return { user: null, profile: null, portal: 'guest' };
+  const profile = await getMyProfile(user);
   if (!user.email_confirmed_at) return { user, profile, portal: 'verify-email' };
   if (!profile || profile.is_active !== true || profile.is_archived === true) {
     return { user, profile, portal: 'pending-profile' };
@@ -99,6 +100,37 @@ export async function resolveMyPortal() {
   const allowed = new Set(['admin', 'university_admin', 'college_admin', 'head', 'student']);
   const role = allowed.has(profile.role) ? profile.role : 'pending-profile';
   return { user, profile, portal: role };
+}
+
+
+/**
+ * Public catalog reads. Database RLS limits these queries to active Bahri records.
+ * The JSONB "data" shape is retained for compatibility with the imported catalog.
+ */
+export async function listBahriColleges() {
+  const { data, error } = await supabase
+    .from('colleges')
+    .select('id, data')
+    .eq('data->>is_active', 'true')
+    .eq('data->>is_archived', 'false');
+  if (error) throw error;
+  return (data || [])
+    .map((row) => ({ id: row.id, ...row.data }))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en'));
+}
+
+export async function listCollegeSpecializations(collegeId) {
+  if (!collegeId) return [];
+  const { data, error } = await supabase
+    .from('specializations')
+    .select('id, data')
+    .eq('data->>college_id', String(collegeId))
+    .eq('data->>is_active', 'true')
+    .eq('data->>is_archived', 'false');
+  if (error) throw error;
+  return (data || [])
+    .map((row) => ({ id: row.id, ...row.data }))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'en'));
 }
 
 export function onAuthStateChange(callback) {
