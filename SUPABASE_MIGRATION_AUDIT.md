@@ -273,3 +273,11 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Verified the underlying table currently contains 36 audit rows and inspected representative row shape under a rollback-only authenticated primary-admin RLS simulation.
 - Static source verification confirms the latest-20 query, safe text rendering, and absence of password storage in local/session storage.
 - This remains a staging test/workspace slice, not yet integrated into the main application. Real browser authentication and RLS verification remain outstanding; Firebase has not been removed.
+
+## Primary-admin workspace read adapter — 2026-12-26
+
+- Added `getPrimaryAdminWorkspacePreview()` to `supabase-client.js`. It requires a verified Supabase user and an active own profile with `role=admin` and `is_primary_admin=true`, restricts table names to an explicit 11-table allowlist, and bounds preview size to 1–20 rows.
+- The isolated staging admin page now renders the latest five records per allowlisted table in addition to exact counts and the latest 20 audit events. The page uses DOM text nodes for every database-sourced value and clears all preview content on local sign-out.
+- Static source verification passed for the allowlist, profile/identity checks, bounded limits, page import, safe text rendering, and logout cleanup.
+- A rollback-only SQL RLS simulation with the primary-admin JWT claims returned visible counts: universities 1, colleges 20, specializations 113, students 1, lectures 0, attendance 0, exams 0, student_results 0, head_requests 1, college_manager_requests 1, university_manager_requests 1.
+- These SQL results are policy simulations, not a real browser-issued JWT test. The preview has not yet been exercised in a browser with the administrator's real Supabase session. No writes, account creation, Firebase changes, or production deployment occurred.
