@@ -74,3 +74,32 @@ Status: migration branch prepared; production remains unchanged.
 - Added integration notes documenting that the trigger migration is NOT applied to production and the live Firebase UI is NOT switched.
 - The current auth/profile relationship was checked: profiles.id references auth.users.id, but no auth.users insert trigger was present in the inspected trigger inventory.
 - Next: validate the provisioning trigger in a disposable/local migration test, add approval Edge Functions with role and tenant checks, then map Firestore workflows one by one. Do not deploy the auth trigger or alter production until the SQL is validated and signup/profile/RLS tests pass.
+
+
+## Latest live database verification (2026-12-26)
+
+Direct read-only checks of the connected Supabase project confirmed these current row counts:
+- `profiles`: 1
+- `colleges`: 20
+- `specializations`: 113
+- `students`: 1
+- `attendance`: 0
+- `lectures`: 0
+- `student_results`: 0
+- `head_requests`: 1
+- `college_manager_requests`: 1
+- `university_manager_requests`: 1
+
+All 28 public tables discovered in the schema have RLS enabled. This does **not** establish that all roles have correct policies: the policy inventory shows many tables with primary-admin-only access, while only a subset has specialized student/head/manager access rules. The operational data tables for attendance, lectures and results are empty in this Supabase snapshot, so they are not yet migrated/verified as complete.
+
+The existing `supabase-admin-check.html` confirms the project's browser-safe Supabase URL and publishable key are already used by a separate admin diagnostic page. It is not the main app and does not prove that the main UI has been migrated.
+
+The branch already contains the earlier Auth-client/trigger artifacts described above, but their exact source paths and build integration still need a tree-level review before relying on them. The live app remains Firebase-backed.
+
+## Required next actions before any claim of completion
+
+- Reconcile Firebase export/archive coverage and import missing operational records and files; the earlier export had permission-denied gaps, so do not use its partial row count as a complete source.
+- Verify the existing Auth helper and signup trigger files in the branch, then test against disposable identities without changing the protected production admin.
+- Add missing role-scoped RLS and narrowly scoped approval workflows only after mapping the complete authorization matrix.
+- Build a Firebase-to-Supabase compatibility layer or replace each Firestore call site in the monolithic page; test every workflow before removing Firebase imports.
+- Keep production cutover blocked while attendance, lectures and results remain empty or their source records are unreconciled.
