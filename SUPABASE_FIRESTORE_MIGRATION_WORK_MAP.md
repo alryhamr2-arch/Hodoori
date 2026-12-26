@@ -123,3 +123,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Supabase staging now has a single atomic RPC covering the same five actions, restricted to the verified primary administrator and active Bahri university.
 - Duplicate checking normalizes common Arabic letter variants (ة/ه, أ/إ/آ/ا, ى/ي) before comparing active college names.
 - Staging client adapters and a separate test-page UI are present. This is not yet integrated into the main portal because the main portal still authenticates through Firebase.
+
+
+## Specialization management workflow parity — 2026-12-26
+
+- Legacy primary-admin actions reviewed: create specialization, edit name/code/university/college, activate/deactivate, archive, restore; each action records an audit event.
+- Supabase staging implements the five action types in one guarded atomic RPC, validating that the selected college belongs to the active University of Bahri.
+- Duplicate names are checked per college after Arabic character normalization.
+- The isolated primary-admin test page now lists and manages the 113 migrated specialization records. No real browser test or production cutover has occurred.
