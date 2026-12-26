@@ -224,6 +224,31 @@ export async function saveAdminCollege(action, collegeId = null, payload = {}) {
   return data;
 }
 
+
+/** Read Bahri specialization records for the primary-admin migration workspace. */
+export async function getAdminSpecializations() {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) throw new Error('مدير النظام الأساسي فقط.');
+  const { data, error } = await supabase.from('specializations').select('id,data,updated_at').order('id');
+  if (error) throw error;
+  return (data ?? []).map(row => ({ id: row.id, ...(row.data || {}), updated_at: row.updated_at }));
+}
+
+/** Create, edit, activate/deactivate, archive or restore a specialization atomically. */
+export async function saveAdminSpecialization(action, specializationId = null, payload = {}) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) throw new Error('مدير النظام الأساسي فقط.');
+  const { data, error } = await supabase.rpc('hodoori_admin_save_specialization', {
+    p_action: action, p_specialization_id: specializationId, p_payload: payload
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Read the single platform settings document for the verified primary admin. */
 export async function getPlatformSettings() {
   const user = await getVerifiedUser();
