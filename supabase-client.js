@@ -87,6 +87,27 @@ export async function signInWithPassword(email, password) {
   return data;
 }
 
+
+/**
+ * Read the public academic catalog using the same active-record boundary
+ * as the legacy Firestore public catalog rules. Rows are stored as {id,data}.
+ */
+export async function getPublicAcademicCatalogs() {
+  const tables = ['universities', 'colleges', 'specializations'];
+  const results = await Promise.all(tables.map(async (table) => {
+    const { data, error } = await supabase
+      .from(table)
+      .select('id, data')
+      .order('id', { ascending: true });
+    if (error) throw error;
+    return [table, (data ?? []).map(row => ({
+      ...(row.data && typeof row.data === 'object' ? row.data : {}),
+      id: row.id
+    }))];
+  }));
+  return Object.fromEntries(results);
+}
+
 /**
  * Atomically bind this browser installation to the currently authenticated user.
  * The database derives the owner from auth.uid(); callers cannot choose user_id.
