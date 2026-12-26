@@ -1,13 +1,13 @@
 # Supabase Auth integration notes
 
-This module is a migration building block and is not yet wired into the live page. The profile-provisioning trigger described below has been applied to the Supabase production database and verified.
+This module is a migration building block and is not yet wired into the live page. Portal resolution now fetches the authenticated user once, then reads that user's own profile. The profile-provisioning trigger described below has been applied to the Supabase production database and verified.
 
 ## Files
-- `src/lib/supabase-client.js`: singleton Supabase client and Auth helpers.
+- `src/lib/supabase-client.js`: singleton Supabase client, Auth helpers, portal resolution, and public Bahri catalog reads (`listBahriColleges`, `listCollegeSpecializations`).
 - Uses the project's publishable key only. It does not contain a service-role key.
 
 ## Important schema finding
-The database has a `profiles.id -> auth.users.id` foreign key. The `hodoori_auth_user_profile_created` trigger is now installed and verified: each new Auth user receives only a `student` profile, and browser-supplied role metadata is ignored. The trigger function has an empty search_path and EXECUTE is revoked from PUBLIC, anon, and authenticated. Existing account counts were unchanged by installation. This enables profile provisioning, but it does not mean the live page has been switched to Supabase.
+The database has a `profiles.id -> auth.users.id` foreign key. The `hodoori_auth_user_profile_created` trigger is now installed and verified: each new Auth user receives only a `student` profile, and browser-supplied role metadata is ignored. The trigger function has an empty search_path and EXECUTE is revoked from PUBLIC, anon, and authenticated. Existing account counts were unchanged by installation. This enables profile provisioning, but it does not mean the live page has been switched to Supabase. An `anon` role smoke test also confirmed that RLS returns the current active catalog (20 colleges, 113 specializations, 1 university) while denying access to `profiles`.
 
 Before switching signup on the live page:
 1. Preserve the existing protected primary-admin profile and its dedicated claims synchronization.
