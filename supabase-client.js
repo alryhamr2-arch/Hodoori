@@ -108,6 +108,20 @@ export async function getPublicAcademicCatalogs() {
   return Object.fromEntries(results);
 }
 
+
+/** Read active public links published by the official University of Bahri website. */
+export async function getOfficialUniversityLinks() {
+  const { data, error } = await supabase
+    .from('university_public_links')
+    .select('id, data')
+    .order('id', { ascending: true });
+  if (error) throw error;
+  return (data ?? [])
+    .map(row => ({ id: row.id, ...(row.data && typeof row.data === 'object' ? row.data : {}) }))
+    .filter(link => link.is_active === true)
+    .sort((a, b) => Number(a.sort_order ?? 999) - Number(b.sort_order ?? 999));
+}
+
 /**
  * Atomically bind this browser installation to the currently authenticated user.
  * The database derives the owner from auth.uid(); callers cannot choose user_id.
