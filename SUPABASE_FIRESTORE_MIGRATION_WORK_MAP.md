@@ -76,3 +76,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - No production `main` branch source was changed.
 - No successful authenticated browser end-to-end test has yet proved the new Supabase login and protected portal flows.
 - No final data parity check against a fresh live Firebase export has been completed.
+
+
+## Current execution checkpoint (2026-12-26)
+
+- A standalone primary-admin Supabase Auth verification page now exists at `supabase-admin-auth-check.html` on this staging branch.
+- It tests the existing account only: password sign-in, verified-email check, server-side trusted-claims synchronization, and active primary-admin profile validation.
+- This is deliberately separate from the main app because its dashboard still relies on Firebase identity and Firestore reads/writes. Do not route the production or staging dashboard through Supabase Auth until those dependent workflows are migrated.
+- Next gate: owner performs the real sign-in test on the isolated page; after that, migrate the admin dashboard's profile/bootstrap reads and then its protected data methods one workflow at a time.
