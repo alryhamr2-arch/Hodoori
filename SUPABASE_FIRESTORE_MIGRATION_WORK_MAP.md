@@ -92,3 +92,10 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Database inspection confirmed RLS is enabled and a primary-admin-only authenticated policy exists on each of these 12 tables. Profile lookup remains caller-scoped through the dedicated profile policy; legacy identity tables remain outside the page.
 - No edit controls are present. This is a safe read-only migration slice while full admin CRUD and atomic workflows are being ported.
 - Real-browser verification remains a required gate: the account owner must sign in on the staging page so the JWT, edge-function claim refresh, own-profile read, and all 12 count queries can be tested end to end.
+
+## Primary-admin workspace preview slice — 2026-12-26
+
+- Added a bounded, allowlisted Supabase read helper for 11 primary-admin workspace tables and a staging-only page view that displays the latest five records per table.
+- The helper checks the verified Auth user and active primary-admin profile before reading. RLS remains authoritative; the helper does not use a service-role key and exposes no write method.
+- Primary-admin JWT-claims simulation confirms the expected visible-row counts across all 11 tables. Empty operational tables remain empty; this is not evidence that the corresponding workflows are migrated.
+- Real browser sign-in, preview rendering, and end-to-end testing remain required before integrating this slice into the main app.
