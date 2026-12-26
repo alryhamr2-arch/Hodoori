@@ -281,3 +281,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Static source verification passed for the allowlist, profile/identity checks, bounded limits, page import, safe text rendering, and logout cleanup.
 - A rollback-only SQL RLS simulation with the primary-admin JWT claims returned visible counts: universities 1, colleges 20, specializations 113, students 1, lectures 0, attendance 0, exams 0, student_results 0, head_requests 1, college_manager_requests 1, university_manager_requests 1.
 - These SQL results are policy simulations, not a real browser-issued JWT test. The preview has not yet been exercised in a browser with the administrator's real Supabase session. No writes, account creation, Firebase changes, or production deployment occurred.
+
+
+## Primary-admin audit query parity slice — 2026-12-26
+
+- Added `getPrimaryAdminAuditLogs({limit})` to the Supabase browser adapter.
+- It reproduces the legacy primary-admin audit query boundary: `target_collection IN (universities, university_manager_requests, profiles, user_devices, settings)`, newest-first, with a bounded maximum of 200 rows.
+- The helper requires a verified Supabase session and the active primary-admin profile before querying; database RLS remains authoritative. It uses JSONB text extraction on `data->>target_collection` and returns the legacy document shape.
+- Updated the isolated staging admin test page to use this adapter rather than an unrestricted latest-20 audit preview.
+- Static verification only. A real browser session must still verify the query and confirm the imported audit rows have the expected JSONB keys. This is not yet wired into the main portal, and no Firebase code was removed.
