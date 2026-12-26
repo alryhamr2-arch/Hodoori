@@ -207,10 +207,9 @@ export async function getPlatformSettings() {
   if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
     throw new Error('إعدادات المنصة مخصصة لمدير النظام الأساسي.');
   }
-  const { data, error } = await supabase.from('settings')
-    .select('id,data,updated_at').eq('id','platform').maybeSingle();
+  const { data, error } = await supabase.rpc('hodoori_get_platform_settings');
   if (error) throw error;
-  return data?.data && typeof data.data === 'object' ? data.data : {};
+  return data && typeof data === 'object' ? data : {};
 }
 
 /**
