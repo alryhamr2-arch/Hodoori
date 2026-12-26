@@ -1,0 +1,98 @@
+/**
+ * Hodoori — isolated Supabase browser client.
+ *
+ * This module is intentionally NOT imported by index.html yet.
+ * It is staged as the first, independently reviewable Auth migration unit.
+ *
+ * Security:
+ * - Browser code uses only the Supabase publishable key.
+ * - Never place a service_role / secret key in this file.
+ * - Role authorization comes from profiles + RLS / trusted app_metadata,
+ *   never from user-editable user_metadata.
+ */
+
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
+
+export const SUPABASE_URL = 'https://zgxpoifvczmmuyyruimo.supabase.co';
+export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TvcUKVOY-wclkHY8yjy64Q_OHHIb603';
+
+if (!SUPABASE_URL.startsWith('https://') || !SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
+  throw new Error('Supabase browser configuration is invalid.');
+}
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    flowType: 'implicit'
+  },
+  global: {
+    headers: {
+      'X-Client-Info': 'hodoori-browser-staging'
+    }
+  }
+});
+
+/**
+ * Verify the current session against Supabase Auth itself.
+ * Do not authorize using a locally decoded token or user_metadata.
+ */
+export async function getVerifiedUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  const user = data?.user ?? null;
+  if (!user) return null;
+  if (user.email_confirmed_at == null) {
+    throw new Error('البريد الإلكتروني غير موثق.');
+  }
+  return user;
+}
+
+/**
+ * Read only the signed-in user's own profile.
+ * The profiles SELECT policy must continue to enforce id = auth.uid().
+ */
+export async function getMyProfile() {
+  const user = await getVerifiedUser();
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, role, is_primary_admin, is_active, is_archived, university_id, college_id, specialization_id, major, batch, gender, university_name, college_name')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data || data.is_active !== true || data.is_archived === true) {
+    throw new Error('الحساب غير نشط أو لا يملك ملف صلاحيات معتمداً.');
+  }
+  return { ...data, email: user.email ?? data.email };
+}
+
+export async function signInWithPassword(email, password) {
+  const normalizedEmail = String(email ?? '').trim().toLowerCase();
+  if (!normalizedEmail || !password) throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: normalizedEmail,
+    password
+  });
+  if (error) throw error;
+  if (!data?.user) throw new Error('لم يتم إنشاء جلسة دخول.');
+  if (data.user.email_confirmed_at == null) {
+    await supabase.auth.signOut({ scope: 'local' });
+    throw new Error('يجب تأكيد البريد الإلكتروني قبل الدخول.');
+  }
+  return data;
+}
+
+export async function signOutCurrentSession() {
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error) throw error;
+}
+
+export function onAuthStateChange(callback) {
+  if (typeof callback !== 'function') throw new TypeError('Auth callback is required.');
+  return supabase.auth.onAuthStateChange(callback);
+}
