@@ -238,3 +238,13 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Applied a least-privilege migration: revoked EXECUTE from PUBLIC and `anon`, and granted EXECUTE to `authenticated` only.
 - Verified the resulting privileges directly: anon EXECUTE = false; authenticated EXECUTE = true; policy references = 8. This does not grant anonymous access to profiles or change any account data.
 - Re-ran Security Advisors. Remaining findings are unchanged: leaked-password protection is disabled (WARN), and the private archive inventory table has RLS with no policy (INFO). No Auth configuration was modified.
+
+
+## Isolated primary-admin Auth verification page — 2026-12-26
+
+- Added `supabase-admin-auth-check.html` on the staging branch as a separate, opt-in test surface. It does not replace the live login page or alter the production branch.
+- The page signs in only the already-existing primary-admin email, verifies the email-confirmed Supabase user through Auth, invokes the server-side primary-admin claims sync, then reads the caller's own profile and requires role=admin, is_primary_admin=true, is_active=true, and is_archived!=true.
+- The password is held only in the input during the attempt, cleared immediately after sign-in, and is not written to localStorage or displayed in status output. The page has a local sign-out action.
+- This is a safe isolated authentication test harness, not a production login cutover. It does not open the admin dashboard because the dashboard's protected data operations still use Firebase UID/Firestore semantics.
+- Static verification: fetched the committed page from staging and confirmed the expected Supabase sign-in call, primary-admin profile gate, and absence of localStorage password persistence.
+- Not yet verified: a real browser sign-in with the account owner's password, JWT claim refresh, and profile read. No password was requested or stored in this workflow. Firebase remains active and production was not changed.
