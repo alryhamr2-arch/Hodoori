@@ -32,10 +32,10 @@ small{display:block;color:#718177;margin-top:14px}
 <button id="logout" type="button" class="secondary">إنهاء جلسة الاختبار</button>
 </div>
 <div id="status" role="status" aria-live="polite">جاهز. لم يتم تنفيذ تسجيل دخول بعد.</div>
-<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">آخر 20 عملية في سجل التدقيق</h3><div id="auditLogs" style="display:grid;gap:8px"></div></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
+<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">آخر 20 عملية في سجل التدقيق</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
 </main>
 <script type="module">
-import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
+import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
 
 const $ = id => document.getElementById(id);
 const status = (message, kind = 'info') => {
@@ -94,7 +94,48 @@ async function loadAdminSummary() {
     empty.textContent = "لا توجد عمليات مسجلة.";
     auditTarget.replaceChildren(empty);
   }
-  status("تم تحميل ملخص 12 جدولاً وآخر 20 عملية تدقيق عبر جلسة مدير النظام وسياسات RLS.", "ok");
+
+  const preview = await getPrimaryAdminWorkspacePreview({ limit: 5 });
+  const previewTarget = $("workspacePreview");
+  const tableLabels = {
+    universities: "الجامعات", colleges: "الكليات", specializations: "التخصصات",
+    students: "الطلاب", lectures: "المحاضرات", attendance: "الحضور",
+    exams: "الامتحانات", student_results: "النتائج", head_requests: "طلبات رئاسة التخصص",
+    college_manager_requests: "طلبات إدارة الكليات",
+    university_manager_requests: "طلبات إدارة الجامعة"
+  };
+  previewTarget.replaceChildren(...Object.entries(preview).map(([table, rows]) => {
+    const section = document.createElement("section");
+    section.style.cssText = "border:1px solid #dce9df;border-radius:13px;padding:12px;background:#fff";
+    const heading = document.createElement("strong");
+    heading.textContent = tableLabels[table] + " (" + rows.length + ")";
+    heading.style.cssText = "display:block;margin-bottom:8px;font-size:13px";
+    const list = document.createElement("div");
+    list.style.cssText = "display:grid;gap:7px";
+    for (const row of rows) {
+      const item = document.createElement("div");
+      item.style.cssText = "padding:8px 10px;background:#f7faf7;border-radius:9px";
+      const title = document.createElement("div");
+      title.textContent = String(row.name || row.full_name || row.title || row.major || row.action || row.id).slice(0, 120);
+      title.style.cssText = "font-size:12px;font-weight:bold;overflow-wrap:anywhere";
+      const meta = document.createElement("small");
+      meta.textContent = [
+        row.college_name, row.specialization_name || row.major, row.batch,
+        row.status, row.is_active === true ? "نشط" : row.is_active === false ? "غير نشط" : ""
+      ].filter(Boolean).join(" · ").slice(0, 220) || String(row.id);
+      meta.style.cssText = "display:block;color:#718177;font-size:11px;margin-top:3px";
+      item.append(title, meta);
+      list.append(item);
+    }
+    if (!rows.length) {
+      const empty = document.createElement("small");
+      empty.textContent = "لا توجد سجلات في هذا الجدول حالياً.";
+      list.append(empty);
+    }
+    section.append(heading, list);
+    return section;
+  }));
+  status("تم تحميل الملخص وسجل التدقيق ومعاينة أحدث السجلات من 11 جدولاً عبر جلسة مدير النظام وسياسات RLS.", "ok");
 }
 function setBusy(value) {
   busy = value;
@@ -140,6 +181,8 @@ $('logout').addEventListener('click', async () => {
     $("password").value = "";
     $("workspace").hidden = true;
     $("metrics").replaceChildren();
+    $("auditLogs").replaceChildren();
+    $("workspacePreview").replaceChildren();
     status("تم إنهاء جلسة Supabase المحلية لهذا المتصفح.");
   } catch (error) {
     status('تعذر إنهاء الجلسة: ' + (error?.message || 'خطأ غير معروف'), 'error');
