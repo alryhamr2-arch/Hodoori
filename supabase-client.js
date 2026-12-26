@@ -197,6 +197,44 @@ export function onAuthStateChange(callback) {
 }
 
 
+
+/**
+ * Supabase equivalent of the legacy primary-admin audit query:
+ * target_collection IN the same five collections, newest first, max 200.
+ * RLS remains authoritative; this helper does not grant or bypass access.
+ */
+export async function getPrimaryAdminAuditLogs(options = {}) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
+    throw new Error('سجل التدقيق مخصص لمدير النظام الأساسي.');
+  }
+
+  const allowedTargets = [
+    'universities', 'university_manager_requests', 'profiles',
+    'user_devices', 'settings'
+  ];
+  const limit = Number.isInteger(options.limit) ? options.limit : 200;
+  if (limit < 1 || limit > 200) {
+    throw new Error('حد سجل التدقيق يجب أن يكون بين 1 و200.');
+  }
+
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('id,data,created_at')
+    .in('data->>target_collection', allowedTargets)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+
+  return (data ?? []).map(row => ({
+    id: row.id,
+    ...(row.data && typeof row.data === 'object' ? row.data : {}),
+    created_at: row.created_at
+  }));
+}
+
 /**
  * Read a bounded primary-admin workspace preview through the signed-in JWT.
  * The allowlist prevents callers from turning this helper into an arbitrary
