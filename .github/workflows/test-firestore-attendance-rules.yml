@@ -1,0 +1,26 @@
+name: Firestore attendance rules tests
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/admin-manual-attendance-rules
+  push:
+    branches:
+      - test/firestore-attendance-rules-emulator
+
+jobs:
+  attendance-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Install test dependencies
+        working-directory: functions
+        run: npm install
+      - name: Test Firestore attendance security rules in emulator
+        run: firebase emulators:exec --project demo-hodoori --only firestore "npm --prefix functions run test:rules"
