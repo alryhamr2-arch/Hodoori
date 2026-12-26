@@ -87,3 +87,12 @@ The current head-request SQL workflow assumes the request document's user identi
 - Do not create replacement user accounts or send invitations without explicit authorization.
 - Do not expose a service-role key.
 - Do not merge this branch or replace the production `index.html` before end-to-end validation.
+
+
+## Staging Auth client module added
+
+- Added `supabase-client.js` on `supabase-migration-staging`.
+- SDK import is pinned to `@supabase/supabase-js@2.121.0`.
+- It uses only the project's publishable key, persists and refreshes the browser session, verifies the user through Auth, reads the signed-in user's own profile, supports password sign-in/local sign-out, and provides a primary-admin-only call to the existing trusted claims-sync Edge Function.
+- The module is not imported by `index.html`; no live login path was changed.
+- GitHub file retrieval verified the committed module. Runtime sign-in and claims refresh still require a real browser session and the administrator's credentials, so they are not claimed as tested.
