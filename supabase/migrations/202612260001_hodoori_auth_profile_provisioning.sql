@@ -38,8 +38,8 @@ begin
 end;
 $$;
 
-revoke all on function public.hooroi_provision_auth_profile() from public;
-revoke all on function public.hooroi_provision_auth_profile() from anon, authenticated;
+revoke all on function public.hodoori_provision_auth_profile() from public;
+revoke all on function public.hodoori_provision_auth_profile() from anon, authenticated;
 
 drop trigger if exists hodoori_auth_user_profile_created on auth.users;
 create trigger hodoori_auth_user_profile_created
