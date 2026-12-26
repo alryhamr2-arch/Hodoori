@@ -211,6 +211,6 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 
 - Updated the staging `index.html` loader `loadPublicAcademicCatalogs()` to call `getPublicAcademicCatalogs()` from `supabase-client.js` instead of querying Firebase for the public universities/colleges/specializations catalog.
 - The loader preserves selected university/college/specialization values, applies the existing Bahri/active-record checks, and repopulates student and head-request selectors.
-- Supabase policy inventory confirms anonymous/authenticated SELECT policies restrict universities, colleges, and specializations to active, non-archived Bahri catalog rows. Table inventory: 1 university, 20 colleges, 113 specializations; all 114? active counts match table totals for these tables.
+- Supabase policy inventory confirms anonymous/authenticated SELECT policies restrict universities, colleges, and specializations to active, non-archived Bahri catalog rows. Table inventory: 1 university, 20 colleges, 113 specializations; all rows in each of these tables are active and non-archived according to their stored flags.
 - The official-university-links panel is also present and reads the 10 active official links from Supabase.
 - Scope remains limited: Firebase Auth and protected Firestore workflows remain in place. This staging code has not been browser-tested or deployed; do not disable Firebase or claim full cutover.
