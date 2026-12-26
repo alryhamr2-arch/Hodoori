@@ -186,3 +186,13 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Added `getPublicAcademicCatalogs()` to the staged Supabase browser client. It reads `id,data` and maps each JSONB document into the legacy `{...data,id}` shape. It is not yet wired into `index.html`.
 - Verification under SQL role `anon`: 1 university, 20 colleges, 113 specializations visible. These match the imported active catalog counts. No live UI/browser test has been performed yet.
 - Production `main/index.html` remains unchanged; Firebase remains active. This is one completed migration slice, not full cutover.
+
+
+### Official University of Bahri website review (2026-12-26)
+- Reviewed the official homepage, contact page, Faculty of Administrative Sciences page, Computer Science and Mathematics page, and Animal Production page.
+- Homepage lists 20 faculties and official student/service portals. Supabase already contains 20 active colleges and 113 active specializations; no college rows were added based solely on the website navigation.
+- Public pages list these programs: Administrative Sciences — Accounting, Business Administration, Public Administration; Computer Science and Mathematics — Computer Science, Information Technology, Computer Systems and Networks; Animal Production — Animal Breeding/Reproduction, Animal Nutrition, Dairy, Meat, Poultry, Range/Forage Management. These names overlap the current catalog in places but require academic-office confirmation before changing any catalog records.
+- Added a public read-only `university_public_links` table with 10 official links (main website, official email, results, registration, e-learning, admissions, library, digital repository, journals, staff portal). RLS is enabled; anon/authenticated have SELECT only, and the SELECT policy exposes active rows only. No public write access is granted.
+- Added `getOfficialUniversityLinks()` to staged `supabase-client.js`. It is not yet rendered in `index.html`; no production frontend change was made.
+- Official contact email shown by the university site: `info@bahri.edu.sd`.
+- Verified catalog read under anon role in a separate check previously: 1 university, 20 colleges, 113 specializations. Official links table read/count verification is the next check.
