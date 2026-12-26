@@ -32,10 +32,10 @@ small{display:block;color:#718177;margin-top:14px}
 <button id="logout" type="button" class="secondary">إنهاء جلسة الاختبار</button>
 </div>
 <div id="status" role="status" aria-live="polite">جاهز. لم يتم تنفيذ تسجيل دخول بعد.</div>
-<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">آخر 20 عملية في سجل التدقيق</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
+<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">سجل تدقيق مدير النظام — حتى 200 عملية ضمن نطاقه</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
 </main>
 <script type="module">
-import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
+import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, getPrimaryAdminAuditLogs, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
 
 const $ = id => document.getElementById(id);
 const status = (message, kind = 'info') => {
@@ -66,32 +66,26 @@ async function loadAdminSummary() {
     const value = document.createElement("strong"); value.textContent = String(item.count); value.style.cssText = "display:block;font-size:25px;color:#126b42";
     card.append(name, value); return card;
   }));
-  const { data: logs, error: logsError } = await supabase
-    .from("audit_logs")
-    .select("id,data,created_at")
-    .order("created_at", { ascending: false })
-    .limit(20);
-  if (logsError) throw new Error("سجل التدقيق: " + logsError.message);
+  const logs = await getPrimaryAdminAuditLogs({ limit: 200 });
   const auditTarget = $("auditLogs");
-  auditTarget.replaceChildren(...(logs ?? []).map(row => {
-    const data = row.data && typeof row.data === "object" ? row.data : {};
+  auditTarget.replaceChildren(...logs.map(row => {
     const card = document.createElement("article");
     card.style.cssText = "padding:11px 12px;border:1px solid #dce9df;border-radius:12px;background:#fbfdfb";
     const title = document.createElement("strong");
-    title.textContent = String(data.action || "عملية").slice(0, 100);
+    title.textContent = String(row.action || "عملية").slice(0, 100);
     title.style.cssText = "display:block;font-size:13px";
     const details = document.createElement("div");
-    details.textContent = [data.target_collection, data.target_label, data.details].filter(Boolean).join(" · ").slice(0, 420);
+    details.textContent = [row.target_collection, row.target_label, row.details].filter(Boolean).join(" · ").slice(0, 420);
     details.style.cssText = "font-size:12px;color:#607469;margin-top:3px";
     const meta = document.createElement("small");
-    meta.textContent = [data.actor_name || data.actor_role || "مستخدم", row.created_at || data.created_at || ""].filter(Boolean).join(" — ");
+    meta.textContent = [row.actor_name || row.actor_role || "مستخدم", row.created_at || ""].filter(Boolean).join(" — ");
     meta.style.cssText = "display:block;font-size:11px;color:#718177;margin-top:5px";
     card.append(title, details, meta);
     return card;
   }));
-  if (!logs?.length) {
+  if (!logs.length) {
     const empty = document.createElement("p");
-    empty.textContent = "لا توجد عمليات مسجلة.";
+    empty.textContent = "لا توجد عمليات ضمن نطاق سجل مدير النظام.";
     auditTarget.replaceChildren(empty);
   }
 
