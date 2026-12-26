@@ -249,6 +249,31 @@ export async function saveAdminSpecialization(action, specializationId = null, p
   return data;
 }
 
+
+/** Read student records for the primary-admin migration workspace. */
+export async function getAdminStudents() {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) throw new Error('مدير النظام الأساسي فقط.');
+  const { data, error } = await supabase.from('students').select('id,data,updated_at').order('id');
+  if (error) throw error;
+  return (data ?? []).map(row => ({ id: row.id, ...(row.data || {}), updated_at: row.updated_at }));
+}
+
+/** Atomically update student data/number lock or archive/restore the record. */
+export async function manageAdminStudent(action, studentId, payload = {}) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) throw new Error('مدير النظام الأساسي فقط.');
+  const { data, error } = await supabase.rpc('hodoori_admin_manage_student', {
+    p_action: action, p_student_id: studentId, p_payload: payload
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Read the single platform settings document for the verified primary admin. */
 export async function getPlatformSettings() {
   const user = await getVerifiedUser();
