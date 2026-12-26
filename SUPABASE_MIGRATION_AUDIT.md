@@ -327,3 +327,14 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Added client adapters and a separate staging-only admin interface for listing and managing specializations. The editor uses the current 20 college records to populate its college selector.
 - A rollback-only simulated create succeeded. Final counts remain 113 specializations and 36 audit rows; no test records were persisted. Privileges verified: anon EXECUTE=false, authenticated EXECUTE=true.
 - No real browser session test has been performed. The main portal still uses Firebase for specialization administration.
+
+
+## Primary-admin student record management — 2026-12-26
+
+- Reviewed the legacy admin workflow for student edits and archive/restore. The edit changes full name, university number, major, department and university; it preserves the existing QR token and student identity.
+- Added `private.hodoori_admin_manage_student` with an authenticated-only SECURITY INVOKER wrapper for update, archive and restore. It is restricted to the verified active primary admin.
+- Number changes update the `student_locks` record atomically: the new normalized `sl_<number>` lock is reserved for the same student, and the previous lock is archived. Duplicate numbers and locks belonging to another student are rejected. Archive/restore updates the student and its lock in the same transaction. Each operation writes an audit event atomically.
+- Added client adapters and a staging-only admin interface for listing, editing, archiving and restoring student records.
+- Static wiring and function privileges verified (`anon EXECUTE=false`, `authenticated EXECUTE=true`). A rollback-only execution test was blocked by the security checker; therefore this RPC is not yet functionally verified. Do not treat student edit/archive as browser-tested.
+- Admin student creation remains a separate workflow; the existing student registration RPC must be reconciled with the legacy admin batch/lock behavior before switching that flow.
+- Main portal remains on Firebase; no production cutover.
