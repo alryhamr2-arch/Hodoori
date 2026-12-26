@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص حساب مدير حضوري - Supabase</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 14px;background:#f2f7f3;color:#183b2b;font:15px/1.8 Tahoma,Arial,sans-serif}
+main{max-width:560px;margin:32px auto;background:#fff;border:1px solid #dce9df;border-radius:20px;padding:22px;box-shadow:0 12px 35px #17452b12}
+h1{font-size:21px;margin:0 0 8px}p{color:#5d7164;font-size:13px}
+label{display:block;font-weight:bold;font-size:13px;margin:14px 0 6px}
+input{width:100%;padding:13px;border:1px solid #d4e2d8;border-radius:11px;font:inherit;direction:ltr}
+button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:11px;background:#147348;color:#fff;font-weight:bold;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.secondary{background:#edf5ef;color:#18583a}
+#status{white-space:pre-wrap;background:#f5f8f5;border:1px solid #e1ebe4;border-radius:12px;padding:13px;margin-top:16px;min-height:60px;font-size:13px}
+.note{font-size:11px;color:#75877a;margin-top:14px}
+</style>
+</head>
+<body><main>
+<h1>فحص حساب مدير النظام – حضوري</h1>
+<p>هذه صفحة اختبار منفصلة. لا تغيّر الموقع الأساسي ولا تنقل بيانات. أدخل كلمة مرور حساب المدير لاختبار تسجيل الدخول ومزامنة صلاحية المدير.</p>
+<form id="loginForm">
+<label for="email">البريد الإلكتروني</label>
+<input id="email" type="email" value="omerabdelmoniem511@gmail.com" autocomplete="username" required>
+<label for="password">كلمة المرور</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="loginBtn" type="submit">تسجيل الدخول وفحص الصلاحيات</button>
+</form>
+<button id="refreshBtn" class="secondary" type="button" hidden>تحديث الجلسة وإعادة فحص الصلاحيات</button>
+<div id="status" role="status">جاهز للفحص.</div>
+<p class="note">لا ترسل كلمة المرور لأي شخص. تستخدمها الصفحة مباشرة مع Supabase Auth ولا تحفظها في ملف المشروع.</p>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
+const supabase = createClient(
+  "https://zgxpoifvczmmuyyruimo.supabase.co",
+  "sb_publishable_TvcUKVOY-wclkHY8yjy64Q_OHHIb603",
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+);
+const status = document.getElementById("status");
+const loginBtn = document.getElementById("loginBtn");
+const refreshBtn = document.getElementById("refreshBtn");
+function show(value){status.textContent=typeof value==="string"?value:JSON.stringify(value,null,2)}
+function decodeJwt(token){
+  try { const part=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"); return JSON.parse(atob(part)); }
+  catch { return {}; }
+}
+async function inspect(){
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError) throw sessionError;
+  if(!session){show("لا توجد جلسة دخول حالياً.");return;}
+  const {data:profile,error:profileError}=await supabase.from("profiles")
+    .select("id,email,role,is_primary_admin,is_active,is_archived")
+    .eq("id",session.user.id).maybeSingle();
+  if(profileError) throw profileError;
+  const claims=decodeJwt(session.access_token);
+  show({
+    login:"نجح",
+    email:session.user.email,
+    profile,
+    app_metadata:claims.app_metadata || {},
+    note:"إذا لم تظهر صلاحيات المدير بعد، نفّذ مزامنة المطالبات ثم حدّث الجلسة."
+  });
+  refreshBtn.hidden=false;
+}
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();loginBtn.disabled=true;show("جارٍ تسجيل الدخول والتحقق...");
+  try{
+    const {error}=await supabase.auth.signInWithPassword({
+      email:document.getElementById("email").value.trim(),
+      password:document.getElementById("password").value
+    });
+    if(error) throw error;
+    const {data:{session}}=await supabase.auth.getSession();
+    const {data:profile,error:profileError}=await supabase.from("profiles")
+      .select("id,email,role,is_primary_admin,is_active,is_archived")
+      .eq("id",session.user.id).maybeSingle();
+    if(profileError) throw profileError;
+    if(!profile || profile.role!=="admin" || profile.is_primary_admin!==true || profile.is_active!==true || profile.is_archived===true){
+      throw new Error("حساب الدخول لا يطابق سجل مدير النظام الأساسي.");
+    }
+    const {data,error:fnError}=await supabase.functions.invoke("sync-primary-admin-claims",{body:{}});
+    if(fnError) throw fnError;
+    const {error:refreshError}=await supabase.auth.refreshSession();
+    if(refreshError) throw refreshError;
+    await inspect();
+    show({result:"تم تسجيل الدخول ومزامنة صلاحيات المدير بنجاح",function_result:data,verification:"تم تحديث الجلسة. راجع app_metadata في النتيجة أعلاه."});
+  }catch(error){show("تعذر إكمال الفحص: "+(error.message||String(error)));}
+  finally{loginBtn.disabled=false;}
+});
+refreshBtn.addEventListener("click",async()=>{
+  refreshBtn.disabled=true;
+  try{const {error}=await supabase.auth.refreshSession();if(error)throw error;await inspect();}
+  catch(error){show("تعذر تحديث الجلسة: "+(error.message||String(error)));}
+  finally{refreshBtn.disabled=false;}
+});
+</script></body></html>
