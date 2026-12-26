@@ -88,6 +88,31 @@ export async function signInWithPassword(email, password) {
 }
 
 /**
+ * Atomically bind this browser installation to the currently authenticated user.
+ * The database derives the owner from auth.uid(); callers cannot choose user_id.
+ * A repeat call by the same user is idempotent. A different owner is rejected.
+ */
+export async function claimDevice(deviceId) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const normalizedDeviceId = String(deviceId ?? '').trim();
+  if (normalizedDeviceId.length < 8 || normalizedDeviceId.length > 200) {
+    throw new Error('معرّف الجهاز غير صالح.');
+  }
+
+  const { data, error } = await supabase.rpc('hodoori_claim_device', {
+    p_device_id: normalizedDeviceId
+  });
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error('هذا الجهاز مرتبط مسبقاً بحساب آخر.');
+    }
+    throw error;
+  }
+  return data;
+}
+
+/**
  * Refresh the primary administrator's trusted app_metadata through the
  * already-deployed server-side function. This never accepts a role from the
  * browser and is a no-op for every other account.
