@@ -1,0 +1,78 @@
+# Hodoori — Firestore to Supabase Migration Work Map
+
+Date: 2026-12-26
+Branch: `supabase-migration-staging`
+
+## Current verified boundary
+
+The staging frontend currently reads only these public surfaces from Supabase:
+- Active public academic catalog: `universities`, `colleges`, `specializations`.
+- Active official university links: `university_public_links`.
+
+Verified current row counts: universities 1/1 active, colleges 20/20 active, specializations 113/113 active, official links 10/10 active.
+
+Firebase remains the active authentication provider and data source for protected application workflows. The production branch/site has not been switched. This document is a migration work map, not a declaration that these workflows have already moved.
+
+## Static Firestore call-site inventory
+
+A fresh static scan of staging `index.html` found these call counts. They are source call-site counts, not runtime request counts:
+
+| API | Call sites |
+| --- | ---: |
+| getDoc | 52 |
+| getDocs | 22 |
+| getCountFromServer | 6 |
+| setDoc | 18 |
+| addDoc | 16 |
+| updateDoc | 40 |
+| onSnapshot | 1 |
+| writeBatch | 14 |
+| runTransaction | 2 |
+| httpsCallable | 2 |
+
+The application also uses a shared paged-read helper (`getAllDocsPaged`) with a default page size of 400 and a count helper (`getActiveCount`) that preserves legacy records where `is_active` is absent.
+
+## Collection ownership and migration groups
+
+The source contains these 24 Firestore collection names:
+
+| Group | Collections | Required migration behavior |
+| --- | --- | --- |
+| Public academic reference | universities, colleges, specializations | Already cut over for public active-only reads. Admin writes, archive/restore, rename propagation and audit writes remain to migrate. |
+| Identity and onboarding | profiles, students, student_locks, device_claims, user_devices | Supabase Auth identity must be authoritative; preserve verified-email checks, UID ownership, unique student-number reservation, device binding, lockout and archival behavior. |
+| Roles and appointments | head_assignments, head_requests, college_manager_requests, college_manager_assignments, university_manager_requests, university_manager_slots | Scope every query/write to the authenticated actor's role and university/college/specialization. Approval/rejection and slot assignment must be atomic. |
+| Teaching and attendance | departments, lectures, attendance, head_attendance | Preserve lecture ownership, specialization and batch scoping, QR/manual attendance, duplicate prevention, archival, counterpart-head attendance and reports. |
+| Assessment | exams, student_results, result_review_cases | Preserve audience/college/batch/specialization visibility, CSV/PDF import validation, ambiguous-student review, result-type-specific clearing and chunked writes. |
+| Platform governance | settings, audit_logs | Restrict settings writes to primary admin; append-only audit events must be emitted by trusted database functions for sensitive workflows. |
+| Legacy / diagnostics | academic_submissions, test | Preserve any remaining business use; distinguish diagnostics from actual business records before removal. |
+
+Other historical/archive tables in Supabase are not part of the 24 live Firestore collection names and must not be exposed as application APIs.
+
+## Non-negotiable behavior to preserve
+
+1. **Tenant boundaries:** Firestore rules are not post-query filters. Supabase RLS and RPC functions must enforce the same or narrower scope for each role; client-side filtering is not authorization.
+2. **Legacy active-state semantics:** Some Firestore records omit `is_active`; existing helper logic treats missing as active unless archived. Do not silently reinterpret these as inactive during conversion.
+3. **Atomic student registration:** Student record and university-number reservation/lock must commit together. The existing `hodoori_register_student` RPC is a candidate but still needs authenticated success, duplicate, and cross-user tests.
+4. **Bulk results:** Existing code uses batches of up to 450 operations and deliberately preserves partial progress by chunk. Supabase implementation should use a bounded server-side RPC/job strategy, with an explicit all-or-nothing or resumable contract—not a naive client loop of independent writes.
+5. **Appointment and attendance transactions:** Appointment review/finalization and counterpart-head attendance must use trusted atomic RPCs and write their audit event in the same transaction.
+6. **Pagination:** Large student/attendance/report reads must not silently truncate at a single page. Implement deterministic keyset pagination and test boundary sizes around 400.
+7. **Realtime:** The old app has one Firestore `onSnapshot` subscription. Supabase Realtime is not enabled for application tables yet; add only after tenant-scoped SELECT policies are verified.
+8. **Auth claims:** Never authorize from editable user metadata. Use server-controlled app metadata/profile records and refresh JWT claims after role changes.
+
+## Safe implementation order
+
+1. Complete Supabase Auth bootstrap for the existing primary administrator in an isolated staging path; verify email-confirmed sign-in, profile load, trusted claims, refresh, sign-out and rejection of missing/inactive profiles.
+2. Implement role/tenant authorization primitives and authenticated test fixtures without creating unwanted production accounts.
+3. Move identity/onboarding workflows (student registration, device binding, profile completion) using transactional RPCs.
+4. Move role requests and appointments with atomic review/finalization RPCs.
+5. Move lectures, attendance and reporting; test duplicate scans and role-specific reports.
+6. Move exams, result import/review/clear operations with resumable batch semantics.
+7. Move settings, audit log and remaining catalog writes; then remove Firebase imports/config only after full regression.
+8. Run browser end-to-end tests on staging, compare data counts and key invariants against a fresh Firebase export, then deploy and monitor.
+
+## Explicitly not done
+
+- No Firebase Auth, Firestore, Functions, or production hosting resource has been disabled or deleted.
+- No production `main` branch source was changed.
+- No successful authenticated browser end-to-end test has yet proved the new Supabase login and protected portal flows.
+- No final data parity check against a fresh live Firebase export has been completed.
