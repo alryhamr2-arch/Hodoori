@@ -22,7 +22,7 @@ before(async () => {
       university_id: "bahri", specialization_id: "accounting",
       major: "المحاسبة", is_active: true, is_archived: false
     });
-    for (const studentId of ["student-present", "student-absent", "student-cross-scope"]) {
+    for (const studentId of ["student-present", "student-absent", "student-cross-scope", "student-unauthorized"]) {
       await setDoc(doc(db, "students", studentId), {
         university_id: "bahri", specialization_id: "accounting",
         college_id: "business", major: "المحاسبة", batch: "2026",
@@ -75,7 +75,7 @@ test("ordinary verified student cannot create manual attendance", async () => {
     email_verified: true
   }).firestore();
 
-  await assertFails(manualAttendance(db, uid, "student-present", "present"));
+  await assertFails(manualAttendance(db, uid, "student-unauthorized", "present"));
 });
 
 test("platform admin cannot manually record attendance across specialization scope", async () => {
