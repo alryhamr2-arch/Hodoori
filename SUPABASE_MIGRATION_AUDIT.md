@@ -133,3 +133,14 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - The current `supabase_realtime` publication has no tables. The current `student_results` policy inventory has only primary-admin full access, so student result live updates are blocked until a verified ownership-scoped SELECT policy is designed and tested.
 - Added `SUPABASE_WRITE_AND_REALTIME_PLAN.md` with the exact source inventory, verified blockers, secure RPC design and staged implementation order.
 - No database schema, RLS policy, publication, Firebase resource, or production HTML was changed in this step.
+
+
+## Device claim RPC implemented (2026-12-26)
+
+- Created `public.hodoori_claim_device(text)` as SECURITY INVOKER with an empty search_path. It derives ownership exclusively from `auth.uid()`, requires the verified-email JWT claim, validates the installation ID, and uses the primary key conflict path for atomic idempotent claiming.
+- Existing owner can safely repeat the claim; a claim owned by another account returns a conflict. The function does not accept a client-supplied user ID.
+- Revoked EXECUTE from PUBLIC and anon; granted EXECUTE to authenticated only. The table's existing RLS insert/read-own policies remain in force.
+- Added `claimDevice(deviceId)` to the isolated staging browser client and saved repeatable SQL at `supabase/sql/hodoori_claim_device.sql`.
+- Verified function catalog metadata: SECURITY INVOKER, anon cannot execute, authenticated can execute. An unauthenticated invocation test was rejected and created zero test rows.
+- Security Advisors remain: leaked-password protection disabled (Auth setting), and an informational no-policy finding on internal `hodoori_archive.collection_inventory`.
+- Not yet verified: successful first claim, same-user idempotent repeat, and different-user conflict under real JWT-backed sessions. The existing Supabase Auth project currently has only the primary admin account, and the live UI still calls Firebase. Therefore the RPC is implemented but not yet production-integrated.
