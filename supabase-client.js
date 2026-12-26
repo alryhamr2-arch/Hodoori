@@ -1,8 +1,9 @@
 /**
  * Hodoori — isolated Supabase browser client.
  *
- * This module is intentionally NOT imported by index.html yet.
- * It is staged as the first, independently reviewable Auth migration unit.
+ * This module is imported by the staging index.html only for the public
+ * academic catalog and official university links. Firebase still owns Auth
+ * and protected workflows; this module is not a full application cutover.
  *
  * Security:
  * - Browser code uses only the Supabase publishable key.
