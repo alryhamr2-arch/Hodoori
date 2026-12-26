@@ -214,3 +214,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Supabase policy inventory confirms anonymous/authenticated SELECT policies restrict universities, colleges, and specializations to active, non-archived Bahri catalog rows. Table inventory: 1 university, 20 colleges, 113 specializations; all rows in each of these tables are active and non-archived according to their stored flags.
 - The official-university-links panel is also present and reads the 10 active official links from Supabase.
 - Scope remains limited: Firebase Auth and protected Firestore workflows remain in place. This staging code has not been browser-tested or deployed; do not disable Firebase or claim full cutover.
+
+
+## Verification refresh — 2026-12-26
+
+- Re-fetched the current staging source. The main application module imports getPublicAcademicCatalogs() from supabase-client.js; the separate welcome-page module imports getOfficialUniversityLinks(). The Supabase client is therefore partially integrated for these two public read-only surfaces, not wholly isolated and not an Auth cutover.
+- Re-ran read-only Supabase counts: universities 1/1 active, colleges 20/20 active, specializations 113/113 active, and university_public_links 10/10 active.
+- Re-ran Supabase Security Advisors. Current findings remain: (1) WARN — leaked-password protection is disabled in Auth; (2) INFO — hodoori_archive.collection_inventory has RLS enabled without a policy. No Auth setting or policy was changed in this check.
+- The staging index.html still imports Firebase App, Auth, Firestore and Functions. The active Firebase initialization, auth-state listener, and protected workflows remain. The current Supabase adapter files are not a complete replacement for Firestore transactions, batches, realtime, or all query patterns.
+- No production main files, Firebase resources, account records, or business data were modified in this verification pass. Browser end-to-end testing and production deployment remain outstanding.
