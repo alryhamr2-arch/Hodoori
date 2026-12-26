@@ -113,6 +113,24 @@ export async function claimDevice(deviceId) {
 }
 
 /**
+ * Disable a head within the signed-in university administrator's own scope.
+ * The database re-checks role, university, current head and assignment state,
+ * then updates both rows and writes the audit event in one transaction.
+ */
+export async function disableUniversityHead(headUid) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const targetUid = String(headUid ?? '').trim();
+  if (!targetUid) throw new Error('معرّف رئيس التخصص مطلوب.');
+
+  const { data, error } = await supabase.rpc('hodoori_disable_university_head', {
+    p_head_uid: targetUid
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
  * Refresh the primary administrator's trusted app_metadata through the
  * already-deployed server-side function. This never accepts a role from the
  * browser and is a no-op for every other account.
