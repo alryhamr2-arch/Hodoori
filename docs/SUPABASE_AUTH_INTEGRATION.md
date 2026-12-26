@@ -1,20 +1,19 @@
 # Supabase Auth integration notes
 
-This module is a migration building block, not yet wired into the live page.
+This module is a migration building block and is not yet wired into the live page. The profile-provisioning trigger described below has been applied to the Supabase production database and verified.
 
 ## Files
 - `src/lib/supabase-client.js`: singleton Supabase client and Auth helpers.
 - Uses the project's publishable key only. It does not contain a service-role key.
 
 ## Important schema finding
-The current database has a `profiles.id -> auth.users.id` foreign key but no Auth-user insert trigger was found that provisions a profile automatically. Therefore, do not wire public sign-up to the existing page yet: a successful Supabase Auth signup may leave the account without a `profiles` row, and the current role/portal resolver will correctly keep it out of privileged portals.
+The database has a `profiles.id -> auth.users.id` foreign key. The `hodoori_auth_user_profile_created` trigger is now installed and verified: each new Auth user receives only a `student` profile, and browser-supplied role metadata is ignored. The trigger function has an empty search_path and EXECUTE is revoked from PUBLIC, anon, and authenticated. Existing account counts were unchanged by installation. This enables profile provisioning, but it does not mean the live page has been switched to Supabase.
 
-Before switching signup:
-1. Add a trusted signup/profile-provisioning workflow. It must create only a `student` or unprivileged applicant profile; never accept a role from browser metadata.
-2. Preserve the existing protected primary-admin profile and its dedicated claims synchronization.
-3. Keep manager/head requests as requests. A request does not itself grant a manager/head role.
-4. Ensure email confirmation is enabled and verify the confirmed state from the Auth user/JWT.
-5. Test signup, duplicate email, confirmation link, expired link, resend, password reset, session restore, logout and profile absence.
+Before switching signup on the live page:
+1. Preserve the existing protected primary-admin profile and its dedicated claims synchronization.
+2. Keep manager/head requests as requests. A request does not itself grant a manager/head role.
+3. Ensure email confirmation is enabled and verify the confirmed state from the Auth user/JWT.
+4. Test signup, duplicate email, confirmation link, expired link, resend, password reset, session restore, logout and profile absence.
 
 ## Integration contract
 - Replace Firebase `signInWithEmailAndPassword` with `signInWithEmail`.
