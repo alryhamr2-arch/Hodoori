@@ -32,10 +32,10 @@ small{display:block;color:#718177;margin-top:14px}
 <button id="logout" type="button" class="secondary">إنهاء جلسة الاختبار</button>
 </div>
 <div id="status" role="status" aria-live="polite">جاهز. لم يتم تنفيذ تسجيل دخول بعد.</div>
-<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام والمعاينات أدناه للقراءة فقط. تعديل إعدادات المنصة متاح في القسم المنفصل وبصلاحية مدير النظام الأساسي فقط.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">سجل تدقيق مدير النظام — حتى 200 عملية ضمن نطاقه</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div><section id="settingsPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إعدادات المنصة — تجربة حفظ آمنة</h3><p>التعديل متاح لمدير النظام الأساسي فقط. الحفظ يتم بمعاملة واحدة مع تسجيل التدقيق.</p><label for="settingPlatformName">اسم المنصة</label><input id="settingPlatformName" maxlength="120"><label for="settingAcademicYear">العام الأكاديمي</label><input id="settingAcademicYear" maxlength="40"><label for="settingSemester">الفصل الدراسي</label><input id="settingSemester" maxlength="60"><label for="settingBannerNotice">إشعار المنصة</label><input id="settingBannerNotice" maxlength="300"><label><input id="settingAllowStudentSignup" type="checkbox" style="width:auto"> السماح بالتسجيل الذاتي للطلاب</label><label><input id="settingAllowHeadRequests" type="checkbox" style="width:auto"> السماح بطلبات رئاسة التخصص</label><button id="saveSettings" type="button">حفظ إعدادات المنصة</button><button id="reloadSettings" type="button" class="secondary">إعادة تحميل الإعدادات</button><div id="settingsStatus" role="status" style="margin-top:10px;font-size:12px"></div><section id="collegePanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إدارة الكليات — Supabase staging</h3><p>إنشاء وتعديل وتعطيل وأرشفة واسترجاع الكليات. كل عملية تحفظ مع سجل تدقيق ذرياً.</p><input id="collegeEditId" type="hidden"><label for="collegeName">اسم الكلية</label><input id="collegeName" maxlength="140"><label for="collegeCode">رمز الكلية</label><input id="collegeCode" maxlength="30"><label for="collegeDescription">الوصف</label><input id="collegeDescription" maxlength="300"><button id="collegeSave" type="button">إضافة كلية</button><button id="collegeCancel" type="button" class="secondary">إلغاء التعديل</button><button id="collegeReload" type="button" class="secondary">تحديث القائمة</button><div id="collegeStatus" role="status" style="margin-top:10px;font-size:12px"></div><div id="collegeList" style="display:grid;gap:8px;margin-top:12px"></div></section><section id="specPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إدارة التخصصات — Supabase staging</h3><p>إضافة وتعديل وتفعيل وتعطيل وأرشفة واسترجاع التخصصات وربطها بكلية نشطة.</p><input id="specEditId" type="hidden"><label for="specName">اسم التخصص</label><input id="specName" maxlength="120"><label for="specCode">رمز التخصص</label><input id="specCode" maxlength="30"><label for="specCollege">الكلية</label><select id="specCollege"></select><button id="specSave" type="button">إضافة تخصص</button><button id="specCancel" type="button" class="secondary">إلغاء التعديل</button><button id="specReload" type="button" class="secondary">تحديث القائمة</button><div id="specStatus" role="status" style="margin-top:10px;font-size:12px"></div><div id="specList" style="display:grid;gap:8px;margin-top:12px"></div></section></section></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
+<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام والمعاينات أدناه للقراءة فقط. تعديل إعدادات المنصة متاح في القسم المنفصل وبصلاحية مدير النظام الأساسي فقط.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">سجل تدقيق مدير النظام — حتى 200 عملية ضمن نطاقه</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div><section id="settingsPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إعدادات المنصة — تجربة حفظ آمنة</h3><p>التعديل متاح لمدير النظام الأساسي فقط. الحفظ يتم بمعاملة واحدة مع تسجيل التدقيق.</p><label for="settingPlatformName">اسم المنصة</label><input id="settingPlatformName" maxlength="120"><label for="settingAcademicYear">العام الأكاديمي</label><input id="settingAcademicYear" maxlength="40"><label for="settingSemester">الفصل الدراسي</label><input id="settingSemester" maxlength="60"><label for="settingBannerNotice">إشعار المنصة</label><input id="settingBannerNotice" maxlength="300"><label><input id="settingAllowStudentSignup" type="checkbox" style="width:auto"> السماح بالتسجيل الذاتي للطلاب</label><label><input id="settingAllowHeadRequests" type="checkbox" style="width:auto"> السماح بطلبات رئاسة التخصص</label><button id="saveSettings" type="button">حفظ إعدادات المنصة</button><button id="reloadSettings" type="button" class="secondary">إعادة تحميل الإعدادات</button><div id="settingsStatus" role="status" style="margin-top:10px;font-size:12px"></div><section id="collegePanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إدارة الكليات — Supabase staging</h3><p>إنشاء وتعديل وتعطيل وأرشفة واسترجاع الكليات. كل عملية تحفظ مع سجل تدقيق ذرياً.</p><input id="collegeEditId" type="hidden"><label for="collegeName">اسم الكلية</label><input id="collegeName" maxlength="140"><label for="collegeCode">رمز الكلية</label><input id="collegeCode" maxlength="30"><label for="collegeDescription">الوصف</label><input id="collegeDescription" maxlength="300"><button id="collegeSave" type="button">إضافة كلية</button><button id="collegeCancel" type="button" class="secondary">إلغاء التعديل</button><button id="collegeReload" type="button" class="secondary">تحديث القائمة</button><div id="collegeStatus" role="status" style="margin-top:10px;font-size:12px"></div><div id="collegeList" style="display:grid;gap:8px;margin-top:12px"></div></section><section id="specPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إدارة التخصصات — Supabase staging</h3><p>إضافة وتعديل وتفعيل وتعطيل وأرشفة واسترجاع التخصصات وربطها بكلية نشطة.</p><input id="specEditId" type="hidden"><label for="specName">اسم التخصص</label><input id="specName" maxlength="120"><label for="specCode">رمز التخصص</label><input id="specCode" maxlength="30"><label for="specCollege">الكلية</label><select id="specCollege"></select><button id="specSave" type="button">إضافة تخصص</button><button id="specCancel" type="button" class="secondary">إلغاء التعديل</button><button id="specReload" type="button" class="secondary">تحديث القائمة</button><div id="specStatus" role="status" style="margin-top:10px;font-size:12px"></div><div id="specList" style="display:grid;gap:8px;margin-top:12px"></div></section><section id="studentPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إدارة سجلات الطلاب — Supabase staging</h3><p>تعديل بيانات الطالب والرقم الجامعي مع تحديث قفل الرقم بصورة ذرية، وأرشفة السجل أو استرجاعه.</p><input id="studentEditId" type="hidden"><label for="studentEditName">اسم الطالب</label><input id="studentEditName" maxlength="120"><label for="studentEditNumber">الرقم الجامعي</label><input id="studentEditNumber" maxlength="40"><label for="studentEditMajor">التخصص</label><input id="studentEditMajor" maxlength="120"><label for="studentEditDepartment">القسم / الشعبة</label><input id="studentEditDepartment" maxlength="120"><button id="studentSave" type="button">حفظ تعديل الطالب</button><button id="studentCancel" type="button" class="secondary">إلغاء التعديل</button><button id="studentReload" type="button" class="secondary">تحديث القائمة</button><div id="studentStatus" role="status" style="margin-top:10px;font-size:12px"></div><div id="studentList" style="display:grid;gap:8px;margin-top:12px"></div></section></section></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
 </main>
 <script type="module">
-import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, getPrimaryAdminAuditLogs, getPlatformSettings, updatePlatformSettings, getAdminColleges, saveAdminCollege, getAdminSpecializations, saveAdminSpecialization, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
+import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, getPrimaryAdminAuditLogs, getPlatformSettings, updatePlatformSettings, getAdminColleges, saveAdminCollege, getAdminSpecializations, saveAdminSpecialization, getAdminStudents, manageAdminStudent, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
 
 const $ = id => document.getElementById(id);
 const status = (message, kind = 'info') => {
@@ -155,7 +155,8 @@ async function loadAdminCollegeList() {
 async function runCollegeAction(action,id) {
  if(busy)return;setBusy(true);
  try{await saveAdminCollege(action,id,{});$("collegeStatus").textContent="تم تنفيذ العملية وتسجيلها في سجل التدقيق.";await loadAdminCollegeList();
-    await loadAdminSpecializationList();await loadAdminSummary();}
+    await loadAdminSpecializationList();
+    await loadAdminStudentList();await loadAdminSummary();}
  catch(error){$("collegeStatus").textContent="فشلت العملية: "+(error?.message||"خطأ");}
  finally{setBusy(false);}
 }
@@ -214,6 +215,41 @@ $("specSave").addEventListener("click",async()=>{
 });
 $("specCancel").addEventListener("click",()=>{$("specEditId").value="";$("specName").value="";$("specCode").value="";$("specSave").textContent="إضافة تخصص";$("specStatus").textContent="تم إلغاء التعديل.";});
 $("specReload").addEventListener("click",async()=>{try{await loadAdminSpecializationList();$("specStatus").textContent="تم تحديث القائمة.";}catch(error){$("specStatus").textContent=error?.message||"تعذر التحديث";}});
+
+async function loadAdminStudentList() {
+ const rows=await getAdminStudents(),target=$("studentList");
+ target.replaceChildren(...rows.map(student=>{
+  const card=document.createElement("article");card.style.cssText="padding:11px;border:1px solid #dce9df;border-radius:12px;background:#fbfdfb";
+  const title=document.createElement("strong");title.textContent=String(student.full_name||"طالب بلا اسم");
+  const meta=document.createElement("div");meta.textContent=[student.university_number,student.major,student.is_archived?"مؤرشف":(student.is_active===false?"معطل":"نشط")].filter(Boolean).join(" · ");meta.style.cssText="font-size:12px;color:#607469;margin:4px 0";
+  const actions=document.createElement("div");
+  const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="تعديل";edit.addEventListener("click",()=>{$("studentEditId").value=student.id;$("studentEditName").value=student.full_name||"";$("studentEditNumber").value=student.university_number||"";$("studentEditMajor").value=student.major||"";$("studentEditDepartment").value=student.department||"A";$("studentStatus").textContent="تعديل: "+student.full_name;});
+  const archive=document.createElement("button");archive.type="button";archive.className="secondary";archive.textContent=student.is_archived?"استرجاع":"أرشفة";archive.addEventListener("click",()=>runStudentAction(student.is_archived?"restore":"archive",student.id));
+  actions.append(edit,archive);card.append(title,meta,actions);return card;
+ }));
+ if(!rows.length){const empty=document.createElement("p");empty.textContent="لا توجد سجلات طلاب.";target.append(empty);}
+}
+async function runStudentAction(action,id) {
+ if(busy)return;setBusy(true);
+ try{await manageAdminStudent(action,id,{});$("studentStatus").textContent="تم تنفيذ العملية وتسجيلها في سجل التدقيق.";await loadAdminStudentList();await loadAdminSummary();}
+ catch(error){$("studentStatus").textContent="فشلت العملية: "+(error?.message||"خطأ");}
+ finally{setBusy(false);}
+}
+$("studentSave").addEventListener("click",async()=>{
+ if(busy)return;
+ const id=$("studentEditId").value,name=$("studentEditName").value.trim(),number=$("studentEditNumber").value.trim(),major=$("studentEditMajor").value.trim(),department=$("studentEditDepartment").value.trim();
+ if(!id||!name||!number||!major||!department){$("studentStatus").textContent="أكمل جميع الحقول.";return;}
+ setBusy(true);
+ try{
+  await manageAdminStudent("update",id,{full_name:name,university_number:number,major,department,university_id:"cTsEIciq6YIQTxP981o5"});
+  $("studentStatus").textContent="تم تعديل بيانات الطالب وتحديث قفل الرقم الجامعي وتسجيل التدقيق.";
+  $("studentEditId").value="";$("studentEditName").value="";$("studentEditNumber").value="";$("studentEditMajor").value="";$("studentEditDepartment").value="";
+  await loadAdminStudentList();await loadAdminSummary();
+ }catch(error){$("studentStatus").textContent="فشل التعديل: "+(error?.message||"خطأ");}
+ finally{setBusy(false);}
+});
+$("studentCancel").addEventListener("click",()=>{$("studentEditId").value="";$("studentEditName").value="";$("studentEditNumber").value="";$("studentEditMajor").value="";$("studentEditDepartment").value="";$("studentStatus").textContent="تم إلغاء التعديل.";});
+$("studentReload").addEventListener("click",async()=>{try{await loadAdminStudentList();$("studentStatus").textContent="تم تحديث القائمة.";}catch(error){$("studentStatus").textContent=error?.message||"تعذر التحديث";}});
 async function loadPlatformSettingsForm() {
   const s = await getPlatformSettings();
   $("settingPlatformName").value = s.platform_name || "حضوري";
@@ -275,6 +311,7 @@ $('login').addEventListener('click', async () => {
     $("settingsPanel").hidden = false;
     $("collegePanel").hidden = false;
     $("specPanel").hidden = false;
+    $("studentPanel").hidden = false;
     await loadAdminSummary();
     await loadPlatformSettingsForm();
     await loadAdminCollegeList();
@@ -296,6 +333,7 @@ $('logout').addEventListener('click', async () => {
     $("settingsPanel").hidden = true;
     $("collegePanel").hidden = true;
     $("specPanel").hidden = true;
+    $("studentPanel").hidden = true;
     $("metrics").replaceChildren();
     $("auditLogs").replaceChildren();
     $("workspacePreview").replaceChildren();
