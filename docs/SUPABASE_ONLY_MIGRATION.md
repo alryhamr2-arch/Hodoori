@@ -103,3 +103,9 @@ The branch already contains the earlier Auth-client/trigger artifacts described 
 - Add missing role-scoped RLS and narrowly scoped approval workflows only after mapping the complete authorization matrix.
 - Build a Firebase-to-Supabase compatibility layer or replace each Firestore call site in the monolithic page; test every workflow before removing Firebase imports.
 - Keep production cutover blocked while attendance, lectures and results remain empty or their source records are unreconciled.
+
+Additional checks from the same live snapshot:
+- `auth.users`: 1; `profiles`: 1; `legacy_identity_mappings`: 1; `legacy_firebase_profiles`: 1.
+- `college_manager_assignments`: 1; `university_manager_slots`: 1; `head_assignments`: 0.
+- Supabase Storage currently has no buckets. Private result-file storage and its access policies must be created and tested before results migration.
+These counts reinforce that the current Supabase project is not yet a complete production replacement for the Firebase application.
