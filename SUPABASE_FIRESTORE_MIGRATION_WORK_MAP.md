@@ -115,3 +115,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Supabase staging implementation now uses two narrowly scoped RPCs. Read and write are limited to the primary admin, based on trusted app_metadata plus the active profile. Write and audit insertion are atomic.
 - RLS is enabled on `settings` with no direct policies, so the browser adapter intentionally does not query the table directly; the guarded read RPC is required.
 - The staging-only settings editor is implemented. Main portal integration remains blocked on the overall Auth/session cutover and real browser verification.
+
+
+## College management workflow parity — 2026-12-26
+
+- Legacy workflow reviewed in `index.html`: add college, edit college, toggle active, archive and restore; each writes an audit record.
+- Supabase staging now has a single atomic RPC covering the same five actions, restricted to the verified primary administrator and active Bahri university.
+- Duplicate checking normalizes common Arabic letter variants (ة/ه, أ/إ/آ/ا, ى/ي) before comparing active college names.
+- Staging client adapters and a separate test-page UI are present. This is not yet integrated into the main portal because the main portal still authenticates through Firebase.
