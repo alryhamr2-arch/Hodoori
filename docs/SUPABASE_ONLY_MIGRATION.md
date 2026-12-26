@@ -65,3 +65,12 @@ Status: migration branch prepared; production remains unchanged.
 - Legacy manager records have unresolved Auth/profile identity links.
 - Result PDF storage and migration parity still need explicit verification.
 - Therefore this branch is intentionally not wired to production Supabase yet.
+
+
+## Progress update (2026-12-26)
+- Added a Supabase JS v2 browser client using the project's publishable key (no service-role key).
+- Added Auth helpers for session restore, sign-in, sign-up, password reset, confirmation resend, sign-out, auth-state changes, and trusted profile/portal resolution.
+- Added a proposed Auth-user trigger migration that provisions new signups as role='student' only. It intentionally does not grant manager/head/admin roles from user metadata.
+- Added integration notes documenting that the trigger migration is NOT applied to production and the live Firebase UI is NOT switched.
+- The current auth/profile relationship was checked: profiles.id references auth.users.id, but no auth.users insert trigger was present in the inspected trigger inventory.
+- Next: validate the provisioning trigger in a disposable/local migration test, add approval Edge Functions with role and tenant checks, then map Firestore workflows one by one. Do not deploy the auth trigger or alter production until the SQL is validated and signup/profile/RLS tests pass.
