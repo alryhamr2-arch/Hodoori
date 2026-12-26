@@ -131,3 +131,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Supabase staging implements the five action types in one guarded atomic RPC, validating that the selected college belongs to the active University of Bahri.
 - Duplicate names are checked per college after Arabic character normalization.
 - The isolated primary-admin test page now lists and manages the 113 migrated specialization records. No real browser test or production cutover has occurred.
+
+
+## Student administration workflow — 2026-12-26
+
+- Legacy admin edit workflow preserves the QR token, updates student identity fields and moves the unique university-number lock when the number changes.
+- Legacy archive/restore updates both the student and global lock atomically for system administrators; scoped managers update only the student record.
+- A primary-admin Supabase RPC and staging interface now cover edit, archive and restore. The RPC keeps lock migration and audit insertion transactional.
+- Student creation is not yet switched. The existing `hodoori_register_student` path and admin-specific batch semantics require a separate parity review. Real-session and browser tests remain outstanding.
