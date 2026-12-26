@@ -139,3 +139,9 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Legacy archive/restore updates both the student and global lock atomically for system administrators; scoped managers update only the student record.
 - A primary-admin Supabase RPC and staging interface now cover edit, archive and restore. The RPC keeps lock migration and audit insertion transactional.
 - Student creation is not yet switched. The existing `hodoori_register_student` path and admin-specific batch semantics require a separate parity review. Real-session and browser tests remain outstanding.
+
+
+### Manual student creation parity — pending verification
+
+- Added a primary-admin-only atomic Supabase RPC for manual student creation, including number-lock reservation, QR token generation and audit logging.
+- This function is not yet connected to the staging UI because the rollback verification could not be completed. Do not cut over the legacy admin create flow until it is tested.
