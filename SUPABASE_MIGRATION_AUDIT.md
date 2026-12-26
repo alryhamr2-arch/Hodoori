@@ -265,3 +265,11 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Repeated the same test without the primary-admin app_metadata claims: public academic catalog counts remained visible (1/20/113), while protected application tables returned zero rows. This confirms the tested policies are not granting protected data to a merely authenticated user.
 - This is a database-side policy simulation, not a real browser-issued JWT or an end-to-end Auth test. The browser sign-in, Edge Function claim synchronization, refreshed session and PostgREST requests must still be verified by the account owner on staging.
 - Transaction was rolled back; no rows or account metadata were changed.
+
+## Primary-admin audit-log read slice — 2026-12-26
+
+- Extended `supabase-admin-auth-check.html` on the staging branch with a read-only latest-20 audit-log view using the signed-in Supabase primary-admin session and the existing `audit_logs` RLS policy.
+- Query selects only `id,data,created_at`, sorts newest-first by the table timestamp, and limits to 20 rows. Rendering uses DOM `textContent`, not HTML interpolation.
+- Verified the underlying table currently contains 36 audit rows and inspected representative row shape under a rollback-only authenticated primary-admin RLS simulation.
+- Static source verification confirms the latest-20 query, safe text rendering, and absence of password storage in local/session storage.
+- This remains a staging test/workspace slice, not yet integrated into the main application. Real browser authentication and RLS verification remain outstanding; Firebase has not been removed.
