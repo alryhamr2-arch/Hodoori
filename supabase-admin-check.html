@@ -54,14 +54,16 @@ async function inspect(){
     .eq("id",session.user.id).maybeSingle();
   if(profileError) throw profileError;
   const claims=decodeJwt(session.access_token);
-  show({
+  const result = {
     login:"نجح",
     email:session.user.email,
     profile,
     app_metadata:claims.app_metadata || {},
-    note:"إذا لم تظهر صلاحيات المدير بعد، نفّذ مزامنة المطالبات ثم حدّث الجلسة."
-  });
+    note:"تم تحميل بيانات الجلسة والملف الإداري."
+  };
+  show(result);
   refreshBtn.hidden=false;
+  return result;
 }
 document.getElementById("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();loginBtn.disabled=true;show("جارٍ تسجيل الدخول والتحقق...");
@@ -83,8 +85,8 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
     if(fnError) throw fnError;
     const {error:refreshError}=await supabase.auth.refreshSession();
     if(refreshError) throw refreshError;
-    await inspect();
-    show({result:"تم تسجيل الدخول ومزامنة صلاحيات المدير بنجاح",function_result:data,verification:"تم تحديث الجلسة. راجع app_metadata في النتيجة أعلاه."});
+    const verification = await inspect();
+    show({result:"تم تسجيل الدخول ومزامنة صلاحيات المدير بنجاح",function_result:data,verification});
   }catch(error){show("تعذر إكمال الفحص: "+(error.message||String(error)));}
   finally{loginBtn.disabled=false;}
 });
