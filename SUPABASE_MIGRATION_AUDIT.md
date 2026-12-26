@@ -155,3 +155,17 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Verified catalog properties: private implementation SECURITY DEFINER with empty search_path; public wrapper SECURITY INVOKER; anon cannot execute either; authenticated can execute. Unauthenticated invocation is rejected before target lookup.
 - Important limitation: project currently has only the primary admin profile, no university-admin or head profiles, and no head assignments. Therefore a successful authorized deactivation and rollback/audit behavior cannot yet be tested with real role sessions. No business rows were modified by this implementation/test.
 - The production `main/index.html` remains unchanged; Firebase remains live.
+
+
+## Cutover readiness re-check (2026-12-26)
+
+### Snapshot reconciliation
+- The available Firestore export manifest is timestamped `2026-12-25T19:39:35.329Z`, with 190 documents in 16 collections.
+- Supabase currently contains the imported non-profile collection counts matching the snapshot: academic_submissions 1; audit_logs 36; college_manager_assignments 1; college_manager_requests 1; colleges 20; device_claims 3; head_requests 1; settings 1; specializations 113; student_locks 1; students 1; universities 1; university_manager_requests 1; university_manager_slots 1; user_devices 5. The three exported profiles were intentionally reduced to the primary admin profile only; two other profile/archive records were removed per the account-reset instruction. The primary admin remains in profiles and its legacy archive/mapping remain. This is a snapshot reconciliation, not proof that Firebase has not changed since export.
+
+### Frontend cutover blockers
+- The staging `index.html` currently remains byte-for-byte identical to production main (blob SHA `cf766e870f791a9301e2b5b12ed731660188baab`). It still imports Firebase App, Auth, Firestore and Functions from Firebase JS SDK 11.4.0.
+- Static scan of the current 755,506-character page found 52 `getDoc(`, 22 `getDocs(`, 6 `getCountFromServer(`, 18 `setDoc(`, 16 `addDoc(`, 40 `updateDoc(`, 1 `onSnapshot(`, 14 `writeBatch(`, 2 `runTransaction(`, and 2 `httpsCallable(` call sites. It references 24 named collections including `test` and several collections absent from the export snapshot.
+- `supabase-client.js` is present on staging but is not imported by `index.html`; no browser runtime or deployed site has yet been connected to Supabase.
+- Therefore Firebase imports and calls have NOT been removed, and the production site has NOT been switched. A direct cutover now would break authentication and data workflows. The safe next implementation phase is replacing Firestore reads/writes and transaction/batch workflows with explicit Supabase data/RPC methods, then replacing Auth and Functions, then browser testing before changing production.
+- A fresh export from the live Firestore database is still required immediately before final cutover to detect changes after the 2025-12-25 snapshot. No Firebase data has been deleted or altered by this migration work.
