@@ -290,3 +290,13 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - The helper requires a verified Supabase session and the active primary-admin profile before querying; database RLS remains authoritative. It uses JSONB text extraction on `data->>target_collection` and returns the legacy document shape.
 - Updated the isolated staging admin test page to use this adapter rather than an unrestricted latest-20 audit preview.
 - Static verification only. A real browser session must still verify the query and confirm the imported audit rows have the expected JSONB keys. This is not yet wired into the main portal, and no Firebase code was removed.
+
+
+## Primary-admin platform settings workflow — 2026-12-26
+
+- Added restricted database RPCs to read and update the `settings/platform` document. Both require a verified signed-in user, trusted JWT `app_metadata` claims (`role=admin`, `is_primary_admin=true`), and an active, non-archived primary-admin profile.
+- The write RPC validates the exact supported settings keys and types, updates the platform settings row, and appends the corresponding audit event in the same database transaction. It does not accept a caller-supplied actor identity.
+- RPC execute privileges are revoked from PUBLIC and anon and granted to authenticated. The public wrappers are SECURITY INVOKER; the private implementation is SECURITY DEFINER with an empty search_path and explicit authorization checks.
+- Added read/write adapters to `supabase-client.js` and an isolated settings editor to the staging admin test page. This is not yet integrated into the main Firebase-authenticated portal.
+- Verification: primary-admin JWT-claims simulation successfully read the existing settings. The write RPC passed a rollback-only simulation after correcting the profile ID type and audit table's generated-column insert shape. A no-primary-admin-claims read attempt was denied. No settings values or audit rows were changed by the tests.
+- A real browser sign-in/save test remains required. Firebase has not been removed and production has not been deployed.
