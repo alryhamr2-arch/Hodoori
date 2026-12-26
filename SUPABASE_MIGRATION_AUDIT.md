@@ -229,3 +229,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 
 - Added `SUPABASE_FIRESTORE_MIGRATION_WORK_MAP.md` with the current static call-site counts, the 24 collection groups, and the behavioral invariants that must survive migration (tenant scope, legacy active flags, atomic student registration, batch semantics, pagination, realtime and trusted claims).
 - The map explicitly separates already-cut-over public catalog/link reads from all remaining protected Firebase workflows. It does not claim that any additional application workflow has been migrated.
+
+
+## RPC privilege hardening — 2026-12-26
+
+- Reviewed the exposed function grants and the RLS policies that call `public.hodoori_current_profile()`.
+- The eight policies that use this helper all target `authenticated`; none targets `anon`. The helper is SECURITY INVOKER and reads only the row whose id equals `auth.uid()`, with an email-verified JWT and active/non-archived checks.
+- Applied a least-privilege migration: revoked EXECUTE from PUBLIC and `anon`, and granted EXECUTE to `authenticated` only.
+- Verified the resulting privileges directly: anon EXECUTE = false; authenticated EXECUTE = true; policy references = 8. This does not grant anonymous access to profiles or change any account data.
+- Re-ran Security Advisors. Remaining findings are unchanged: leaked-password protection is disabled (WARN), and the private archive inventory table has RLS with no policy (INFO). No Auth configuration was modified.
