@@ -196,3 +196,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Added `getOfficialUniversityLinks()` to staged `supabase-client.js`. It is not yet rendered in `index.html`; no production frontend change was made.
 - Official contact email shown by the university site: `info@bahri.edu.sd`.
 - Verified catalog read under anon role in a separate check previously: 1 university, 20 colleges, 113 specializations. Official links table read/count verification is the next check.
+
+
+## Official university links UI integration — 2026-12-26
+
+- Added a public-facing official University of Bahri services panel to the welcome screen in `index.html` on the staging branch.
+- The panel loads active rows from `public.university_public_links` through `getOfficialUniversityLinks()` in `supabase-client.js`.
+- Link rendering uses DOM text nodes (not HTML interpolation) and allows only `https:` and `mailto:` URLs; external HTTPS links open with `noopener noreferrer`.
+- Supabase table check returned 10 total rows and 10 active rows.
+- This is a limited read-only integration only. Firebase Auth, Firestore, and Functions remain in the application and are not disconnected. The staging page has not yet been deployed or browser-tested; do not treat this as full migration or production cutover.
