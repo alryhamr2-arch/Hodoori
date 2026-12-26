@@ -124,3 +124,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Explicit limitation: `orderBy('exam_date')` appears in the source but is not enabled by this shim because the field is JSONB and needs a verified ordering implementation. Explicit-order cursor paging, transactions, write batches, realtime listeners, and compound OR queries are also not implemented. Unsupported cases throw rather than silently return incomplete results.
 - Verified the new file through GitHub retrieval. Read-only SQL checks confirm 113 imported specializations are filterable by their JSONB university_id and one imported student has a relational university_id. Attendance and exams currently have no matching imported rows for the tested status/audience predicates, so those checks do not prove a populated-data path.
 - Confirmed `main/index.html` still has its original blob SHA `cf766e870f791a9301e2b5b12ed731660188baab` and contains no Supabase adapter imports. No production page or Firebase service was changed.
+
+
+## Atomic writes and Realtime follow-up (2026-12-26)
+
+- Source inventory confirmed 14 writeBatch declarations, 10 commit calls, 2 runTransaction calls and one onSnapshot listener.
+- The two transaction workflows are university-admin head deactivation and student device claim; both require server-side atomic operations, not sequential REST writes.
+- The current `supabase_realtime` publication has no tables. The current `student_results` policy inventory has only primary-admin full access, so student result live updates are blocked until a verified ownership-scoped SELECT policy is designed and tested.
+- Added `SUPABASE_WRITE_AND_REALTIME_PLAN.md` with the exact source inventory, verified blockers, secure RPC design and staged implementation order.
+- No database schema, RLS policy, publication, Firebase resource, or production HTML was changed in this step.
