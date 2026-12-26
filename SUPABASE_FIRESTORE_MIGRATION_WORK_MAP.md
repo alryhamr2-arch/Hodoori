@@ -107,3 +107,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Database inspection found 36 audit rows total; current JSONB target groups are `university_manager_requests` (3) and `user_devices` (33). No rows currently match the other three legacy filter values. This is a data-shape/count observation, not a missing-data diagnosis.
 - SQL authenticated-role simulation with primary-admin claims returned the rows visible under RLS for the exact filter. This remains a simulated JWT test; a real browser-issued session is still required.
 - The main portal's Firebase-backed audit page has not been switched yet; its Firebase identity/bootstrap and role flow remain dependencies.
+
+
+## Platform settings workflow parity — 2026-12-26
+
+- Legacy workflow identified: `loadSettings()` reads `settings/platform`; `saveSettings()` writes the platform name, Bahri institution label, academic year, semester, banner notice, and two registration/request toggles, then records `update_settings`.
+- Supabase staging implementation now uses two narrowly scoped RPCs. Read and write are limited to the primary admin, based on trusted app_metadata plus the active profile. Write and audit insertion are atomic.
+- RLS is enabled on `settings` with no direct policies, so the browser adapter intentionally does not query the table directly; the guarded read RPC is required.
+- The staging-only settings editor is implemented. Main portal integration remains blocked on the overall Auth/session cutover and real browser verification.
