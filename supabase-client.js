@@ -87,6 +87,26 @@ export async function signInWithPassword(email, password) {
   return data;
 }
 
+/**
+ * Refresh the primary administrator's trusted app_metadata through the
+ * already-deployed server-side function. This never accepts a role from the
+ * browser and is a no-op for every other account.
+ */
+export async function syncPrimaryAdminClaims() {
+  const user = await getVerifiedUser();
+  if (!user || String(user.email ?? '').trim().toLowerCase() !== 'omerabdelmoniem511@gmail.com') {
+    throw new Error('هذه العملية مخصصة لمدير النظام الأساسي فقط.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('sync-primary-admin-claims');
+  if (error) throw error;
+
+  const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+  if (refreshError) throw refreshError;
+  if (!refreshed?.session) throw new Error('تعذر تحديث جلسة مدير النظام.');
+  return data;
+}
+
 export async function signOutCurrentSession() {
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw error;
