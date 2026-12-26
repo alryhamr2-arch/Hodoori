@@ -96,3 +96,12 @@ The current head-request SQL workflow assumes the request document's user identi
 - It uses only the project's publishable key, persists and refreshes the browser session, verifies the user through Auth, reads the signed-in user's own profile, supports password sign-in/local sign-out, and provides a primary-admin-only call to the existing trusted claims-sync Edge Function.
 - The module is not imported by `index.html`; no live login path was changed.
 - GitHub file retrieval verified the committed module. Runtime sign-in and claims refresh still require a real browser session and the administrator's credentials, so they are not claimed as tested.
+
+
+## Firestore document adapter added (staging only)
+
+- Added `supabase-firestore-adapter.js` as an isolated, explicit adapter for the existing generic `id + data JSONB` tables.
+- It provides single-document read, list with equality filters/pagination, insert, replace/upsert, patch, delete, and exact-count helpers.
+- It does not emulate Firestore transactions, write batches, realtime listeners, compound indexes, or the full Firestore query API. It is not imported by `index.html` and is not a cutover-ready replacement.
+- Verified the adapter file through GitHub retrieval and confirmed the expected generic columns exist on the 22 listed tables. No authenticated browser runtime test has been performed.
+- Latest security advisor results: leaked-password protection remains disabled (WARN); one internal archive table has RLS enabled without a policy (INFO). No Auth settings were changed.
