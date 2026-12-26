@@ -1,0 +1,67 @@
+# Hodoori: Firebase-to-Supabase-only migration
+
+Status: migration branch prepared; production remains unchanged.
+
+## Target state
+- Supabase Auth is the only identity/session provider.
+- Supabase Postgres/Data API and narrowly scoped RPCs/Edge Functions are the only application data and privileged-operation backend.
+- Supabase Storage is used for result PDFs and other uploaded files after bucket policies and migration are verified.
+- Firebase Auth, Firestore, Cloud Functions, Firebase config files, and Firebase SDK imports are removed from the shipped app only after parity tests pass.
+- GitHub Pages remains the static hosting target until a separately tested hosting change is approved.
+
+## Verified current state (2026-12-26)
+- `index.html` is a 755 KB monolithic page with a large inline ES module importing Firebase JS SDK 11.4.0.
+- It initializes Firebase Auth, Firestore (non-default database), and Firebase Functions; many UI workflows directly call Firestore APIs and callable Cloud Functions.
+- `package.json` currently has Express only; the page is served as static HTML and imports Firebase modules from gstatic.
+- Supabase project ref: `zgxpoifvczmmuyyruimo`; project URL is configured in deployment, not hard-coded in this document.
+- Supabase currently contains a partial Hodoori schema, 20 colleges and 113 specializations (previously verified), RLS policies, private helper functions, and one active Edge Function: `sync-primary-admin-claims`.
+- The current Edge Function synchronizes the protected primary administrator's app_metadata; it is not a general role-assignment endpoint.
+- Existing orphaned/legacy manager approval and assignment rows must be reconciled with trusted identity records before they can confer access.
+- A Firestore archive exists in `hodoori_archive`; it is protected by RLS and must remain private.
+- No production app connection, Firebase data, or Supabase production data was changed as part of this branch preparation.
+
+## Migration rules
+1. Do not expose Supabase service-role/secret keys in browser code. Browser uses only the publishable key; all privileged role changes and sensitive workflows go through authenticated, validated backend functions.
+2. Never authorize from user-editable Auth user metadata. Use verified Auth identity plus server-controlled app_metadata and database profile/assignment state.
+3. Keep RLS enabled on every exposed table. Policies must enforce tenant scope (university, college, specialization, batch) and ownership.
+4. Preserve the existing single primary admin. University manager and college managers are ordinary registered users until their requests are approved; do not pre-create manager accounts.
+5. Do not import orphaned legacy assignments as active roles. Reconcile each with a valid Auth user and canonical request/assignment evidence first.
+6. Do not remove the protected Firestore archive or disable Firebase project resources until the new app passes the full acceptance suite and a recoverable backup is confirmed.
+
+## Workstreams and acceptance gates
+### A. Auth and routing
+- Implement Supabase email/password sign-up, sign-in, sign-out, session restore, email confirmation, resend confirmation, and password reset.
+- Replace Firebase auth-state listener and token refresh with Supabase Auth session handling.
+- Resolve portal from the trusted `profiles` row plus active assignment tables; never infer a manager role from a saved browser intent.
+- Verify that a college-manager account opens only its assigned college portal and that refresh/deep links restore the correct portal.
+
+### B. Authorization and approvals
+- Implement server-side approval for the primary admin to approve a university-manager request.
+- Implement server-side approval for the university manager to assign one college to a college-manager request, enforcing one active manager per college and one active college per manager as intended.
+- Implement college-manager approval of head requests with one active male and one active female head per specialization/batch, subject to the canonical business rules.
+- Keep profile role changes, app_metadata changes, assignments, and audit logs in one trusted backend transaction/workflow.
+- Test all denial cases, including cross-college reads/writes and self-promotion attempts.
+
+### C. Application data
+- Inventory every Firestore collection/query/write and map it to a Supabase table, view, RPC, or Storage bucket.
+- Migrate students, profiles, head requests/assignments, lectures, attendance, exams/results, academic submissions, countdowns/settings, device locks/claims, audit logs, and catalog data.
+- Normalize student numbers consistently (digits/hyphens) and validate result matching against student identity and cohort.
+- Keep student QR display available offline through a minimal PWA cache; all result, ad, attendance, and management data remains online.
+
+### D. Files and storage
+- Create private Storage buckets and policies for result PDFs and other private documents.
+- Migrate files with checksums and metadata mapping; test upload, download, replacement, and tenant isolation.
+
+### E. Cutover and Firebase removal
+- Run role-by-role acceptance tests and compare counts/IDs/checksums against the trusted source and archive.
+- Switch the production frontend only after all gates pass.
+- Verify sign-up/login, confirmation, every portal, approvals, catalog dropdowns, student registration, device locking, QR attendance, reports, result PDF upload/matching, exam countdown, offline QR, and security denials.
+- Then remove Firebase SDK imports, Firebase configuration files, callable function dependencies, Firestore rules/deploy references, and Firebase service-worker dependencies from the active app.
+- Keep a documented rollback snapshot until the post-cutover verification window is complete.
+
+## Immediate blockers
+- The current UI is tightly coupled to Firebase SDK semantics across a very large inline module; swapping only the bootstrap or login calls would leave the other portals broken.
+- Supabase tables and RLS are not yet proven to provide parity for all Firestore workflows.
+- Legacy manager records have unresolved Auth/profile identity links.
+- Result PDF storage and migration parity still need explicit verification.
+- Therefore this branch is intentionally not wired to production Supabase yet.
