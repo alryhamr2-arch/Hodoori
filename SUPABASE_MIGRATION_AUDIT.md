@@ -114,3 +114,13 @@ A fresh source scan of the unchanged 755,506-character `index.html` confirms the
 This confirms the new adapter is only a primitive layer: its equality-filter API does not yet cover all 210 where clauses, compound query semantics, Firestore ordering/pagination cursors, transactions, batch writes, or realtime subscriptions. These must be mapped per workflow before the adapter can replace Firestore.
 
 A current policy inventory confirms RLS is enabled on all 26 public tables. Policy counts vary by table; several have only the primary-admin policy, so RLS being enabled must not be mistaken for completed role access. Security advisor warnings remain as listed above.
+
+
+## Staged query compatibility layer added
+
+- Added `supabase-query-adapter.js`, a narrow Firestore-style query shim for the patterns observed in `index.html`: `where ==`, `where in`, `orderBy` on relational timestamps/IDs, `limit`, document-ID cursor paging, `getDoc`, `getDocs`, and exact counts.
+- It includes a separate structured `profiles` mapping because `profiles` is not one of the generic `id + data` tables. For generic tables it uses promoted relational columns where present and JSONB text paths for other document fields.
+- The scan found 210 where clauses: 206 equality filters and 4 IN filters; common equality fields include university_id, college_id, specialization_id, major, batch, is_active, is_archived, status, role, user_id, and lecture_id. The IN filters are on batch, name, role, and target_collection.
+- Explicit limitation: `orderBy('exam_date')` appears in the source but is not enabled by this shim because the field is JSONB and needs a verified ordering implementation. Explicit-order cursor paging, transactions, write batches, realtime listeners, and compound OR queries are also not implemented. Unsupported cases throw rather than silently return incomplete results.
+- Verified the new file through GitHub retrieval. Read-only SQL checks confirm 113 imported specializations are filterable by their JSONB university_id and one imported student has a relational university_id. Attendance and exams currently have no matching imported rows for the tested status/audience predicates, so those checks do not prove a populated-data path.
+- Confirmed `main/index.html` still has its original blob SHA `cf766e870f791a9301e2b5b12ed731660188baab` and contains no Supabase adapter imports. No production page or Firebase service was changed.
