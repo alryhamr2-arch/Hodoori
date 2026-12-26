@@ -248,3 +248,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - This is a safe isolated authentication test harness, not a production login cutover. It does not open the admin dashboard because the dashboard's protected data operations still use Firebase UID/Firestore semantics.
 - Static verification: fetched the committed page from staging and confirmed the expected Supabase sign-in call, primary-admin profile gate, and absence of localStorage password persistence.
 - Not yet verified: a real browser sign-in with the account owner's password, JWT claim refresh, and profile read. No password was requested or stored in this workflow. Firebase remains active and production was not changed.
+
+## Read-only primary-admin workspace slice — 2026-12-26
+
+- Extended the isolated staging admin page to show a read-only count summary from 12 application tables after the existing Supabase Auth + verified-primary-admin profile gate succeeds.
+- Summary tables: universities, colleges, specializations, students, lectures, attendance, exams, student_results, head_requests, audit_logs, college_manager_requests, and university_manager_requests.
+- Each count uses a head-only exact-count query; no row payloads are downloaded, and no create/update/delete operations are exposed.
+- Rechecked the database policy inventory: every one of the 12 summary tables has RLS enabled and a Primary admin full access policy targeting authenticated. The profiles table is intentionally not counted through that broad policy; it retains caller-scoped profile access. Legacy identity/archive tables and official public links are not included in the admin count surface.
+- Static fetch verification confirms the updated page contains the 12-table summary, refresh handler, and password clearing. The owner has not yet performed the browser sign-in, so real JWT/RLS query success remains unverified.
+- No production code, Firebase configuration, account records, or application data was changed.
