@@ -223,3 +223,9 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Re-ran Supabase Security Advisors. Current findings remain: (1) WARN — leaked-password protection is disabled in Auth; (2) INFO — hodoori_archive.collection_inventory has RLS enabled without a policy. No Auth setting or policy was changed in this check.
 - The staging index.html still imports Firebase App, Auth, Firestore and Functions. The active Firebase initialization, auth-state listener, and protected workflows remain. The current Supabase adapter files are not a complete replacement for Firestore transactions, batches, realtime, or all query patterns.
 - No production main files, Firebase resources, account records, or business data were modified in this verification pass. Browser end-to-end testing and production deployment remain outstanding.
+
+
+## Detailed Firestore migration work map
+
+- Added `SUPABASE_FIRESTORE_MIGRATION_WORK_MAP.md` with the current static call-site counts, the 24 collection groups, and the behavioral invariants that must survive migration (tenant scope, legacy active flags, atomic student registration, batch semantics, pagination, realtime and trusted claims).
+- The map explicitly separates already-cut-over public catalog/link reads from all remaining protected Firebase workflows. It does not claim that any additional application workflow has been migrated.
