@@ -154,9 +154,7 @@ async function loadAdminCollegeList() {
 }
 async function runCollegeAction(action,id) {
  if(busy)return;setBusy(true);
- try{await saveAdminCollege(action,id,{});$("collegeStatus").textContent="تم تنفيذ العملية وتسجيلها في سجل التدقيق.";await loadAdminCollegeList();
-    await loadAdminSpecializationList();
-    await loadAdminStudentList();await loadAdminSummary();}
+ try{await saveAdminCollege(action,id,{});$("collegeStatus").textContent="تم تنفيذ العملية وتسجيلها في سجل التدقيق.";await loadAdminCollegeList();await loadAdminSummary();}
  catch(error){$("collegeStatus").textContent="فشلت العملية: "+(error?.message||"خطأ");}
  finally{setBusy(false);}
 }
@@ -315,6 +313,8 @@ $('login').addEventListener('click', async () => {
     await loadAdminSummary();
     await loadPlatformSettingsForm();
     await loadAdminCollegeList();
+    await loadAdminSpecializationList();
+    await loadAdminStudentList();
     status("نجح التحقق من الدخول والهوية والصلاحيات. تم تحميل الملخص وإعدادات المنصة. المعاينات للقراءة فقط، ويمكن تعديل الإعدادات من القسم المخصص.", "ok");
   } catch (error) {
     console.error(error);
@@ -351,6 +351,9 @@ $("refresh").addEventListener("click", async () => {
     const user = await getVerifiedUser();
     if (!user) throw new Error("انتهت الجلسة. سجل الدخول مجدداً.");
     await loadAdminSummary();
+    await loadAdminCollegeList();
+    await loadAdminSpecializationList();
+    await loadAdminStudentList();
   } catch (error) {
     status("تعذر تحديث الملخص: " + (error?.message || "خطأ غير معروف"), "error");
   } finally { setBusy(false); }
