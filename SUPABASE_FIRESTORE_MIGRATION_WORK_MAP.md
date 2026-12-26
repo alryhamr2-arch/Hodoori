@@ -99,3 +99,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - The helper checks the verified Auth user and active primary-admin profile before reading. RLS remains authoritative; the helper does not use a service-role key and exposes no write method.
 - Primary-admin JWT-claims simulation confirms the expected visible-row counts across all 11 tables. Empty operational tables remain empty; this is not evidence that the corresponding workflows are migrated.
 - Real browser sign-in, preview rendering, and end-to-end testing remain required before integrating this slice into the main app.
+
+
+## Primary-admin audit query parity — 2026-12-26
+
+- Implemented a Supabase adapter for the legacy admin audit filter (five target collections, newest first, bounded at 200) and switched the isolated admin test page to use it.
+- Database inspection found 36 audit rows total; current JSONB target groups are `university_manager_requests` (3) and `user_devices` (33). No rows currently match the other three legacy filter values. This is a data-shape/count observation, not a missing-data diagnosis.
+- SQL authenticated-role simulation with primary-admin claims returned the rows visible under RLS for the exact filter. This remains a simulated JWT test; a real browser-issued session is still required.
+- The main portal's Firebase-backed audit page has not been switched yet; its Firebase identity/bootstrap and role flow remain dependencies.
