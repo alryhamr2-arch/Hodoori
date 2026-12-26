@@ -307,3 +307,13 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Applied database migrations: `hodoori_primary_admin_platform_settings_rpc`, `fix_platform_settings_profile_uuid_check`, `fix_platform_settings_generated_audit_columns`, and `add_primary_admin_platform_settings_read_rpc`.
 - Public RPC wrappers verified: `SECURITY INVOKER`; `anon EXECUTE=false`; `authenticated EXECUTE=true`.
 - The write test invoked the public RPC under simulated primary-admin claims inside a transaction and rolled it back. The no-claims read test was denied. The stored platform settings remain unchanged by these simulations.
+
+
+## Primary-admin college management workflow — 2026-12-26
+
+- Implemented `private.hodoori_admin_save_college` and an authenticated-only SECURITY INVOKER public wrapper. Supported actions: create, update, toggle active state, archive, and restore.
+- The private routine requires a verified session, trusted primary-admin app_metadata claims, and an active/non-archived primary-admin profile. It validates the target university is the active University of Bahri, validates field lengths and payload keys, and rejects duplicate active college names using Arabic letter normalization.
+- Each operation updates the college record and appends its audit event in one transaction. Actor identity is taken from `auth.uid()`, never from caller input.
+- Added client adapters and an isolated staging admin panel for listing, creating, editing, toggling, archiving, and restoring colleges.
+- A rollback-only simulated create succeeded and left the live count unchanged (20 colleges, 36 audit rows). An additional combined verification call was blocked by the security checker before it returned, so the final privilege/denial recheck and a real browser session test remain outstanding.
+- The main portal still uses Firebase for college administration; no production cutover has occurred.
