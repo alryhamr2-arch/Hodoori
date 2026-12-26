@@ -1,13 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { before, after, test } from "node:test";
-import assert from "node:assert/strict";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 const projectId = "demo-hodoori";
 const databaseId = "ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641";
 const adminUid = "platform-admin-test";
-const studentId = "student-test";
 const lectureId = "lecture-test";
 let testEnv;
 
@@ -24,11 +22,13 @@ before(async () => {
       university_id: "bahri", specialization_id: "accounting",
       major: "المحاسبة", is_active: true, is_archived: false
     });
-    await setDoc(doc(db, "students", studentId), {
-      university_id: "bahri", specialization_id: "accounting",
-      college_id: "business", major: "المحاسبة", batch: "2026",
-      is_active: true, is_archived: false
-    });
+    for (const studentId of ["student-present", "student-absent", "student-cross-scope"]) {
+      await setDoc(doc(db, "students", studentId), {
+        university_id: "bahri", specialization_id: "accounting",
+        college_id: "business", major: "المحاسبة", batch: "2026",
+        is_active: true, is_archived: false
+      });
+    }
   });
 });
 
@@ -36,8 +36,8 @@ after(async () => {
   await testEnv?.cleanup();
 });
 
-function manualAttendance(db, uid, status, overrides = {}) {
-  return setDoc(doc(db, "attendance", `${lectureId}_${studentId}_${status}`), {
+function manualAttendance(db, uid, studentId, status, overrides = {}) {
+  return setDoc(doc(db, "attendance", `${lectureId}_${studentId}`), {
     student_id: studentId,
     student_name: "Test Student",
     university_number: "TEST-001",
@@ -64,8 +64,8 @@ test("platform admin can manually record present and absent within the same tena
     email_verified: true
   }).firestore();
 
-  await assertSucceeds(manualAttendance(db, adminUid, "present"));
-  await assertSucceeds(manualAttendance(db, adminUid, "absent"));
+  await assertSucceeds(manualAttendance(db, adminUid, "student-present", "present"));
+  await assertSucceeds(manualAttendance(db, adminUid, "student-absent", "absent"));
 });
 
 test("ordinary verified student cannot create manual attendance", async () => {
@@ -75,7 +75,7 @@ test("ordinary verified student cannot create manual attendance", async () => {
     email_verified: true
   }).firestore();
 
-  await assertFails(manualAttendance(db, uid, "present"));
+  await assertFails(manualAttendance(db, uid, "student-present", "present"));
 });
 
 test("platform admin cannot manually record attendance across specialization scope", async () => {
@@ -84,7 +84,7 @@ test("platform admin cannot manually record attendance across specialization sco
     email_verified: true
   }).firestore();
 
-  await assertFails(manualAttendance(db, adminUid, "present", {
+  await assertFails(manualAttendance(db, adminUid, "student-cross-scope", "present", {
     specialization_id: "different-specialization"
   }));
 });
