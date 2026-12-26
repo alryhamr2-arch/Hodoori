@@ -11,7 +11,7 @@ import { supabase } from './supabase-client.js';
 const COLLECTIONS = new Set([
   'universities','colleges','departments','specializations','students',
   'attendance','lectures','exams','student_results','head_assignments',
-  'head_requests','result_review_cases','college_manager_requests',
+  'head_requests','result_review_cases','college_manager_requests','college_manager_assignments',
   'university_manager_requests','university_manager_slots','device_claims',
   'student_locks','user_devices','academic_submissions','settings',
   'audit_logs','head_attendance','test'
