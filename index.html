@@ -2676,6 +2676,7 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { getPublicAcademicCatalogs } from './supabase-client.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-functions.js';
 import {
   getAuth,
@@ -8392,58 +8393,30 @@ function getStudentAcademicSelection(prefix) {
 }
 
 async function loadPublicAcademicCatalogs() {
-  if (!db) return;
-  // Preserve the user's current choices when the catalog is refreshed on submit.
+  // Public academic catalog reads now come from Supabase. Firebase Auth and
+  // protected academic workflows remain unchanged during this staged migration.
   const selectedHierarchy = Object.fromEntries(['signupStudent', 'completeStudent', 'student'].map(prefix => [prefix, {
     universityId: $(prefix + 'UniversityId')?.value || (prefix === 'student' ? $('studentUniId')?.value : '') || '',
     collegeId: $(prefix + 'CollegeId')?.value || (prefix === 'student' ? $('studentCollegeId')?.value : '') || '',
     specializationId: $(prefix + 'SpecializationId')?.value || (prefix === 'student' ? $('studentSpecId')?.value : '') || ''
   }]));
   try {
-    const universityDocs = await getActiveBahriUniversityDocs();
-    universities = universityDocs
-      .map(d => ({ id: d.id, ...d.data() }))
+    const catalog = await getPublicAcademicCatalogs();
+    universities = (catalog.universities || [])
       .filter(u => isBahriUniversityRecord(u) && isActiveRecord(u));
 
     const bahri = universities.length === 1 ? universities[0] : null;
-    if (!bahri) throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد.');
+    if (!bahri) throw new Error('تعذر تحديد سجل جامعة بحري النشط الوحيد من قاعدة Supabase.');
 
-    // Public Firestore list rules permit only active, non-archived catalog
-    // documents. Include every rule condition in the query; rules are not
-    // post-query filters, so university_id alone is denied for public users.
-    const publicCatalogConstraints = [
-      where('university_id', '==', bahri.id),
-      where('is_active', '==', true),
-      where('is_archived', '==', false)
-    ];
-    const collegeResult = await getAllDocsPaged('colleges', publicCatalogConstraints);
-    if (collegeResult.length === 0) throw new Error('لم تُرجع قاعدة البيانات كليات جامعة بحري.');
-
-    colleges = collegeResult
-      .map(d => ({ id: d.id, ...d.data() }))
+    colleges = (catalog.colleges || [])
       .filter(c => c.university_id === bahri.id && isActiveRecord(c));
 
-    // Specialization records across older colleges are not all guaranteed
-    // to carry the same university_id / active flags. Read each college's
-    // catalog by its stable college_id, then apply the shared active rule.
-    const specializationResults = await Promise.allSettled(
-      colleges.map(c => getAllDocsPaged('specializations', [where('college_id', '==', c.id), where('is_active', '==', true), where('is_archived', '==', false)]))
-    );
-    const specializationMap = new Map();
-    specializationResults.forEach((result, index) => {
-      if (result.status !== 'fulfilled') {
-        console.error('Specializations load failed for college:', colleges[index]?.id, result.reason);
-        return;
-      }
-      result.value.forEach(d => {
-        const item = { id: d.id, ...d.data() };
-        if (item.college_id === colleges[index].id && isActiveRecord(item)) {
-          if (!item.university_id) item.university_id = bahri.id;
-          specializationMap.set(item.id, item);
-        }
-      });
-    });
-    specializations = [...specializationMap.values()];
+    if (colleges.length === 0) throw new Error('لم تُرجع قاعدة Supabase كليات جامعة بحري.');
+
+    const collegeIds = new Set(colleges.map(c => c.id));
+    specializations = (catalog.specializations || [])
+      .filter(sp => collegeIds.has(sp.college_id) && isActiveRecord(sp))
+      .map(sp => ({ ...sp, university_id: sp.university_id || bahri.id }));
 
     ['signupStudent', 'completeStudent', 'student'].forEach(prefix => populateStudentHierarchy(prefix, selectedHierarchy[prefix] || {}));
     const collegeDatalist = $('collegesDatalist');
@@ -8453,7 +8426,7 @@ async function loadPublicAcademicCatalogs() {
     }
     populateHeadRequestCatalogs();
   } catch (error) {
-    console.error('Public Bahri academic catalogs unavailable:', error);
+    console.error('Public Bahri academic catalogs unavailable from Supabase:', error);
     ['signupStudentCollegeId', 'completeStudentCollegeId', 'studentCollegeId'].forEach(id => {
       const el = $(id);
       if (el) {
