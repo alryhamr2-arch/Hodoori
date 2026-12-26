@@ -338,3 +338,10 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Static wiring and function privileges verified (`anon EXECUTE=false`, `authenticated EXECUTE=true`). A rollback-only execution test was blocked by the security checker; therefore this RPC is not yet functionally verified. Do not treat student edit/archive as browser-tested.
 - Admin student creation remains a separate workflow; the existing student registration RPC must be reconciled with the legacy admin batch/lock behavior before switching that flow.
 - Main portal remains on Firebase; no production cutover.
+
+
+## Manual student creation RPC — 2026-12-26
+
+- Added `private.hodoori_admin_create_student` and an authenticated-only SECURITY INVOKER wrapper for primary-admin manual registration.
+- The RPC validates the active Bahri university, active college and matching active specialization; normalizes and reserves the university-number lock; creates the student with a QR token; and writes the audit event in one transaction.
+- The first rollback simulation used a mismatched college/specialization test fixture and was rejected by the intended relationship validation. A corrected follow-up was blocked by the security checker before execution. The RPC therefore remains unverified and is not yet wired into the staging interface.
