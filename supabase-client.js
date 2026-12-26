@@ -195,3 +195,48 @@ export function onAuthStateChange(callback) {
   if (typeof callback !== 'function') throw new TypeError('Auth callback is required.');
   return supabase.auth.onAuthStateChange(callback);
 }
+
+
+/**
+ * Read a bounded primary-admin workspace preview through the signed-in JWT.
+ * The allowlist prevents callers from turning this helper into an arbitrary
+ * table reader; RLS remains the authoritative row-level boundary.
+ */
+const PRIMARY_ADMIN_PREVIEW_TABLES = Object.freeze([
+  'universities', 'colleges', 'specializations', 'students', 'lectures',
+  'attendance', 'exams', 'student_results', 'head_requests',
+  'college_manager_requests', 'university_manager_requests'
+]);
+
+export async function getPrimaryAdminWorkspacePreview(options = {}) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
+    throw new Error('هذه البيانات مخصصة لمدير النظام الأساسي.');
+  }
+
+  const requested = Array.isArray(options.tables) && options.tables.length
+    ? [...new Set(options.tables)]
+    : PRIMARY_ADMIN_PREVIEW_TABLES;
+  const invalid = requested.filter(table => !PRIMARY_ADMIN_PREVIEW_TABLES.includes(table));
+  if (invalid.length) throw new Error('جدول غير مسموح في معاينة الإدارة.');
+
+  const limit = Number.isInteger(options.limit) ? options.limit : 5;
+  if (limit < 1 || limit > 20) throw new Error('حد المعاينة يجب أن يكون بين 1 و20.');
+
+  const entries = await Promise.all(requested.map(async table => {
+    const { data, error } = await supabase.from(table)
+      .select('id,data,created_at,updated_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw new Error(table + ': ' + error.message);
+    return [table, (data ?? []).map(row => ({
+      id: row.id,
+      ...(row.data && typeof row.data === 'object' ? row.data : {}),
+      created_at: row.created_at,
+      updated_at: row.updated_at
+    }))];
+  }));
+  return Object.fromEntries(entries);
+}
