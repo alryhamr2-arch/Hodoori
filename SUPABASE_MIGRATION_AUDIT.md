@@ -300,3 +300,10 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Added read/write adapters to `supabase-client.js` and an isolated settings editor to the staging admin test page. This is not yet integrated into the main Firebase-authenticated portal.
 - Verification: primary-admin JWT-claims simulation successfully read the existing settings. The write RPC passed a rollback-only simulation after correcting the profile ID type and audit table's generated-column insert shape. A no-primary-admin-claims read attempt was denied. No settings values or audit rows were changed by the tests.
 - A real browser sign-in/save test remains required. Firebase has not been removed and production has not been deployed.
+
+
+### Database migration records and privilege verification
+
+- Applied database migrations: `hodoori_primary_admin_platform_settings_rpc`, `fix_platform_settings_profile_uuid_check`, `fix_platform_settings_generated_audit_columns`, and `add_primary_admin_platform_settings_read_rpc`.
+- Public RPC wrappers verified: `SECURITY INVOKER`; `anon EXECUTE=false`; `authenticated EXECUTE=true`.
+- The write test invoked the public RPC under simulated primary-admin claims inside a transaction and rolled it back. The no-claims read test was denied. The stored platform settings remain unchanged by these simulations.
