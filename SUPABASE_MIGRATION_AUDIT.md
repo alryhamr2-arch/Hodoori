@@ -177,3 +177,12 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - A direct swap of only the login SDK to Supabase would not work: downstream `afterLogin`, registration completion, passkey and role authorization still expect Firebase user/token and Firestore behavior. The single primary-admin Supabase profile exists, but its successful browser sign-in and post-login path have not been tested.
 - Safe sequence: (1) implement and test Supabase Auth + profile bootstrap/role gates as a self-contained path; (2) migrate data access collection-by-collection with explicit JSONB serialization and RLS-aware query behavior; (3) migrate atomic batches/transactions and the two active callable workflows; (4) test every portal and signup/login/logout/device/passkey path in a staging browser; (5) only then remove Firebase imports/config/calls and publish the cutover.
 - No frontend source was modified in this review because the current downstream Firestore dependencies make a partial Auth swap unsafe. Production `main/index.html` remains unchanged.
+
+
+### Public academic catalog read path (2026-12-26)
+- Added least-privilege SELECT grants and RLS policies for `anon` and `authenticated` on `universities`, `colleges`, and `specializations` only.
+- Policies expose only active, non-archived Bahri university catalog records; colleges must belong to that active Bahri university; specializations must belong to an active college and the same active Bahri university.
+- This follows the legacy Firestore public catalog-read boundary; no write privileges or access to student, profile, attendance, result, request, device, or audit data were added.
+- Added `getPublicAcademicCatalogs()` to the staged Supabase browser client. It reads `id,data` and maps each JSONB document into the legacy `{...data,id}` shape. It is not yet wired into `index.html`.
+- Verification under SQL role `anon`: 1 university, 20 colleges, 113 specializations visible. These match the imported active catalog counts. No live UI/browser test has been performed yet.
+- Production `main/index.html` remains unchanged; Firebase remains active. This is one completed migration slice, not full cutover.
