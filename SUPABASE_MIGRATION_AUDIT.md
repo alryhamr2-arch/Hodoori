@@ -1,0 +1,89 @@
+# Hodoori Supabase Migration Audit
+
+Audit date: 2026-12-26
+Repository: alryhamr2-arch/Hodoori
+Target Supabase project: zgxpoifvczmmuyyruimo
+Branch: supabase-migration-staging
+
+## Current safety boundary
+
+- The production/default `main` branch and `index.html` have not been changed for the Supabase cutover.
+- Firebase remains the live backend for the current browser application.
+- Do not disable Firebase Auth, Firestore, or Cloud Functions until the Supabase client is integrated and end-to-end tests pass.
+- Never put a Supabase secret/service-role key in browser code. The browser may use only the publishable key.
+- Existing Supabase account inventory was verified as one Auth user: the primary admin. Other legacy identities were archived/removed from the identity mapping as requested; academic records were retained.
+
+## Browser application inventory
+
+The current `index.html` is a single large browser module (about 755 KB at audit time). It imports Firebase App, Auth, Firestore, and Functions SDKs directly from gstatic. It contains no Supabase client references.
+
+Observed Firebase Auth integration points include:
+- `signInWithEmailAndPassword`
+- `createUserWithEmailAndPassword`
+- `sendEmailVerification`
+- `updateProfile`
+- `onAuthStateChanged`
+- `signOut`
+- `setPersistence(browserLocalPersistence)`
+- `reload()`, `getIdToken()`, and `getIdTokenResult()` calls in the login/bootstrap flow.
+
+The login bootstrap is not a simple Auth swap. `afterLogin()` depends on verified-email claims, role intent, device binding, pending-registration completion, profile reads, and offline student-card behavior. The migration must preserve those behaviors explicitly.
+
+Observed Firestore call counts in `index.html` (static source scan; approximate call-site counts, not runtime request counts):
+- getDoc: 52
+- getDocs: 22
+- getCountFromServer: 6
+- setDoc: 18
+- addDoc: 16
+- updateDoc: 40
+- onSnapshot: 1
+- runTransaction: 2
+- writeBatch: 14
+
+Static collection references include attendance, audit_logs, college_manager_requests, colleges, departments, exams, head_assignments, lectures, result_review_cases, specializations, student_results, students, and universities. Other collection names are built dynamically and must be inventoried before replacing the Firestore layer.
+
+## Cloud Functions source audit
+
+`functions/index.js` exports five callable functions:
+1. `reviewHeadAppointmentByCollege` — active workflow; college manager reviews the assigned college's request and calls the atomic appointment activation helper.
+2. `reviewHeadAppointmentByUniversity` — intentionally disabled; returns permission-denied.
+3. `verifyStudentGender` — intentionally disabled; returns permission-denied.
+4. `finalizeHeadAppointment` — intentionally disabled; returns permission-denied because the college manager is the sole approver.
+5. `recordCounterpartHeadAttendance` — active workflow; requires all active students to have present/absent attendance and records the opposite-gender head.
+
+The browser currently calls only `finalizeHeadAppointment` and `recordCounterpartHeadAttendance`. The first call is to a retired endpoint and should be reconciled in the UI when the head-appointment workflow is migrated. The college review function exists in backend source but was not found as a browser callable invocation in the static scan.
+
+## Supabase work already present
+
+- Core public tables were created and populated from the Firestore export available in the conversation.
+- The primary admin is the only Supabase Auth user.
+- Legacy identities for university admin, college admin, and student were removed from the legacy identity map/archive; academic records and requests were retained.
+- Internal SQL implementations and public invoker wrappers exist for:
+  - `hodoori_review_head_appointment_by_college(text,text,text)`
+  - `hodoori_record_counterpart_head_attendance(text)`
+- These functions have authentication/role checks and were tested for no-auth rejection and for blocking the primary admin from role-specific use.
+- Read policies were added for an applicant's own head request and for the assigned college manager's tenant.
+- Supabase tables still require a complete role-by-role RLS audit. Do not treat the current policies as a finished authorization model.
+
+## Important schema compatibility issue
+
+Supabase tables use a generic `id + data jsonb` representation with some promoted columns. Firestore documents were originally flat objects. Any frontend migration must use an explicit mapping/serialization layer; blindly replacing Firestore `doc.data()` with Supabase rows will break field access, filtering, sorting, transactions, and timestamps.
+
+The current head-request SQL workflow assumes the request document's user identifier is equal to the request ID, matching the imported record observed during this audit. Verify that invariant against the complete registration code and all existing request creation paths before relying on it globally.
+
+## Safe implementation order
+
+1. Build a small isolated Supabase browser client module on this staging branch, using only the publishable key and persistent browser sessions.
+2. Add Auth compatibility helpers and test sign-in, email verification, session restore, sign-out, and admin profile retrieval without changing the production page.
+3. Implement a data-access adapter with explicit Firestore-document ↔ Supabase-row serialization and per-table query/write mappings.
+4. Port device claims, locks, audit logs, student registration, and pending registration workflows.
+5. Port the two active head workflows and remove/reconcile UI calls to retired Cloud Functions.
+6. Complete RLS policies and negative/positive tests for every role and tenant.
+7. Only then integrate the adapter into `index.html` on staging, run browser tests, and propose a reviewed merge to `main`.
+
+## Do not do
+
+- Do not delete Firebase data or disable Firebase services during migration.
+- Do not create replacement user accounts or send invitations without explicit authorization.
+- Do not expose a service-role key.
+- Do not merge this branch or replace the production `index.html` before end-to-end validation.
