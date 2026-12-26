@@ -144,3 +144,14 @@ A current policy inventory confirms RLS is enabled on all 26 public tables. Poli
 - Verified function catalog metadata: SECURITY INVOKER, anon cannot execute, authenticated can execute. An unauthenticated invocation test was rejected and created zero test rows.
 - Security Advisors remain: leaked-password protection disabled (Auth setting), and an informational no-policy finding on internal `hodoori_archive.collection_inventory`.
 - Not yet verified: successful first claim, same-user idempotent repeat, and different-user conflict under real JWT-backed sessions. The existing Supabase Auth project currently has only the primary admin account, and the live UI still calls Firebase. Therefore the RPC is implemented but not yet production-integrated.
+
+
+## University head deactivation RPC implemented (2026-12-26)
+
+- Added `private.hodoori_disable_university_head(uuid)` and public SECURITY INVOKER wrapper `public.hodoori_disable_university_head(uuid)`.
+- The internal routine is SECURITY DEFINER only because the current `profiles` and `head_assignments` RLS policies grant writes only to the primary admin. It is isolated in the non-exposed `private` schema, pins an empty search_path, verifies auth.uid() and verified email, derives the actor role/scope from the live profile row, locks the target head and assignment, validates same-university scope and exact active assignment, then atomically disables both and writes an audit row.
+- EXECUTE is revoked from PUBLIC/anon on both entry points; authenticated can invoke the public wrapper and private implementation. No service-role key is used in the browser.
+- Added `disableUniversityHead(headUid)` to the isolated staging browser client and repeatable SQL at `supabase/sql/hodoori_disable_university_head.sql`.
+- Verified catalog properties: private implementation SECURITY DEFINER with empty search_path; public wrapper SECURITY INVOKER; anon cannot execute either; authenticated can execute. Unauthenticated invocation is rejected before target lookup.
+- Important limitation: project currently has only the primary admin profile, no university-admin or head profiles, and no head assignments. Therefore a successful authorized deactivation and rollback/audit behavior cannot yet be tested with real role sessions. No business rows were modified by this implementation/test.
+- The production `main/index.html` remains unchanged; Firebase remains live.
