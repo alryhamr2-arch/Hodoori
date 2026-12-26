@@ -32,10 +32,10 @@ small{display:block;color:#718177;margin-top:14px}
 <button id="logout" type="button" class="secondary">إنهاء جلسة الاختبار</button>
 </div>
 <div id="status" role="status" aria-live="polite">جاهز. لم يتم تنفيذ تسجيل دخول بعد.</div>
-<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">سجل تدقيق مدير النظام — حتى 200 عملية ضمن نطاقه</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
+<section id="workspace" hidden style="margin-top:22px"><h2 style="font-size:17px">ملخص بيانات المنصة — قراءة فقط</h2><p>الأرقام أدناه تُقرأ مباشرة من Supabase وتخضع لسياسات RLS. لا توجد أزرار تعديل أو حذف في هذه النسخة.</p><div id="metrics" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div><button id="refresh" type="button" class="secondary">تحديث الملخص</button><h3 style="font-size:15px;margin:22px 0 8px">سجل تدقيق مدير النظام — حتى 200 عملية ضمن نطاقه</h3><div id="auditLogs" style="display:grid;gap:8px"></div><h3 style="font-size:15px;margin:22px 0 8px">معاينة سجلات العمل — أحدث 5 سجلات لكل جدول</h3><div id="workspacePreview" style="display:grid;gap:14px"></div><section id="settingsPanel" hidden style="margin-top:22px;border:1px solid #dce9df;border-radius:14px;padding:14px"><h3 style="font-size:15px;margin:0 0 6px">إعدادات المنصة — تجربة حفظ آمنة</h3><p>التعديل متاح لمدير النظام الأساسي فقط. الحفظ يتم بمعاملة واحدة مع تسجيل التدقيق.</p><label for="settingPlatformName">اسم المنصة</label><input id="settingPlatformName" maxlength="120"><label for="settingAcademicYear">العام الأكاديمي</label><input id="settingAcademicYear" maxlength="40"><label for="settingSemester">الفصل الدراسي</label><input id="settingSemester" maxlength="60"><label for="settingBannerNotice">إشعار المنصة</label><input id="settingBannerNotice" maxlength="300"><label><input id="settingAllowStudentSignup" type="checkbox" style="width:auto"> السماح بالتسجيل الذاتي للطلاب</label><label><input id="settingAllowHeadRequests" type="checkbox" style="width:auto"> السماح بطلبات رئاسة التخصص</label><button id="saveSettings" type="button">حفظ إعدادات المنصة</button><button id="reloadSettings" type="button" class="secondary">إعادة تحميل الإعدادات</button><div id="settingsStatus" role="status" style="margin-top:10px;font-size:12px"></div></section></section><small>هذه نسخة تجريبية منفصلة. لم يتم تحويل بقية صفحات الإدارة أو عمليات الكتابة من Firebase بعد.</small>
 </main>
 <script type="module">
-import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, getPrimaryAdminAuditLogs, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
+import { supabase, signInWithPassword, getVerifiedUser, getMyProfile, getPrimaryAdminWorkspacePreview, getPrimaryAdminAuditLogs, getPlatformSettings, updatePlatformSettings, syncPrimaryAdminClaims, signOutCurrentSession } from './supabase-client.js';
 
 const $ = id => document.getElementById(id);
 const status = (message, kind = 'info') => {
@@ -136,6 +136,43 @@ function setBusy(value) {
   $('login').disabled = value;
   $('logout').disabled = value;
 }
+
+async function loadPlatformSettingsForm() {
+  const s = await getPlatformSettings();
+  $("settingPlatformName").value = s.platform_name || "حضوري";
+  $("settingAcademicYear").value = s.academic_year || "";
+  $("settingSemester").value = s.semester || "";
+  $("settingBannerNotice").value = s.banner_notice || "";
+  $("settingAllowStudentSignup").checked = s.allow_student_self_signup !== false;
+  $("settingAllowHeadRequests").checked = s.allow_head_requests !== false;
+  $("settingsStatus").textContent = "تم تحميل إعدادات المنصة من Supabase.";
+}
+$("reloadSettings").addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  try { await loadPlatformSettingsForm(); }
+  catch (error) { $("settingsStatus").textContent = "تعذر التحميل: " + (error?.message || "خطأ"); }
+  finally { setBusy(false); }
+});
+$("saveSettings").addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  try {
+    await updatePlatformSettings({
+      platform_name: $("settingPlatformName").value,
+      academic_year: $("settingAcademicYear").value,
+      semester: $("settingSemester").value,
+      banner_notice: $("settingBannerNotice").value,
+      allow_student_self_signup: $("settingAllowStudentSignup").checked,
+      allow_head_requests: $("settingAllowHeadRequests").checked
+    });
+    $("settingsStatus").textContent = "تم حفظ الإعدادات وتسجيل العملية ذرياً في سجل التدقيق.";
+    await loadPlatformSettingsForm();
+    await loadAdminSummary();
+  } catch (error) {
+    $("settingsStatus").textContent = "فشل الحفظ: " + (error?.message || "خطأ غير معروف");
+  } finally { setBusy(false); }
+});
 $('login').addEventListener('click', async () => {
   if (busy) return;
   const password = $('password').value;
@@ -158,7 +195,9 @@ $('login').addEventListener('click', async () => {
       throw new Error('ملف مدير النظام غير مطابق أو غير نشط؛ لم يتم اعتماد نتيجة الاختبار.');
     }
     $("workspace").hidden = false;
+    $("settingsPanel").hidden = false;
     await loadAdminSummary();
+    await loadPlatformSettingsForm();
     status("نجح التحقق من الدخول والهوية والصلاحيات. ملخص الإدارة ظاهر بالأسفل بوضع القراءة فقط.", "ok");
   } catch (error) {
     console.error(error);
@@ -174,6 +213,7 @@ $('logout').addEventListener('click', async () => {
     await signOutCurrentSession();
     $("password").value = "";
     $("workspace").hidden = true;
+    $("settingsPanel").hidden = true;
     $("metrics").replaceChildren();
     $("auditLogs").replaceChildren();
     $("workspacePreview").replaceChildren();
