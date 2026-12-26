@@ -1278,6 +1278,15 @@ html[data-theme="dark"] .hodoori-exam-chip{background:linear-gradient(110deg,#3d
         </button>
       </div>
     </div>
+    <section id="officialUniversityLinks" class="official-links-panel" aria-labelledby="officialUniversityLinksTitle">
+      <div class="official-links-heading">
+        <div><h2 id="officialUniversityLinksTitle">خدمات جامعة بحري الرسمية</h2><p>روابط مباشرة للنتائج والتسجيل والتعليم الإلكتروني والخدمات الجامعية.</p></div>
+        <span class="official-links-mark" aria-hidden="true">↗</span>
+      </div>
+      <div id="officialUniversityLinksList" class="official-links-grid" aria-live="polite">
+        <p class="official-links-status">جاري تحميل روابط الجامعة...</p>
+      </div>
+    </section>
     <div id="portalGatewayView" class="portal-gateway-card hidden">
       <div class="gateway-topbar">
         <button class="btn light small" type="button" data-action="back-home">→ الرجوع إلى البوابات الرئيسية</button>
@@ -13027,6 +13036,54 @@ body.hodoori-email-verification main.wrap { width:min(100% - 28px, 620px); min-h
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setShowcaseLogo,{once:true});
   else setShowcaseLogo();
 })();
+</script>
+
+<style id="official-university-links-style">
+.official-links-panel{margin:18px auto 8px;padding:20px;max-width:1120px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow)}
+.official-links-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.official-links-heading h2{margin:0 0 4px;font-size:18px}.official-links-heading p{margin:0;color:var(--muted);font-size:13px}
+.official-links-mark{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:var(--mint);color:var(--deep);font-size:22px}
+.official-links-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.official-link-card{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--pale);color:var(--ink);text-decoration:none;font-weight:700}
+.official-link-card:hover{border-color:var(--deep);transform:translateY(-1px)}
+.official-link-category{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px}
+.official-links-status{grid-column:1/-1;color:var(--muted);margin:4px 0}
+html[data-theme="dark"] .official-links-panel{background:var(--surface);border-color:var(--line)}
+html[data-theme="dark"] .official-link-card{background:#1a3033;border-color:var(--line);color:var(--ink)}
+@media(max-width:600px){.official-links-panel{padding:15px}.official-links-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.official-link-card{font-size:12px;padding:10px;min-height:60px}}
+</style>
+<script type="module" id="official-university-links-loader">
+import { getOfficialUniversityLinks } from './supabase-client.js';
+const host=document.getElementById('officialUniversityLinksList');
+if(host){
+  try{
+    const links=await getOfficialUniversityLinks();
+    host.replaceChildren();
+    if(!links.length){
+      const p=document.createElement('p');p.className='official-links-status';p.textContent='لا توجد روابط منشورة حالياً.';host.append(p);
+    }else{
+      for(const item of links){
+        let parsed;
+        try{parsed=new URL(String(item.url||''));}catch(_){continue;}
+        if(!['https:','mailto:'].includes(parsed.protocol))continue;
+        const a=document.createElement('a');
+        a.className='official-link-card';a.href=parsed.href;
+        if(parsed.protocol==='https:'){a.target='_blank';a.rel='noopener noreferrer';}
+        const label=document.createElement('span');label.textContent=String(item.label||'خدمة جامعية');
+        const category=document.createElement('small');category.className='official-link-category';
+        category.textContent=String(item.category||'خدمات الجامعة');
+        label.append(category);
+        const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
+        a.append(label,arrow);host.append(a);
+      }
+      if(!host.children.length){const p=document.createElement('p');p.className='official-links-status';p.textContent='لا توجد روابط صالحة للعرض حالياً.';host.append(p);}
+    }
+  }catch(error){
+    console.error('Official university links unavailable:',error);
+    host.replaceChildren();
+    const p=document.createElement('p');p.className='official-links-status';p.textContent='تعذر تحميل روابط الجامعة حالياً.';host.append(p);
+  }
+}
 </script>
 
 <!-- Hodoori security readiness audit checkpoint -->
