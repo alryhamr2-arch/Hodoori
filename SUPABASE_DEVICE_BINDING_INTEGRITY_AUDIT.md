@@ -17,12 +17,14 @@ Aggregate counts:
 - `user_devices`: 5 rows, all status `active`.
 - `device_claims`: 3 rows, all have a non-empty owner field.
 - Current profile inventory: 1 profile (primary administrator).
-- Matching owner IDs in `user_devices` against current profile UUIDs: 0.
-- Matching owner IDs in `device_claims` against current profile UUIDs: 0.
+- Direct matching of the stored device owner strings against current profile UUIDs: 0 for both tables.
+- One of the five `user_devices` owner values matches the `legacy_uid` of the single linked `legacy_identity_mappings` row, and that mapping points to the current profile.
+- The single `legacy_firebase_profiles` row also has a matching mapping.
+- The three `device_claims` owner values have no match to the current legacy mapping.
 
 No owner IDs, device IDs, public keys, or other identifying values are included in this report.
 
-This may represent legacy Firebase UIDs retained in the JSON documents, stale test records, or account links that have not yet been claimed. The aggregate result alone cannot distinguish these cases.
+This refines the initial mismatch finding: at least one active device record is attributable through the existing linked legacy identity mapping. The remaining four active device records and all three claim records still need verified reconciliation; do not assume they are stale.
 
 ### 2. Device claim flow
 `hodoori_claim_device(p_device_id)`:
@@ -45,8 +47,9 @@ These are structural/code findings; no device ownership takeover test was perfor
 
 ## Required next steps
 
-1. Join device owner references to `legacy_identity_mappings` using a verified mapping process, not by guessing or matching email alone.
-2. Classify every non-matching record as a verified legacy account, stale test artifact, or unresolved orphan. Preserve unresolved rows.
+1. Preserve the one active device record that matches the existing linked legacy identity mapping; validate the associated account's control before any operational use.
+2. Join the remaining device owner references and all claim owner references to `legacy_identity_mappings` using a verified mapping process, not by guessing or matching email alone.
+3. Classify every non-matching record as a verified legacy account, stale test artifact, or unresolved orphan. Preserve unresolved rows.
 3. Define a trusted, audited device reset/rebind workflow for primary admin, including reset counter and revocation semantics.
 4. Test device claim by same user, claim conflict by another user, direct UPDATE/DELETE denial, active binding mutation denial, authorized admin reset, and stale owner reconciliation.
 5. Add the appropriate browser/device-key flow only after the account identity lifecycle is complete.
