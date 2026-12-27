@@ -174,3 +174,5 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Found that the current approval RPC casts the request's legacy Firebase UID directly to UUID instead of resolving it through `legacy_identity_mappings` to a Supabase Auth UUID.
 - The staging client has a university-head deactivation adapter but no head-request approval/rejection adapter yet.
 - No database writes, Auth changes, request reviews, Firebase changes, or production changes were made. Do not cut over this workflow until the identity mapping and assignment-key contract are corrected and transaction-tested.
+
+- Follow-up aggregate check: the live staging database currently has zero head-assignment rows, and the existing head request has no matching linked identity in `legacy_identity_mappings`; the approval path is not testable against that request until the account is explicitly linked. No identity was created or modified.
