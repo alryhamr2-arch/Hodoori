@@ -35,6 +35,13 @@ The staging `index.html` is approximately 758 KB and still imports Firebase App,
 
 The existing `supabase-client.js` is an isolated browser client. It uses the Supabase publishable key and currently provides verified-user/profile helpers, signup and legacy-claim primitives, public academic catalog access, and selected primary-admin operations. Its own module header explicitly says Firebase still owns Auth and protected workflows.
 
+## Live security and performance advisor audit
+- RLS is enabled on the inspected public tables.
+- Two tables in the `hodoori_archive` schema (`collection_inventory` and `firestore_documents`) have RLS enabled but no policies. Keep this archive inaccessible to browser roles unless a deliberately scoped access model is implemented.
+- Supabase Auth leaked-password protection is disabled (WARN); enable it in Auth password/security settings before opening public signup.
+- Performance advisors report 11 RLS policies with auth-function initplan opportunities, 17 multiple-permissive-policy findings, one unindexed foreign key on `legacy_identity_mappings`, and four currently unused indexes. These are optimization findings, not evidence that the authorization model is safe to change automatically.
+- The one existing profile is active and marked as the primary admin; one Auth user exists. No user/profile data was changed.
+
 ## Cutover decision
 **Do not remove Firebase imports/configuration or switch the live portal to Supabase yet.** Doing so now would break login and protected workflows. A broad Firestore compatibility shim is not an acceptable substitute for porting each feature's query, batch, transaction, realtime, and authorization semantics.
 
@@ -51,5 +58,6 @@ The existing `supabase-client.js` is an isolated browser client. It uses the Sup
 - Supabase project status and schema/table inventory read successfully.
 - Live table counts and Auth user count queried read-only.
 - Migration ledger read successfully.
-- Staging source and Supabase browser client inspected.
-- No application code or production state changed in this checkpoint.
+- RLS policies, public functions, and security/performance advisors inspected.
+- Staging source and Supabase browser client inspected at the Firebase initialization, login, signup, student completion, and email verification paths.
+- No application code, Auth configuration, database rows, or production state changed in this checkpoint.
