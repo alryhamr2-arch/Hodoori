@@ -211,3 +211,13 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Device protection has useful safeguards: immutable device claims, verified-user own-row access, unique per-user active binding, and a trigger blocking owner-side changes to active device identity/key/reset fields.
 - Reconciliation blocker: 5 active `user_devices` rows and 3 owned `device_claims` rows currently have zero owner UUID matches against the single current profile. Do not delete/reassign these rows until verified against legacy identity mappings and classified.
 - No device rows, profiles, Auth users, mappings, policies, triggers, Firebase resources, or production deployments were changed.
+
+
+## Public table privilege hardening audit — 2026-12-27
+
+- Added `SUPABASE_PUBLIC_TABLE_PRIVILEGE_AUDIT.md`.
+- Added candidate SQL `supabase/sql/hodoori_public_table_privileges_hardening.sql` and post-application assertion `supabase/tests/hodoori_public_table_privileges_test.sql`.
+- Effective privilege check found all 28 public base tables expose TRUNCATE, REFERENCES, and TRIGGER to both `anon` and `authenticated`; RLS does not protect TRUNCATE.
+- A rollback-only transaction verified that revoking those privileges from existing tables plus postgres-owned future defaults yields zero remaining unsafe effective privilege checks. The transaction was rolled back and changed no persistent state.
+- The connected `postgres` role cannot alter `supabase_admin` default privileges; that owner-level follow-up remains required for full future-object hardening.
+- No persistent database grants, policies, data, Firebase, or production state changed.
