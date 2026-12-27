@@ -176,3 +176,12 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - No database writes, Auth changes, request reviews, Firebase changes, or production changes were made. Do not cut over this workflow until the identity mapping and assignment-key contract are corrected and transaction-tested.
 
 - Follow-up aggregate check: the live staging database currently has zero head-assignment rows, and the existing head request has no matching linked identity in `legacy_identity_mappings`; the approval path is not testable against that request until the account is explicitly linked. No identity was created or modified.
+
+
+## QR attendance security audit — 2026-12-27
+
+- Added `SUPABASE_QR_ATTENDANCE_SECURITY_AUDIT.md` after comparing legacy QR scan flow with Supabase attendance RLS.
+- The current authenticated INSERT policy allows `source='qr'` but does not verify the submitted QR token against the stored student token. Legacy UI validation is client-side only and can be bypassed by direct API calls.
+- Recommended a trusted SECURITY DEFINER QR attendance RPC and separate manual-write authorization. Not applied pending transaction tests and a real fixture set.
+- Staging currently has 1 student with a QR token, 0 lectures, and 0 attendance rows; no usable active head/lecture fixture set exists for end-to-end testing.
+- No database changes, data writes, Firebase changes, or production deployment were made.
