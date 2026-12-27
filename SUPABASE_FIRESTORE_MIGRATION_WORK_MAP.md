@@ -239,3 +239,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Found a lifecycle deadlock: Auth AFTER INSERT always provisions a default student profile, while `private.hodoori_claim_legacy_identity()` rejects any claimant whose Auth UUID already has a profile. Thus normal signup creates the exact condition that blocks legacy identity claim.
 - Verified the rejection branch using a synthetic mapping and existing-profile JWT context inside a transaction; expected `23505` occurred and transaction rolled back.
 - Recommended trusted provisioning intent and preserving primary-admin review; never trust user-editable metadata for account role. No persistent data/schema/auth/Firebase/production changes.
+
+
+## Supabase Security Advisor review — 2026-12-27
+
+- Added `SUPABASE_SECURITY_ADVISOR_REVIEW.md`.
+- Advisor warns leaked-password protection is disabled; not changed. Enable through Auth password/security settings after reviewing the intended password policy.
+- Advisor reports two `hodoori_archive` tables with RLS but no policies. Verified both are isolated: anon/authenticated have no schema USAGE and no table privileges. Preserve this isolation; no grants changed.
+- No Auth settings, schema grants, table grants, RLS policies, data, Firebase, or production deployment changed.
