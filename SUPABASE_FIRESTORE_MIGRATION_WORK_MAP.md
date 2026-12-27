@@ -254,3 +254,33 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Staging `index.html` still uses Firebase Auth `createUserWithEmailAndPassword` for student registration and manager request flows. `supabase-client.js` explicitly states Firebase still owns Auth and protected workflows; it exposes Supabase sign-in/profile helpers but no Supabase signup/legacy claim adapter.
 - The Supabase Auth provisioning/legacy-claim deadlock is therefore a future cutover blocker, not evidence that the current Firebase signup path is invoking Supabase Auth today.
 - Do not switch the public UI to Supabase until the trusted signup intent, profile provisioning, legacy claim, and admin review sequence is redesigned and E2E tested.
+
+
+## Firebase project deletion and Supabase-only recovery baseline — 2026-12-27
+
+The owner has now reported that the original Firebase project was deleted. Treat Firebase as unavailable and do not attempt to initialize, query, or depend on the deleted Firebase project. The migration target is Supabase only.
+
+### Verified surviving source snapshot
+
+- Supabase archive `hodoori_archive.firestore_documents` contains 190 source documents exported at `2026-12-25 19:39:35 UTC` from Firebase project `hodoori-4f344` / database `ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641`.
+- Those 190 documents span 16 collections: `academic_submissions` (1), `audit_logs` (36), `college_manager_assignments` (1), `college_manager_requests` (1), `colleges` (20), `device_claims` (3), `head_requests` (1), `profiles` (3), `settings` (1), `specializations` (113), `student_locks` (1), `students` (1), `universities` (1), `university_manager_requests` (1), `university_manager_slots` (1), `user_devices` (5).
+- The archive is preserved as raw source evidence. It is not equivalent to a fully normalized, operational application database.
+- The source inventory lists 24 live Firestore collection names. Eight were absent from this export: `attendance`, `departments`, `exams`, `head_assignments`, `lectures`, `result_review_cases`, `student_results`, and `test`. Their historical records cannot be reconstructed from this snapshot alone.
+- Supabase currently has populated catalog and account/control tables, but key operational tables including attendance, departments, exams, lectures, head_assignments, result_review_cases, and student_results have zero rows in the latest inspected counts. Do not infer that their historical data was migrated.
+- The repository root does not contain the earlier `firestore-all.jsonl`, `manifest.json`, or `hodoori-full-export.zip` export artifacts; only the HTML export utility and Firebase configuration/rules files were present in the inspected staging root.
+
+### Supabase-only cutover blockers
+
+- The main `index.html` still imports Firebase App, Auth, Firestore, and Functions SDKs and contains active Firebase auth/database/function call sites. A scan found 4 calls to `createUserWithEmailAndPassword`, 5 to `signInWithEmailAndPassword`, 50 `collection(` references, 116 `doc(` references, 52 `getDoc(`, 22 `getDocs(`, 16 `addDoc(`, 18 `setDoc(`, 40 `updateDoc(`, 14 `writeBatch(`, 2 `runTransaction(`, 1 `onSnapshot(`, and 2 `httpsCallable(` occurrences. These counts are an initial source inventory, not a completed semantic migration.
+- `supabase-client.js` currently provides Supabase Auth sign-in/profile helpers and selected catalog/admin operations, but explicitly documents Firebase as the owner of authentication and protected workflows.
+- The existing Supabase Firestore compatibility adapter is deliberately not a drop-in SDK replacement; it cannot safely replace Firebase semantics without porting each call site's query, transaction, batch, auth, and authorization contract.
+- Auth provisioning and legacy identity claim have a known lifecycle incompatibility documented in `SUPABASE_LEGACY_IDENTITY_CLAIM_AUDIT.md`; redesign and real browser E2E tests are required before enabling Supabase signup.
+- Feature blockers already documented include head appointment identity/key compatibility, server-verified QR attendance, exams/results tenant-scoped access and trusted imports, device identity reconciliation, and role/account provisioning.
+
+### Execution constraints
+
+- Work only on `supabase-migration-staging` until all migration and browser tests pass.
+- Do not change `main`, publish the production site, or claim the deployed GitHub Pages site is already Supabase-only.
+- Preserve the 190-document archive unchanged. Do not fabricate missing historical rows or create replacement accounts for legacy roles.
+- Do not remove Firebase imports/config from the main application until every dependent workflow has a tested Supabase replacement. The deleted Firebase project means the current Firebase-dependent main page is expected to fail in those paths; do not conceal this by adding fake Firebase configuration.
+- Build a collection-by-collection data reconciliation report, port workflows to Supabase with server-enforced authorization, then run browser E2E and data-integrity tests before deleting obsolete Firebase source/configuration from the staging app.
