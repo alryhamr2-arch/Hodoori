@@ -203,3 +203,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - No complete manager-account lifecycle RPC/client adapter set was found. Assignment/request tables remain RLS-enabled and direct manager writes are not allowed.
 - Staging admin UI hardcodes a university ID when saving colleges; replace with validated loaded university selection before reuse.
 - No users, profiles, assignments, settings, triggers, database, Firebase, or production state were changed.
+
+
+## Device binding and ownership integrity audit — 2026-12-27
+
+- Added `SUPABASE_DEVICE_BINDING_INTEGRITY_AUDIT.md`.
+- Device protection has useful safeguards: immutable device claims, verified-user own-row access, unique per-user active binding, and a trigger blocking owner-side changes to active device identity/key/reset fields.
+- Reconciliation blocker: 5 active `user_devices` rows and 3 owned `device_claims` rows currently have zero owner UUID matches against the single current profile. Do not delete/reassign these rows until verified against legacy identity mappings and classified.
+- No device rows, profiles, Auth users, mappings, policies, triggers, Firebase resources, or production deployments were changed.
