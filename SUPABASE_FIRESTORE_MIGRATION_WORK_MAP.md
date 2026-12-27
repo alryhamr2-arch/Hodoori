@@ -185,3 +185,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Recommended a trusted SECURITY DEFINER QR attendance RPC and separate manual-write authorization. Not applied pending transaction tests and a real fixture set.
 - Staging currently has 1 student with a QR token, 0 lectures, and 0 attendance rows; no usable active head/lecture fixture set exists for end-to-end testing.
 - No database changes, data writes, Firebase changes, or production deployment were made.
+
+
+## Exams and student results access audit — 2026-12-27
+
+- Added `SUPABASE_EXAMS_RESULTS_ACCESS_AUDIT.md` after comparing legacy portal workflows with Supabase RLS/RPC/client state.
+- Both `exams` and `student_results` currently have only the primary-admin full-access policy. No student or college-manager read/write policies and no exam/result RPCs or client adapters were found.
+- This blocks parity: legacy students read scoped college exam notices, college managers create college notices, and college managers publish results with ambiguous identity cases routed for review.
+- Recommended explicit tenant-scoped read policies, trusted write/import/review RPCs, and published-only student visibility. No database, data, Firebase, or production changes were made.
