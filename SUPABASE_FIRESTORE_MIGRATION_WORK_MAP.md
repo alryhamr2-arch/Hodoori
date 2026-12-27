@@ -247,3 +247,10 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Advisor warns leaked-password protection is disabled; not changed. Enable through Auth password/security settings after reviewing the intended password policy.
 - Advisor reports two `hodoori_archive` tables with RLS but no policies. Verified both are isolated: anon/authenticated have no schema USAGE and no table privileges. Preserve this isolation; no grants changed.
 - No Auth settings, schema grants, table grants, RLS policies, data, Firebase, or production deployment changed.
+
+
+## Auth cutover status clarification — 2026-12-27
+
+- Staging `index.html` still uses Firebase Auth `createUserWithEmailAndPassword` for student registration and manager request flows. `supabase-client.js` explicitly states Firebase still owns Auth and protected workflows; it exposes Supabase sign-in/profile helpers but no Supabase signup/legacy claim adapter.
+- The Supabase Auth provisioning/legacy-claim deadlock is therefore a future cutover blocker, not evidence that the current Firebase signup path is invoking Supabase Auth today.
+- Do not switch the public UI to Supabase until the trusted signup intent, profile provisioning, legacy claim, and admin review sequence is redesigned and E2E tested.
