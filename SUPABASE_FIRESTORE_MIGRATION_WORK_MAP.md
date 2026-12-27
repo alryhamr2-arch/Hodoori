@@ -193,3 +193,13 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - Both `exams` and `student_results` currently have only the primary-admin full-access policy. No student or college-manager read/write policies and no exam/result RPCs or client adapters were found.
 - This blocks parity: legacy students read scoped college exam notices, college managers create college notices, and college managers publish results with ambiguous identity cases routed for review.
 - Recommended explicit tenant-scoped read policies, trusted write/import/review RPCs, and published-only student visibility. No database, data, Firebase, or production changes were made.
+
+
+## Account provisioning and role lifecycle audit — 2026-12-27
+
+- Added `SUPABASE_ACCOUNT_PROVISIONING_ROLE_AUDIT.md`.
+- Live profile inventory is the requested clean baseline: one active primary administrator profile, zero student profiles, zero other roles.
+- Enabled `auth.users` AFTER INSERT trigger provisions every new Auth user as a student profile. It safely ignores user-supplied roles, but it does not consult `settings.platform.allow_student_self_signup`; disabling the setting therefore would not currently prevent trigger-based student profile creation.
+- No complete manager-account lifecycle RPC/client adapter set was found. Assignment/request tables remain RLS-enabled and direct manager writes are not allowed.
+- Staging admin UI hardcodes a university ID when saving colleges; replace with validated loaded university selection before reuse.
+- No users, profiles, assignments, settings, triggers, database, Firebase, or production state were changed.
