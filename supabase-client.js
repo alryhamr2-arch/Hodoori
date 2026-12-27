@@ -80,8 +80,8 @@ export async function getMyProfile() {
  */
 export async function signUpWithPassword(email, password, fullName) {
   const normalizedEmail = String(email ?? '').trim().toLowerCase();
-  const normalizedName = String(fullName ?? '').trim().replace(/\\s+/g, ' ').slice(0, 120);
-  if (!normalizedEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+  const normalizedName = String(fullName ?? '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
   }
   if (typeof password !== 'string' || password.length < 8) {
