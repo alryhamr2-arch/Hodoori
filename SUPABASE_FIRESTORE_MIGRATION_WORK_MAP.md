@@ -165,3 +165,12 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - On success the page refreshes the student list and workspace counts; database-side validation and audit logging remain authoritative.
 - Source-level checks confirm the helper export, page import, form, handler, and catalog-loading calls are present.
 - Not yet tested in a real browser session. The number-lock trigger migration is still a separate reviewed candidate and has not been applied permanently. Firebase and production `main` remain unchanged.
+
+
+## Head appointment workflow compatibility audit — 2026-12-27
+
+- Read-only audit added in `SUPABASE_HEAD_APPOINTMENT_COMPATIBILITY_AUDIT.md`.
+- Found a mismatch between the legacy specialization-wide assignment key and the batch-specific key used by Supabase approval/counterpart attendance; university-head deactivation currently uses the specialization-wide key. The three Supabase workflows therefore do not target one consistent assignment row.
+- Found that the current approval RPC casts the request's legacy Firebase UID directly to UUID instead of resolving it through `legacy_identity_mappings` to a Supabase Auth UUID.
+- The staging client has a university-head deactivation adapter but no head-request approval/rejection adapter yet.
+- No database writes, Auth changes, request reviews, Firebase changes, or production changes were made. Do not cut over this workflow until the identity mapping and assignment-key contract are corrected and transaction-tested.
