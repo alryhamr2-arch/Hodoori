@@ -65,3 +65,11 @@ These are source/database inspection findings, not real-browser authorization pr
 - No Supabase Auth user was created or linked.
 - No Firebase resource or production deployment was changed.
 - No real-browser end-to-end test was performed.
+
+
+## Additional live-data checks — 2026-12-27
+
+- The current `head_assignments` table contains zero rows, so there is no migrated assignment row to use as a parity fixture.
+- The current `head_requests` table contains one request; a join by its legacy `data.user_id` matched zero rows in `legacy_identity_mappings` and zero linked Auth identities. The approval RPC therefore cannot safely approve the currently migrated request as written.
+- The identity mapping table currently has one linked mapping overall, but it does not match the current head request. No attempt was made to create or alter a mapping.
+- These aggregate checks reinforce the hold: identity linkage must be completed through the intended verified account-claim process before head approval can be tested. No user identifiers or email addresses are included in this report.
