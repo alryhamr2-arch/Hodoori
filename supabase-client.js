@@ -71,6 +71,49 @@ export async function getMyProfile() {
   return { ...data, email: user.email ?? data.email };
 }
 
+
+/**
+ * Create a Supabase Auth account. The browser may submit a display name only;
+ * it must never submit a role, manager flag, university scope, or admin claim.
+ * The database creates a default student placeholder and trusted workflows
+ * handle later student registration / manager requests / legacy review.
+ */
+export async function signUpWithPassword(email, password, fullName) {
+  const normalizedEmail = String(email ?? '').trim().toLowerCase();
+  const normalizedName = String(fullName ?? '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+  if (!normalizedEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    throw new Error('أدخل بريداً إلكترونياً صحيحاً.');
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new Error('كلمة المرور يجب ألا تقل عن 8 أحرف.');
+  }
+  if (!normalizedName) throw new Error('الاسم مطلوب.');
+
+  const { data, error } = await supabase.auth.signUp({
+    email: normalizedEmail,
+    password,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname,
+      data: { full_name: normalizedName }
+    }
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Request review-based linking of the verified current Supabase identity to
+ * exactly one legacy identity with the same email. The database performs all
+ * matching and never grants the legacy role in this call.
+ */
+export async function claimLegacyIdentity() {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const { data, error } = await supabase.rpc('hodoori_claim_legacy_identity');
+  if (error) throw error;
+  return data;
+}
+
 export async function signInWithPassword(email, password) {
   const normalizedEmail = String(email ?? '').trim().toLowerCase();
   if (!normalizedEmail || !password) throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
