@@ -284,3 +284,13 @@ The owner has now reported that the original Firebase project was deleted. Treat
 - Preserve the 190-document archive unchanged. Do not fabricate missing historical rows or create replacement accounts for legacy roles.
 - Do not remove Firebase imports/config from the main application until every dependent workflow has a tested Supabase replacement. The deleted Firebase project means the current Firebase-dependent main page is expected to fail in those paths; do not conceal this by adding fake Firebase configuration.
 - Build a collection-by-collection data reconciliation report, port workflows to Supabase with server-enforced authorization, then run browser E2E and data-integrity tests before deleting obsolete Firebase source/configuration from the staging app.
+
+
+## First Supabase-only cutover implementation — 2026-12-27
+
+- Applied database migration `allow_pristine_default_profile_legacy_claim` to project `zgxpoifvczmmuyyruimo`.
+- The legacy identity claim routine now permits adoption of only the exact pristine default profile created by the Supabase Auth AFTER INSERT trigger: matching verified email, role=student, active, not archived, not primary admin, no prior legacy UID, and no student record attached to that Auth UID.
+- The routine does not change or grant the profile role. Legacy role remains pending primary-admin review (`awaiting_admin_review`). Ambiguous email matches and any non-pristine/existing profile remain rejected.
+- The SQL migration is committed on `supabase-migration-staging` at `supabase/migrations/20261227_allow_pristine_default_profile_legacy_claim.sql`.
+- A transaction-only replacement was executed and rolled back before the live migration. The migration itself has been applied successfully. Full positive-path browser/Auth test remains pending because no disposable Auth account has been created; no account was created for testing.
+- This resolves one concrete Supabase Auth cutover blocker. It does not yet convert the main app: `index.html` still contains Firebase Auth/Firestore/Functions imports and call sites. Continue porting by workflow; do not remove Firebase imports until each workflow has a verified Supabase implementation.
