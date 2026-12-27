@@ -156,3 +156,12 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - The candidate passed the full simulated-auth workflow assertions. The transaction was rolled back; no test student, lock, or audit row remains.
 - Added `supabase/sql/hodoori_student_lock_trusted_updates.sql` and `SUPABASE_STUDENT_LOCK_TEST_REPORT.md` on this staging branch.
 - The live trigger was deliberately not changed permanently. The migration must be reviewed and applied as a controlled database migration, then re-tested with a real browser session. Firebase and production `main` remain unchanged.
+
+
+## Primary-admin manual student creation UI — 2026-12-27
+
+- Added `createAdminStudent(payload)` to the staging Supabase client. It verifies the signed-in user and primary-admin profile, then calls the guarded atomic `hodoori_admin_create_student` RPC.
+- Added a staging-only manual student form for name, university number, active college, and active specialization. The specialization list is filtered by the selected college and active Bahri university.
+- On success the page refreshes the student list and workspace counts; database-side validation and audit logging remain authoritative.
+- Source-level checks confirm the helper export, page import, form, handler, and catalog-loading calls are present.
+- Not yet tested in a real browser session. The number-lock trigger migration is still a separate reviewed candidate and has not been applied permanently. Firebase and production `main` remain unchanged.
