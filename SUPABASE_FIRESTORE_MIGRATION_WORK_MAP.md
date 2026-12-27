@@ -221,3 +221,13 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - A rollback-only transaction verified that revoking those privileges from existing tables plus postgres-owned future defaults yields zero remaining unsafe effective privilege checks. The transaction was rolled back and changed no persistent state.
 - The connected `postgres` role cannot alter `supabase_admin` default privileges; that owner-level follow-up remains required for full future-object hardening.
 - No persistent database grants, policies, data, Firebase, or production state changed.
+
+
+## Public schema RLS and function exposure review — 2026-12-27
+
+- Added `SUPABASE_PUBLIC_SCHEMA_RLS_FUNCTION_REVIEW.md`.
+- All 28 public base tables have RLS enabled and at least one policy; no public views/materialized views were found.
+- Only one public SECURITY DEFINER function was found (Auth profile trigger), and it is not executable by anon/authenticated. Other public RPCs inspected are SECURITY INVOKER.
+- This positive RLS baseline does not resolve feature-level tenant-scope gaps already documented for QR attendance, head appointments, and exams/results.
+- Refined device mapping result: 1 of 5 active device records matches the single linked legacy mapping, which points to the current profile; 4 device records remain unmatched and all 3 device claims remain unmatched.
+- No persistent DB, Auth, identity, Firebase, or production changes.
