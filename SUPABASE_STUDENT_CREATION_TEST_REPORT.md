@@ -32,3 +32,10 @@ Verified the existing primary-administrator student-creation RPC without creatin
 ## Safety boundary retained
 
 Firebase remains live and unchanged. Production `main` and the published site were not modified. No Firebase resource was disabled or deleted.
+
+
+## Additional negative-path checks — 2026-12-27
+
+- Attempting a second registration with the same normalized university number was rejected with the expected unique-violation path.
+- Calling the primary-admin-only manual creation RPC with a non-admin app_metadata role was rejected with insufficient privilege.
+- Both checks ran inside the same rolled-back simulated-auth transaction. No test rows persisted.
