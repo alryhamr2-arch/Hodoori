@@ -49,3 +49,12 @@ The implementation must not trust `raw_user_meta_data` for role or account type.
 - No trigger, function, RLS policy, or database migration was changed.
 - The test transaction was rolled back.
 - No Firebase or production deployment was changed.
+
+## Current frontend cutover status
+
+The claim deadlock is a **future Supabase Auth cutover blocker**, not proof that the current public signup flow is already calling this Supabase RPC. The staging `index.html` still imports Firebase Auth's `createUserWithEmailAndPassword` for student registration (and the manager request flows), while `supabase-client.js` explicitly documents that Firebase still owns Auth and protected workflows. The Supabase browser module currently exposes sign-in and profile-reading helpers but no Supabase sign-up helper or legacy-claim adapter.
+
+Therefore:
+- Current public registration remains on Firebase in this staging UI.
+- The Supabase Auth trigger and legacy-claim RPC are not yet integrated into that public registration path.
+- Do not treat the Supabase identity migration as complete or switch the main UI to Supabase until the claim/provisioning lifecycle is reconciled and tested end-to-end.
