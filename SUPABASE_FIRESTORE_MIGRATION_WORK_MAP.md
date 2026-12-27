@@ -145,3 +145,14 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 
 - Added a primary-admin-only atomic Supabase RPC for manual student creation, including number-lock reservation, QR token generation and audit logging.
 - This function is not yet connected to the staging UI because the rollback verification could not be completed. Do not cut over the legacy admin create flow until it is tested.
+
+
+
+## Student workflow regression verification — 2026-12-27
+
+- The primary-admin create-student RPC passed a SQL-level simulated-auth test. It created the student, university-number lock, and audit row inside a transaction; the transaction was rolled back and a separate query confirmed zero residual test rows.
+- A full create → update university number → archive → restore test exposed a real conflict: the shared immutable-identity trigger rejected all updates to `student_locks`, breaking number-lock migration and archive/restore.
+- A candidate trigger change was tested inside a transaction. It permits only UPDATEs to `student_locks` while executing under the verified `postgres` owner of the guarded SECURITY DEFINER student-management RPCs; direct authenticated updates remain blocked; deletes and `device_claims` mutations remain blocked.
+- The candidate passed the full simulated-auth workflow assertions. The transaction was rolled back; no test student, lock, or audit row remains.
+- Added `supabase/sql/hodoori_student_lock_trusted_updates.sql` and `SUPABASE_STUDENT_LOCK_TEST_REPORT.md` on this staging branch.
+- The live trigger was deliberately not changed permanently. The migration must be reviewed and applied as a controlled database migration, then re-tested with a real browser session. Firebase and production `main` remain unchanged.
