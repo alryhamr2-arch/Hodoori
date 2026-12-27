@@ -274,6 +274,21 @@ export async function manageAdminStudent(action, studentId, payload = {}) {
   return data;
 }
 
+/** Create a manually registered student through the guarded atomic RPC. */
+export async function createAdminStudent(payload) {
+  const user = await getVerifiedUser();
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً.');
+  const profile = await getMyProfile();
+  if (profile.role !== 'admin' || profile.is_primary_admin !== true) {
+    throw new Error('مدير النظام الأساسي فقط.');
+  }
+  const { data, error } = await supabase.rpc('hodoori_admin_create_student', {
+    p_student: payload
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Read the single platform settings document for the verified primary admin. */
 export async function getPlatformSettings() {
   const user = await getVerifiedUser();
