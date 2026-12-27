@@ -14,7 +14,7 @@
 ## التشغيل
 - الواجهة المنشورة: GitHub Pages من الملف الجذري `index.html`.
 - Firebase Project: `hodoori-4f344`.
-- Firestore database: `ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641` في `europe-west1`.
+- Firestore database: `ai-studio-hodoori-3dfdcb8c-547e-49de-90f0-56e552739641` في `europe-west2`.
 - خطة Firebase الحالية: Spark؛ لا تُفعّل خدمات مدفوعة أو Cloud Functions دون موافقة مستقلة.
 
 ## حماية البيانات
