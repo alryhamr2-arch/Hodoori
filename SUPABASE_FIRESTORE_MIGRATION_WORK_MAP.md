@@ -231,3 +231,11 @@ Other historical/archive tables in Supabase are not part of the 24 live Firestor
 - This positive RLS baseline does not resolve feature-level tenant-scope gaps already documented for QR attendance, head appointments, and exams/results.
 - Refined device mapping result: 1 of 5 active device records matches the single linked legacy mapping, which points to the current profile; 4 device records remain unmatched and all 3 device claims remain unmatched.
 - No persistent DB, Auth, identity, Firebase, or production changes.
+
+
+## Legacy identity claim workflow audit — 2026-12-27
+
+- Added `SUPABASE_LEGACY_IDENTITY_CLAIM_AUDIT.md`.
+- Found a lifecycle deadlock: Auth AFTER INSERT always provisions a default student profile, while `private.hodoori_claim_legacy_identity()` rejects any claimant whose Auth UUID already has a profile. Thus normal signup creates the exact condition that blocks legacy identity claim.
+- Verified the rejection branch using a synthetic mapping and existing-profile JWT context inside a transaction; expected `23505` occurred and transaction rolled back.
+- Recommended trusted provisioning intent and preserving primary-admin review; never trust user-editable metadata for account role. No persistent data/schema/auth/Firebase/production changes.
