@@ -1,0 +1,9 @@
+{
+  "name": "hodoori-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/index.js && node --check test/worker.test.js"
+  }
+}

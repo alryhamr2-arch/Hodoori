@@ -1,0 +1,28 @@
+name: Test Cloudflare Worker scaffold
+
+on:
+  pull_request:
+    paths:
+      - "workers/hodoori-api/**"
+      - ".github/workflows/test-worker.yml"
+  push:
+    branches:
+      - "migration/cloudflare-workers-api-scaffold"
+    paths:
+      - "workers/hodoori-api/**"
+      - ".github/workflows/test-worker.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        working-directory: workers/hodoori-api
+        run: npm run check
+      - name: Run Worker tests
+        working-directory: workers/hodoori-api
+        run: npm test
